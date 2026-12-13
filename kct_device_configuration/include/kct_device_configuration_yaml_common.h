@@ -75,6 +75,11 @@ bool kct_device_configuration_yaml_next(kct_device_configuration_yaml_reader *re
 /// @param reader Reader containing the offending line.
 void kct_device_configuration_yaml_invalid_entry(kct_device_configuration_yaml_reader *reader);
 
+/// @brief Assign every parsed field using the supplied schema callback, then close the reader.
+/// @note The callback must consume the borrowed strings before returning.
+bool kct_device_configuration_yaml_read_fields(kct_device_configuration_yaml_reader *reader,
+    void *configuration, bool (*assign)(void *, const char *, const char *, const char *));
+
 /// @brief Close the YAML input stream and report overall success.
 /// @details Include prior parse errors and file I/O or close errors in the final result. The
 /// stream pointer is cleared afterwards.

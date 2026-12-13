@@ -277,9 +277,10 @@ static int *integer_field_storage(board_config *config, config_field field)
     }
 }
 
-static bool assign_field(board_config *config, const char *section, const char *key,
+static bool assign_field(void *configuration, const char *section, const char *key,
     const char *value)
 {
+    board_config *config = configuration;
     const field_descriptor *descriptor = NULL;
     for(size_t i = 0u; i < sizeof(field_descriptors) / sizeof(field_descriptors[0]); ++i)
     {
@@ -364,17 +365,7 @@ static bool parse_config(const char *path, board_config *config)
     memset(config, 0, sizeof(*config));
     // Every field in the MCU schema is mandatory, even if its pin is -1.
     const uint64_t required_fields = (UINT64_C(1) << FIELD_COUNT) - UINT64_C(1);
-    kct_device_configuration_yaml_entry entry;
-    while(kct_device_configuration_yaml_next(&reader, &entry))
-    {
-        if(!assign_field(config, entry.section, entry.key, entry.value))
-        {
-            kct_device_configuration_yaml_invalid_entry(&reader);
-            break;
-        }
-    }
-
-    bool success = kct_device_configuration_yaml_close(&reader);
+    bool success = kct_device_configuration_yaml_read_fields(&reader, config, assign_field);
     if(success && config->seen_fields != required_fields)
     {
         fprintf(stderr, "YAML configuration is incomplete (seen 0x%" PRIx64

@@ -268,6 +268,22 @@ void kct_device_configuration_yaml_invalid_entry(kct_device_configuration_yaml_r
     }
 }
 
+bool kct_device_configuration_yaml_read_fields(kct_device_configuration_yaml_reader *reader,
+    void *configuration, bool (*assign)(void *, const char *, const char *, const char *))
+{
+    kct_device_configuration_yaml_entry entry;
+    while(kct_device_configuration_yaml_next(reader, &entry))
+    {
+        if(!assign(configuration, entry.section, entry.key, entry.value))
+        {
+            kct_device_configuration_yaml_invalid_entry(reader);
+            break;
+        }
+    }
+
+    return kct_device_configuration_yaml_close(reader);
+}
+
 /// @brief Finish the input file and report whether it parsed cleanly.
 /// @details A prior schema or syntax error, read failure or close failure causes a false result.
 /// @param reader Open reader to close.
