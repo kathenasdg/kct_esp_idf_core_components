@@ -13,6 +13,7 @@ idf_component_register(
         "src/kct_cnc_motion_rmt.c"
         "src/kct_cnc_motion_rmt_multi.c"
         "src/kct_motor_driver.c"
+        "src/kct_motor_gpio.c"
     INCLUDE_DIRS
         "include"
     REQUIRES

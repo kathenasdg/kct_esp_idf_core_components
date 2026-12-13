@@ -126,6 +126,11 @@ kct_test(
     kct_cnc_motion.c
 )
 
+# Check shared motor-driver and CNC GPIO validation.
+kct_test(kct_motor_and_cnc_shields gpio_validation kct_motor_gpio.c)
+target_include_directories(kct_motor_and_cnc_shields__gpio_validation PRIVATE
+    "${KCT_ROOT}/kct_motor_and_cnc_shields/src")
+
 # Native kct_storage_controllers / settings_recovery test.
 kct_test(
     kct_storage_controllers
