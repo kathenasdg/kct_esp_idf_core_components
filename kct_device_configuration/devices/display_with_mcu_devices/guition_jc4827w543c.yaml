@@ -1,0 +1,136 @@
+#
+# File: guition_jc4827w543c.yaml
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# Guition JC4827W543C profile.
+
+# Board and target chip details.
+device:
+  # Device ID used to select this profile.
+  id: guition_jc4827w543c
+  # Device name.
+  name: GUITION JC4827W543C 4.3-inch QSPI HMI
+  # Manufacturer. Leave blank if unknown.
+  manufacturer: GUITION
+  # Device model.
+  model: JC4827W543C
+  # Hardware revision. Leave blank if unknown.
+  revision: ""
+  # Target chip, or a wildcard for any chip.
+  chip: ESP32-S3
+  # Module name, if known.
+  module: ESP32-S3-WROOM-1-N4R8
+  # Whether the display and MCU are part of the same unit.
+  integrated_controller: 1
+
+# Display controller, dimensions, bus settings and wiring.
+display:
+  # Controller type.
+  controller: NV3041A
+  # Communication interface.
+  interface: QSPI
+  # Panel width in pixels.
+  width: 480
+  # Panel height in pixels.
+  height: 272
+  # Display rotation.
+  rotation: 0 # Supported: 0 and 180 degrees; unsupported: 90 and 270 degrees (NV3041A QSPI).
+  # GPIO pin for chip select.
+  chip_select_gpio: 45
+  # GPIO pin for clock.
+  clock_gpio: 47
+  # GPIO pin for data out.
+  data_out_gpio: 21
+  # GPIO pin for data in.
+  data_in_gpio: 48
+  # GPIO pin for data2.
+  data2_gpio: 40
+  # GPIO pin for data3.
+  data3_gpio: 39
+  # QSPI clock frequency in hertz.
+  qspi_clock_hz: 20000000
+  # QSPI host.
+  qspi_host: 1
+  # GPIO pin for data command. A negative value means no pin is assigned.
+  data_command_gpio: -1
+  # GPIO pin for reset. A negative value means no pin is assigned.
+  reset_gpio: -1
+  # GPIO pin for backlight.
+  backlight_gpio: 1
+  # Logic level that activates the backlight.
+  backlight_active_level: 1
+  # Whether to invert the display colours.
+  color_inversion_enabled: 1
+  # Whether all display pins are known.
+  gpio_mapping_complete: 1
+
+# Touch controller, bus address, wiring and runtime support.
+touch:
+  # Controller type.
+  controller: GT911
+  # Touch sensing technology.
+  technology: capacitive
+  # Communication interface.
+  interface: I2C
+  # How the touch controller is selected.
+  selection: gt911
+  # I2C device address. A negative value means no address is set.
+  i2c_address: 93 # 0x5D
+  # GPIO pin for I2C SDA.
+  i2c_sda_gpio: 8
+  # GPIO pin for I2C SCL.
+  i2c_scl_gpio: 4
+  # GPIO pin for reset.
+  reset_gpio: 38
+  # GPIO pin for interrupt.
+  interrupt_gpio: 3
+  # I2C clock frequency in kilohertz.
+  i2c_clock_khz: 100
+  # I2C controller port.
+  i2c_port: 0
+  # Whether this profile supports touch at runtime.
+  runtime_supported: 1
+
+# Audio belongs to the display board; never guess GPIOs for a template. The onboard NS4168 is a mono
+# I2S amplifier; use stereo bus slots and duplicate mono samples to left and right if both should
+# sound identical. I2S format, channel directions, clock/data wiring and amplifier control.
+audio:
+  # Communication interface.
+  interface: I2S
+  # Whether audio output is enabled.
+  output_enabled: 1
+  # Whether audio input is enabled.
+  input_enabled: 0
+  # I2S controller port.
+  i2s_port: 0
+  # PCM sample frequency in samples per second.
+  sample_rate_hz: 44100
+  # PCM sample width in bits.
+  bits_per_sample: 16
+  # Number of PCM channels.
+  channels: 2
+  # GPIO pin for bit clock.
+  bit_clock_gpio: 42
+  # GPIO pin for word select.
+  word_select_gpio: 2
+  # GPIO pin for data out.
+  data_out_gpio: 41
+  # GPIO pin for data in. A negative value means no pin is assigned.
+  data_in_gpio: -1
+  # GPIO pin for master clock. A negative value means no pin is assigned.
+  master_clock_gpio: -1
+  # GPIO pin for amplifier enable. A negative value means no pin is assigned.
+  amplifier_enable_gpio: -1
+  # Logic level that enables the external amplifier.
+  amplifier_enable_active_level: 1
+
+# Profile notes.
+notes:
+  # Notes about the profile and its hardware assumptions.
+  summary: JC4827W543C NV3041A QSPI display and GT911 touch with GPIO reset/address selection. GPIO45 is a strapping pin; verify hardware revision.
+
+# End of file.

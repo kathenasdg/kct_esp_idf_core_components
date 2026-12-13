@@ -1,0 +1,22 @@
+///
+/// @file kct_task_configuration.h
+///
+/// @brief 
+///
+/// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+///
+/// License: GPL-3.0-or-later
+///
+
+#pragma once
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+// Use no core affinity if no core is requested or the requested core is unavailable.
+static inline BaseType_t kct_task_configuration_resolve_core(BaseType_t core)
+{
+    return (core >= 0 && core < configNUMBER_OF_CORES) ? core : tskNO_AFFINITY;
+}
+
+// End of file.

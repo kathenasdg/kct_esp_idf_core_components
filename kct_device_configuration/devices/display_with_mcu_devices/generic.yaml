@@ -1,0 +1,135 @@
+#
+# File: generic.yaml
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# Generic profile.
+
+device:
+  # Device ID used to select this profile.
+  id: generic
+  # Device name.
+  name: Generic touch/display device
+  # Manufacturer. Leave blank if unknown.
+  manufacturer: ""
+  # Device model.
+  model: Generic
+  # Hardware revision. Leave blank if unknown.
+  revision: ""
+  # Target chip, or a wildcard for any chip.
+  chip: any
+  # Module name, if known.
+  module: ""
+  # Whether the display and MCU are part of the same unit.
+  integrated_controller: 0
+
+# Display controller, dimensions, bus settings and wiring.
+display:
+  # Controller type.
+  controller: unknown
+  # Communication interface.
+  interface: unknown
+  # Panel width in pixels.
+  width: 0
+  # Panel height in pixels.
+  height: 0
+  # Display rotation.
+  rotation: 0
+  # GPIO pin for chip select. A negative value means no pin is assigned.
+  chip_select_gpio: -1
+  # GPIO pin for clock. A negative value means no pin is assigned.
+  clock_gpio: -1
+  # GPIO pin for data out. A negative value means no pin is assigned.
+  data_out_gpio: -1
+  # GPIO pin for data in. A negative value means no pin is assigned.
+  data_in_gpio: -1
+  # GPIO pin for data2. A negative value means no pin is assigned.
+  data2_gpio: -1
+  # GPIO pin for data3. A negative value means no pin is assigned.
+  data3_gpio: -1
+  # QSPI clock frequency in hertz.
+  qspi_clock_hz: 0
+  # QSPI host.
+  qspi_host: 1
+  # GPIO pin for data command. A negative value means no pin is assigned.
+  data_command_gpio: -1
+  # GPIO pin for reset. A negative value means no pin is assigned.
+  reset_gpio: -1
+  # GPIO pin for backlight. A negative value means no pin is assigned.
+  backlight_gpio: -1
+  # Logic level that activates the backlight.
+  backlight_active_level: 1
+  # Whether to invert the display colours.
+  color_inversion_enabled: 1
+  # Whether all display pins are known.
+  gpio_mapping_complete: 0
+
+# Touch controller, bus address, wiring and runtime support.
+touch:
+  # Controller type.
+  controller: unknown
+  # Touch sensing technology.
+  technology: unknown
+  # Communication interface.
+  interface: unknown
+  # How the touch controller is selected.
+  selection: none
+  # I2C device address. A negative value means no address is set.
+  i2c_address: -1
+  # GPIO pin for I2C SDA. A negative value means no pin is assigned.
+  i2c_sda_gpio: -1
+  # GPIO pin for I2C SCL. A negative value means no pin is assigned.
+  i2c_scl_gpio: -1
+  # GPIO pin for reset. A negative value means no pin is assigned.
+  reset_gpio: -1
+  # GPIO pin for interrupt. A negative value means no pin is assigned.
+  interrupt_gpio: -1
+  # I2C clock frequency in kilohertz.
+  i2c_clock_khz: 0
+  # I2C controller port.
+  i2c_port: 0
+  # Whether this profile supports touch at runtime.
+  runtime_supported: 0
+
+# Audio belongs to the display board; never guess GPIOs for a template. The generic profile is
+# disabled until the exact hardware is documented. I2S format, channel directions, clock/data wiring
+# and amplifier control.
+audio:
+  # Communication interface.
+  interface: none
+  # Whether audio output is enabled.
+  output_enabled: 0
+  # Whether audio input is enabled.
+  input_enabled: 0
+  # I2S controller port.
+  i2s_port: 0
+  # PCM sample frequency in samples per second.
+  sample_rate_hz: 0
+  # PCM sample width in bits.
+  bits_per_sample: 0
+  # Number of PCM channels.
+  channels: 0
+  # GPIO pin for bit clock. A negative value means no pin is assigned.
+  bit_clock_gpio: -1
+  # GPIO pin for word select. A negative value means no pin is assigned.
+  word_select_gpio: -1
+  # GPIO pin for data out. A negative value means no pin is assigned.
+  data_out_gpio: -1
+  # GPIO pin for data in. A negative value means no pin is assigned.
+  data_in_gpio: -1
+  # GPIO pin for master clock. A negative value means no pin is assigned.
+  master_clock_gpio: -1
+  # GPIO pin for amplifier enable. A negative value means no pin is assigned.
+  amplifier_enable_gpio: -1
+  # Logic level that enables the external amplifier.
+  amplifier_enable_active_level: 1
+
+# Profile notes.
+notes:
+  # Notes about the profile and its hardware assumptions.
+  summary: Generic template; populate from the exact display and touch-controller schematic before enabling hardware.
+
+# End of file.

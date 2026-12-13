@@ -1,0 +1,31 @@
+///
+/// @file esp_heap_caps.h
+///
+/// @brief 
+///
+/// Project developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+///
+/// License: GPL-3.0-or-later
+///
+
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+// Distinct fixture bits; these are not ESP-IDF's numeric values.
+enum
+{
+    MALLOC_CAP_8BIT = 1u,
+    MALLOC_CAP_SPIRAM = 2u,
+    MALLOC_CAP_INTERNAL = 4u,
+    MALLOC_CAP_DEFAULT = 8u
+};
+
+void *heap_caps_malloc(size_t size, uint32_t capabilities);
+
+void *heap_caps_calloc(size_t count, size_t size, uint32_t capabilities);
+
+void heap_caps_free(void *pointer);
+
+// End of file.

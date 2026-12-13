@@ -1,0 +1,139 @@
+#
+# File: waveshare_esp32_s3_touch_lcd_4b.yaml
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# Source: Waveshare ESP32-S3-Touch-LCD-4B board BSP and pin mapping. The serial addresses below are
+# TCA9554 EXIO pins, NOT ESP32 GPIOs. The display driver supplies the fixed 480 by 480 RGB timing
+# and GPIO map.
+
+device:
+  # Device ID used to select this profile.
+  id: waveshare_esp32_s3_touch_lcd_4b
+  # Device name.
+  name: Waveshare ESP32-S3-Touch-LCD-4B
+  # Manufacturer. Leave blank if unknown.
+  manufacturer: Waveshare
+  # Device model.
+  model: ESP32-S3-Touch-LCD-4B
+  # Hardware revision. Leave blank if unknown.
+  revision: ""
+  # Target chip, or a wildcard for any chip.
+  chip: ESP32-S3
+  # Module name, if known.
+  module: ESP32-S3-WROOM-1-N16R8
+  # Whether the display and MCU are part of the same unit.
+  integrated_controller: 1
+
+# Display controller, dimensions, bus settings and wiring.
+display:
+  # Controller type.
+  controller: ST7701S
+  # Communication interface.
+  interface: RGB
+  # Panel width in pixels.
+  width: 480
+  # Panel height in pixels.
+  height: 480
+  # Display rotation.
+  rotation: 0
+  # Chip select uses TCA9554 EXIO0, not ESP GPIO0.
+  chip_select_gpio: 0 # TCA9554 EXIO0, NOT ESP GPIO0.
+  # Clock uses TCA9554 EXIO2, not ESP GPIO2.
+  clock_gpio: 2 # TCA9554 EXIO2, NOT ESP GPIO2.
+  # Data out uses TCA9554 EXIO1, not ESP GPIO1.
+  data_out_gpio: 1 # TCA9554 EXIO1, NOT ESP GPIO1.
+  # GPIO pin for data in. A negative value means no pin is assigned.
+  data_in_gpio: -1
+  # GPIO pin for data2. A negative value means no pin is assigned.
+  data2_gpio: -1
+  # GPIO pin for data3. A negative value means no pin is assigned.
+  data3_gpio: -1
+  # QSPI clock frequency in hertz.
+  qspi_clock_hz: 0
+  # QSPI host.
+  qspi_host: 1
+  # GPIO pin for data command. A negative value means no pin is assigned.
+  data_command_gpio: -1
+  # GPIO pin for reset. A negative value means no pin is assigned.
+  reset_gpio: -1
+  # GPIO pin for backlight.
+  backlight_gpio: 4
+  # Logic level that activates the backlight.
+  backlight_active_level: 0
+  # Whether to invert the display colours.
+  color_inversion_enabled: 0
+  # Whether all display pins are known.
+  gpio_mapping_complete: 1
+
+# Touch controller, bus address, wiring and runtime support.
+touch:
+  # Controller type.
+  controller: GT911
+  # Touch sensing technology.
+  technology: capacitive
+  # Communication interface.
+  interface: I2C
+  # How the touch controller is selected.
+  selection: gt911
+  # I2C device address. A negative value means no address is set.
+  i2c_address: 20 # 0x14; selected by EXIO5/EXIO6 reset sequencing.
+  # GPIO pin for I2C SDA.
+  i2c_sda_gpio: 47
+  # GPIO pin for I2C SCL.
+  i2c_scl_gpio: 48
+  # Reset is controlled through TCA9554 EXIO5, not an MCU GPIO.
+  reset_gpio: -1 # Reset is driven through TCA9554 EXIO5.
+  # Interrupt is controlled through TCA9554 EXIO6, not an MCU GPIO.
+  interrupt_gpio: -1 # Interrupt is driven through TCA9554 EXIO6.
+  # I2C clock frequency in kilohertz.
+  i2c_clock_khz: 100
+  # I2C controller port.
+  i2c_port: 0
+  # Whether this profile supports touch at runtime.
+  runtime_supported: 1
+
+# The onboard ES8311 is the playback DAC; ES7210 microphone input is separate. The speaker amplifier
+# is enabled on TCA9554 EXIO3, not an MCU GPIO. I2S format, channel directions, clock/data wiring
+# and amplifier control.
+audio:
+  # Communication interface.
+  interface: I2S
+  # Audio codec used by the board.
+  codec: ES8311
+  # Whether audio output is enabled.
+  output_enabled: 1
+  # Whether audio input is enabled.
+  input_enabled: 0
+  # I2S controller port.
+  i2s_port: 0
+  # PCM sample frequency in samples per second.
+  sample_rate_hz: 48000
+  # PCM sample width in bits.
+  bits_per_sample: 16
+  # Number of PCM channels.
+  channels: 1
+  # GPIO pin for bit clock.
+  bit_clock_gpio: 16
+  # GPIO pin for word select.
+  word_select_gpio: 7
+  # GPIO pin for data out.
+  data_out_gpio: 6
+  # GPIO pin for data in. A negative value means no pin is assigned.
+  data_in_gpio: -1
+  # GPIO pin for master clock.
+  master_clock_gpio: 5
+  # GPIO pin for amplifier enable. A negative value means no pin is assigned.
+  amplifier_enable_gpio: -1
+  # Logic level that enables the external amplifier.
+  amplifier_enable_active_level: 1
+
+# Profile notes.
+notes:
+  # Notes about the profile and its hardware assumptions.
+  summary: RGB ST7701S, GT911 and ES8311 share TCA9554 and I2C.
+
+# End of file.

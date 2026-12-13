@@ -1,0 +1,22 @@
+#
+# File: idf_component.yml
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# ESP-IDF component manager fetches the official MSC host class driver.
+# USB Host is optional for chips without a native USB OTG controller.
+
+dependencies:
+  # Managed component espressif/usb_host_msc; its version and any selection rules are nested below.
+  espressif/usb_host_msc:
+    # Dependency version constraint interpreted by ESP-IDF Component Manager.
+    version: "^1.3.0"
+    # Conditions that control whether the dependency is selected.
+    rules:
+      # Apply this dependency rule only when the stated target expression evaluates true.
+      - if: "target in [esp32s2, esp32s3, esp32p4]"
+
+# End of file.

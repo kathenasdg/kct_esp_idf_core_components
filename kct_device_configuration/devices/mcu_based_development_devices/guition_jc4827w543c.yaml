@@ -1,0 +1,100 @@
+#
+# File: guition_jc4827w543c.yaml
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# Guition JC4827W543C profile.
+
+# Board and target chip details.
+device:
+  # Device ID used to select this profile.
+  id: guition_jc4827w543c
+  # Device name.
+  name: GUITION JC4827W543C 4.3-inch QSPI HMI
+  # Manufacturer. Leave blank if unknown.
+  manufacturer: GUITION
+  # Device model.
+  model: JC4827W543C
+  # Hardware revision. Leave blank if unknown.
+  revision: ""
+  # Target chip, or a wildcard for any chip.
+  chip: ESP32-S3
+  # Module name, if known.
+  module: ESP32-S3-WROOM-1-N4R8
+  # Board profile ID used to generate the configuration.
+  profile: guition_jc4827w543c
+
+# Wireless capabilities describe the board, not a running radio. auto checks the running chip. Wi-Fi
+# passwords do not belong in this file. Declared board radio capabilities; these are not a request
+# to start the radios.
+wireless:
+  # Whether the board supports Wi-Fi.
+  wifi: supported
+  # Whether the board supports Bluetooth Classic.
+  bluetooth_classic: not_supported
+  # Whether the board supports Bluetooth Low Energy.
+  bluetooth_ble: supported
+  # Whether the board supports ESP-NOW.
+  esp_now: supported
+
+# Choose the SD-card SPI controller explicitly, independently of pin counts. Use none where the
+# board has no documented SD-card bus. Storage transport selection and board-specific settings.
+storage:
+  # SPI host for the SD card. Use none if there is no host.
+  sd_card_spi_host: spi3
+
+# Minimum hardware resources requested by this board profile.
+requirements:
+  # Minimum flash in bytes. Zero means no minimum.
+  minimum_flash_bytes: 4194304
+  # Minimum accessible PSRAM in bytes. Zero means no minimum.
+  minimum_accessible_psram_bytes: 6291456
+
+# Board pin mappings for GPIO and peripheral interfaces.
+pins:
+  # Digital pins in board order. Negative values mean unassigned pins.
+  digital: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
+  # Analogue pins in board order. Negative values mean unassigned pins.
+  analog: [-1, -1, -1, -1, -1, -1]
+  # GPIO pin for I2C SDA.
+  i2c_sda: 8
+  # GPIO pin for I2C SCL.
+  i2c_scl: 4
+  # GPIO pin for SPI CS.
+  spi_cs: 10
+  # GPIO pin for SPI SCK.
+  spi_sck: 12
+  # GPIO pin for SPI MOSI.
+  spi_mosi: 11
+  # GPIO pin for SPI MISO.
+  spi_miso: 13
+  # GPIO pin for UART TX.
+  uart_tx: 17
+  # GPIO pin for UART RX.
+  uart_rx: 18
+  # GPIO pin for onboard led. A negative value means no pin is assigned.
+  onboard_led: -1
+
+# Dedicated signal mappings for onboard hardware and storage/USB interfaces.
+fixed_gpio:
+  # GPIO pin for RGB led data. A negative value means no pin is assigned.
+  rgb_led_data: -1
+  # GPIO pin for current sense output. A negative value means no pin is assigned.
+  current_sense_output: -1
+  # GPIO pin for SD card chip select.
+  sd_card_chip_select: 10
+  # GPIO pin for SD card command.
+  sd_card_command: 11
+  # GPIO pin for SD card clock.
+  sd_card_clock: 12
+  # GPIO pin for SD card data zero.
+  sd_card_data_zero: 13
+  # GPIO pin for USB data plus.
+  usb_data_plus: 20
+  # GPIO pin for USB data minus.
+  usb_data_minus: 19
+
+# End of file.
