@@ -33,6 +33,13 @@ set(_kct_display_sources
     "src/kct_display_with_mcu_devices_st7796s.c"
     "src/kct_display_with_mcu_devices_co5300.c")
 
+# Share hardware SPI helpers only when at least one hardware serial backend is built.
+if(KCT_DISPLAY_BACKENDS STREQUAL "all" OR
+   KCT_DISPLAY_BACKENDS STREQUAL "spi" OR
+   KCT_DISPLAY_BACKENDS STREQUAL "qspi")
+    list(APPEND _kct_display_sources "src/kct_display_with_mcu_devices_serial_common.c")
+endif()
+
 # Include one implementation per transport, using typed rejection stubs for
 # backends that were deliberately excluded at configuration time.
 if(KCT_DISPLAY_BACKENDS STREQUAL "all" OR

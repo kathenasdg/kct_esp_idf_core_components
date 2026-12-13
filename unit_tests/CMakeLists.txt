@@ -69,6 +69,19 @@ kct_test(
     kct_display_with_mcu_devices_co5300.c
 )
 
+# Test the shared hardware serial helpers with native asynchronous transfers enabled and disabled.
+kct_test(kct_display_with_mcu_devices serial_common kct_display_with_mcu_devices_serial_common.c)
+target_include_directories(kct_display_with_mcu_devices__serial_common PRIVATE
+    "${KCT_ROOT}/kct_display_with_mcu_devices/src")
+target_compile_definitions(kct_display_with_mcu_devices__serial_common PRIVATE KCT_TEST_DISPLAY_NATIVE_ASYNC=1)
+get_target_property(serial_sources kct_display_with_mcu_devices__serial_common SOURCES)
+get_target_property(serial_includes kct_display_with_mcu_devices__serial_common INCLUDE_DIRECTORIES)
+add_executable(kct_display_with_mcu_devices__serial_common_disabled ${serial_sources})
+target_include_directories(kct_display_with_mcu_devices__serial_common_disabled PRIVATE ${serial_includes})
+target_compile_definitions(kct_display_with_mcu_devices__serial_common_disabled PRIVATE KCT_TEST_DISPLAY_NATIVE_ASYNC=0)
+target_compile_options(kct_display_with_mcu_devices__serial_common_disabled PRIVATE -Wall -Wextra -Werror)
+add_test(NAME kct_display_with_mcu_devices/serial_common_disabled COMMAND kct_display_with_mcu_devices__serial_common_disabled)
+
 # Native kct_esp_microcontrollers / esp_now_disabled test.
 kct_test(
     kct_esp_microcontrollers

@@ -16,10 +16,10 @@
 
 #include "driver/spi_master.h"
 #include "esp_heap_caps.h"
-#include "esp_memory_utils.h"
 
 #include "kct_resource_configuration.h"
 #include "kct_display_with_mcu_devices_qspi.h"
+#include "kct_display_with_mcu_devices_serial_common.h"
 #include "kct_esp_microcontrollers.h"
 
 _Static_assert(KCT_QSPI_BUFFER_COUNT == 1u || KCT_QSPI_BUFFER_COUNT == 2u,
@@ -656,40 +656,10 @@ esp_err_t kct_display_with_mcu_devices_qspi_write_rgb565(
 /// @brief Acquire this transport's GPIO lines and optional bus resources.
 esp_err_t kct_display_with_mcu_devices_qspi_initialize(kct_display_with_mcu_devices *display)
 {
-    // Reset and backlight pins are configured before the bus can send data.
-    esp_err_t operation_result;
-    if(display->configuration.reset_gpio_number != GPIO_NUM_NC)
+    esp_err_t operation_result = kct_display_with_mcu_devices_serial_common_initialize_pins(display);
+    if(operation_result != ESP_OK)
     {
-        operation_result = gpio_set_direction(display->configuration.reset_gpio_number,
-            GPIO_MODE_OUTPUT);
-        if(operation_result != ESP_OK)
-        {
-            return operation_result;
-        }
-
-        operation_result = gpio_set_level(display->configuration.reset_gpio_number, 1);
-        if(operation_result != ESP_OK)
-        {
-            return operation_result;
-        }
-    }
-
-    if(display->configuration.backlight_gpio_configured)
-    {
-        operation_result = gpio_set_direction(display->configuration.backlight_gpio_number,
-            GPIO_MODE_OUTPUT);
-        if(operation_result != ESP_OK)
-        {
-            return operation_result;
-        }
-
-        // Keep the screen dark until startup commands have completed.
-        operation_result = gpio_set_level(display->configuration.backlight_gpio_number,
-            1u - display->configuration.backlight_active_level);
-        if(operation_result != ESP_OK)
-        {
-            return operation_result;
-        }
+        return operation_result;
     }
 
     return kct_display_with_mcu_devices_qspi_open_bus(display);
@@ -733,29 +703,7 @@ esp_err_t kct_display_with_mcu_devices_qspi_deinitialize(kct_display_with_mcu_de
 esp_err_t kct_display_with_mcu_devices_qspi_async_validate(kct_display_with_mcu_devices *display,
     const uint8_t *wire_pixels, size_t wire_bytes)
 {
-    if(!KCT_DISPLAY_NATIVE_ASYNC)
-    {
-        return ESP_ERR_NOT_SUPPORTED;
-    }
-
-    if(display->qspi_device == NULL)
-    {
-        return ESP_ERR_INVALID_STATE;
-    }
-
-    if(wire_bytes == 0u || wire_bytes > KCT_DISPLAY_NATIVE_TRANSFER_BYTES ||
-        (wire_bytes & 3u) != 0u)
-    {
-        return ESP_ERR_INVALID_SIZE;
-    }
-
-    if(wire_pixels == NULL || ((uintptr_t)wire_pixels & 3u) != 0u ||
-        !esp_ptr_dma_capable(wire_pixels) || !esp_ptr_dma_capable(wire_pixels + wire_bytes - 1u))
-    {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    return ESP_OK;
+    return kct_display_with_mcu_devices_serial_common_async_validate(display, wire_pixels, wire_bytes);
 }
 
 esp_err_t kct_display_with_mcu_devices_qspi_async_submit(kct_display_with_mcu_devices *display,
@@ -779,38 +727,13 @@ esp_err_t kct_display_with_mcu_devices_qspi_async_submit(kct_display_with_mcu_de
         .address_bits = 24u
     };
 
-    esp_err_t result = spi_device_queue_trans(display->qspi_device, &transfer->transaction.base, 0u);
-    if(result == ESP_OK)
-    {
-        display->async_transfer = transfer;
-    }
-    else
-    {
-        transfer->transaction = (spi_transaction_ext_t){0};
-    }
-
-    return result;
+    return kct_display_with_mcu_devices_serial_common_async_queue(display, transfer);
 }
 
 esp_err_t kct_display_with_mcu_devices_qspi_async_wait(kct_display_with_mcu_devices *display,
     TickType_t timeout_ticks)
 {
-    spi_transaction_t *finished = NULL;
-    esp_err_t result = spi_device_get_trans_result(display->qspi_device, &finished, timeout_ticks);
-    if(result != ESP_OK)
-    {
-        return result;
-    }
-
-    if(finished != &display->async_transfer->transaction.base)
-    {
-        return ESP_ERR_INVALID_STATE;
-    }
-
-    display->async_transfer->transaction = (spi_transaction_ext_t){0};
-    display->async_transfer = NULL;
-
-    return ESP_OK;
+    return kct_display_with_mcu_devices_serial_common_async_wait(display, timeout_ticks);
 }
 
 // End of file.

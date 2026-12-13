@@ -30,4 +30,10 @@ enum
     };
 #endif
 
+// Values used by the serial display helper test only.
+#ifdef KCT_TEST_DISPLAY_NATIVE_ASYNC
+    #define KCT_DISPLAY_NATIVE_ASYNC KCT_TEST_DISPLAY_NATIVE_ASYNC
+    #define KCT_DISPLAY_NATIVE_TRANSFER_BYTES 16u
+#endif
+
 // End of file.
