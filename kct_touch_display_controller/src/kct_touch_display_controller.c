@@ -295,16 +295,13 @@ esp_err_t kct_display_with_touch_and_mcu_devices_initialize(
             configuration->display_configuration.panel_height_pixels);
     }
 
-    if(operation_result != ESP_OK)
+    if(operation_result == ESP_OK)
     {
-        kct_display_with_touch_and_mcu_devices_deinitialize(display_with_touch_and_mcu_devices);
-        return operation_result;
+        display_with_touch_and_mcu_devices->display_initialization_attempted = true;
+        operation_result = kct_display_with_mcu_devices_initialize(
+            &display_with_touch_and_mcu_devices->display_device,
+            &configuration->display_configuration);
     }
-
-    display_with_touch_and_mcu_devices->display_initialization_attempted = true;
-    operation_result = kct_display_with_mcu_devices_initialize(
-        &display_with_touch_and_mcu_devices->display_device,
-        &configuration->display_configuration);
     if(operation_result != ESP_OK)
     {
         kct_display_with_touch_and_mcu_devices_deinitialize(display_with_touch_and_mcu_devices);

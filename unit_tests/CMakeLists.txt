@@ -147,61 +147,27 @@ kct_test(
     kct_touch_display_controller.c
 )
 
-# Native kct_device_configuration / pin_ownership test.
-kct_test(
-    kct_device_configuration
-    pin_ownership
-    kct_device_configuration.c
-    kct_device_configuration_pin_claims.c
-    kct_device_configuration_validation.c
-    kct_device_configuration_capabilities.c
-    kct_device_configuration_gpio.c
-)
-target_sources(kct_device_configuration__pin_ownership PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/mocks/src/kct_unit_test_build_profiles.c"
-)
-
-# Native kct_device_configuration / audio_profile_validation test.
-kct_test(
-    kct_device_configuration
-    audio_profile_validation
+# These profile tests share validation and generated-profile mocks. Only pin ownership
+# also needs the pin-claim implementation.
+set(kct_profile_test_sources
     kct_device_configuration.c
     kct_device_configuration_validation.c
     kct_device_configuration_capabilities.c
-    kct_device_configuration_gpio.c
-)
-target_sources(kct_device_configuration__audio_profile_validation PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/mocks/src/kct_unit_test_build_profiles.c"
-)
+    kct_device_configuration_gpio.c)
+foreach(name IN ITEMS pin_ownership audio_profile_validation display_profile_validation)
+    set(extra_sources)
+    if(name STREQUAL "pin_ownership")
+        list(APPEND extra_sources kct_device_configuration_pin_claims.c)
+    endif()
+    kct_test(kct_device_configuration ${name} ${kct_profile_test_sources} ${extra_sources})
+    target_sources(kct_device_configuration__${name} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/mocks/src/kct_unit_test_build_profiles.c")
+endforeach()
 
-# Native kct_device_configuration / display_profile_validation test.
-kct_test(
-    kct_device_configuration
-    display_profile_validation
-    kct_device_configuration.c
-    kct_device_configuration_validation.c
-    kct_device_configuration_capabilities.c
-    kct_device_configuration_gpio.c
-)
-target_sources(kct_device_configuration__display_profile_validation PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/mocks/src/kct_unit_test_build_profiles.c"
-)
-
-# Native kct_motion_control / queue_execution test.
-kct_test(
-    kct_motion_control
-    queue_execution
-    kct_motion_control.c
-    kct_motion_kinematics.c
-)
-
-# Native kct_motion_control / fault_recovery test.
-kct_test(
-    kct_motion_control
-    fault_recovery
-    kct_motion_control.c
-    kct_motion_kinematics.c
-)
+# Motion queue and recovery tests use the same production sources as two-link kinematics.
+foreach(name IN ITEMS queue_execution fault_recovery)
+    kct_test(kct_motion_control ${name} kct_motion_control.c kct_motion_kinematics.c)
+endforeach()
 
 # Native kct_touch_controllers / contact_transitions test.
 kct_test(

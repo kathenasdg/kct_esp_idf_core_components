@@ -19,6 +19,8 @@ static unsigned display_stop_count;
 static struct kct_mock_i2c_bus bus_token;
 static struct kct_mock_i2c_device device_token;
 static bool display_failure;
+static bool touch_failure;
+static unsigned display_start_count;
 // Only these interactions are expected in the lifecycle scenario.
 
 /// @brief Test double for kct_display_with_mcu_devices_validate_configuration().
@@ -76,7 +78,7 @@ esp_err_t kct_touch_controllers_initialize(kct_touch_controllers_device *device,
     kct_unit_test_check(device_handle == &device_token, __FILE__, __LINE__);
     kct_unit_test_check(480 == width, __FILE__, __LINE__);
     kct_unit_test_check(272 == height, __FILE__, __LINE__);
-    return ESP_OK;
+    return touch_failure ? ESP_FAIL : ESP_OK;
 }
 
 /// @brief Test double for kct_display_with_mcu_devices_initialize().
@@ -84,6 +86,7 @@ esp_err_t kct_display_with_mcu_devices_initialize(kct_display_with_mcu_devices *
     const kct_display_with_mcu_devices_configuration *configuration)
 {
     kct_unit_test_check(display && configuration, __FILE__, __LINE__);
+    ++display_start_count;
     return display_failure ? ESP_ERR_TIMEOUT : ESP_OK;
 }
 
@@ -326,6 +329,17 @@ static void test_display_forwarding_and_lifecycle(void)
     configuration.touch_selection = KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U;
     configuration.display_configuration.panel_width_pixels = 480;
     configuration.display_configuration.panel_height_pixels = 272;
+
+    // A failed touch startup removes the device without starting or stopping the display.
+    touch_failure = true;
+    kct_unit_test_check(ESP_FAIL == kct_display_with_touch_and_mcu_devices_initialize(&controller,
+        &configuration), __FILE__, __LINE__);
+    kct_unit_test_check(!controller.initialized && !controller.touch_i2c_device_registered &&
+        !controller.display_initialization_attempted, __FILE__, __LINE__);
+    kct_unit_test_check(removed_device_count == 1u && display_start_count == 0u &&
+        display_stop_count == 0u, __FILE__, __LINE__);
+    removed_device_count = 0u;
+    touch_failure = false;
 
     // Release the registered touch device if display initialisation fails.
     display_failure = true;
