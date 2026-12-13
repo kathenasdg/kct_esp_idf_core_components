@@ -215,6 +215,15 @@ static esp_err_t kct_lvgl_system_release_lvgl_objects(kct_lvgl_system *ui)
     return ESP_OK;
 }
 
+/// @brief Release LVGL after failed startup, preserving any cleanup error.
+static esp_err_t kct_lvgl_system_initialize_failed(kct_lvgl_system *ui, esp_err_t startup_error)
+{
+    esp_err_t result = kct_lvgl_system_release_lvgl_objects(ui);
+    lv_deinit();
+
+    return result == ESP_OK ? startup_error : result;
+}
+
 /// @brief Register a KCT panel and optional touch input with LVGL 9.
 esp_err_t kct_lvgl_system_initialize(kct_lvgl_system *ui,
     kct_display_with_mcu_devices *display,
@@ -320,10 +329,7 @@ esp_err_t kct_lvgl_system_initialize(kct_lvgl_system *ui,
         ui->draw_buffer || buffer_size > UINT32_MAX ||
         buffer_size != row_bytes * display->active_height_pixels))
     {
-        esp_err_t result = kct_lvgl_system_release_lvgl_objects(ui);
-        lv_deinit();
-
-        return result == ESP_OK ? ESP_ERR_NOT_SUPPORTED : result;
+        return kct_lvgl_system_initialize_failed(ui, ESP_ERR_NOT_SUPPORTED);
     }
 
     lv_tick_set_cb(kct_lvgl_system_clock_milliseconds);
@@ -331,10 +337,7 @@ esp_err_t kct_lvgl_system_initialize(kct_lvgl_system *ui,
         display->active_height_pixels);
     if(ui->lvgl_display == NULL)
     {
-        esp_err_t result = kct_lvgl_system_release_lvgl_objects(ui);
-        lv_deinit();
-
-        return result == ESP_OK ? ESP_ERR_NO_MEM : result;
+        return kct_lvgl_system_initialize_failed(ui, ESP_ERR_NO_MEM);
     }
 
     lv_display_set_color_format(ui->lvgl_display, LV_COLOR_FORMAT_RGB565);
@@ -348,10 +351,7 @@ esp_err_t kct_lvgl_system_initialize(kct_lvgl_system *ui,
         ui->lvgl_input = lv_indev_create();
         if(ui->lvgl_input == NULL)
         {
-            esp_err_t result = kct_lvgl_system_release_lvgl_objects(ui);
-            lv_deinit();
-
-            return result == ESP_OK ? ESP_ERR_NO_MEM : result;
+            return kct_lvgl_system_initialize_failed(ui, ESP_ERR_NO_MEM);
         }
 
         lv_indev_set_type(ui->lvgl_input, LV_INDEV_TYPE_POINTER);
