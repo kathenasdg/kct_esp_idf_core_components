@@ -270,4 +270,6 @@ kct_test(kct_timers backend kct_timers.c kct_timer_deadline.c)
 kct_test(kct_motion_control timed_update kct_motion_control_timed.c)
 target_sources(kct_motion_control__timed_update PRIVATE "${KCT_ROOT}/kct_timers/src/kct_timer_deadline.c")
 
+kct_test(kct_touch_controllers reset_sequence kct_touch_controllers_reset.c)
+
 # End of file.

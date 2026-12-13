@@ -12,8 +12,7 @@ idf_component_register(
         "src/kct_touch_controllers_profile.c"
         "src/kct_touch_controllers_events.c"
         "src/kct_touch_controllers_gt911_reset.c"
-        "src/kct_touch_controllers_ft6336u_reset.c"
-        "src/kct_touch_controllers_cst_reset.c"
+        "src/kct_touch_controllers_reset.c"
     INCLUDE_DIRS
         "include"
     REQUIRES
