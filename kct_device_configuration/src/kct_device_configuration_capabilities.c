@@ -98,6 +98,20 @@ unsigned int kct_device_configuration_interface_bit(const char *interface_name)
     return 0u;
 }
 
+/// @brief Find the interface bit for a particular controller.
+static unsigned int kct_device_configuration_controller_interface_bit(
+    const char *controller_name, const char *interface_name)
+{
+    // Only ST7796S has the four-pin hardware SPI driver.
+    if(interface_name != NULL && strcmp(interface_name, "SPI4") == 0 &&
+        (controller_name == NULL || strcmp(controller_name, "ST7796S") != 0))
+    {
+        return 0u;
+    }
+
+    return kct_device_configuration_interface_bit(interface_name);
+}
+
 /// @brief Check advertised driver support for the requested bus.
 /// @details Driver support is independent of narrower YAML schema and panel readiness capability
 /// sets.
@@ -110,14 +124,8 @@ bool kct_device_configuration_display_supports_interface(const char *controller_
     const kct_device_configuration_display_capability *capability =
         kct_device_configuration_find_display_capability(controller_name);
 
-    const unsigned int interface_bit = kct_device_configuration_interface_bit(interface_name);
-
-    // Only ST7796S has the four-pin hardware SPI display driver.
-    if(interface_name != NULL && strcmp(interface_name, "SPI4") == 0 && (controller_name == NULL ||
-        strcmp(controller_name, "ST7796S") != 0))
-    {
-        return false;
-    }
+    const unsigned int interface_bit = kct_device_configuration_controller_interface_bit(
+        controller_name, interface_name);
 
     return capability != NULL && interface_bit != 0u &&
         (capability->driver_interfaces & interface_bit) != 0u;
@@ -134,14 +142,8 @@ bool kct_device_configuration_display_yaml_supports_interface(const char *contro
     const kct_device_configuration_display_capability *capability =
         kct_device_configuration_find_display_capability(controller_name);
 
-    const unsigned int interface_bit = kct_device_configuration_interface_bit(interface_name);
-
-    // Only ST7796S has the four-pin hardware SPI display driver.
-    if(interface_name != NULL && strcmp(interface_name, "SPI4") == 0 && (controller_name == NULL ||
-        strcmp(controller_name, "ST7796S") != 0))
-    {
-        return false;
-    }
+    const unsigned int interface_bit = kct_device_configuration_controller_interface_bit(
+        controller_name, interface_name);
 
     return capability != NULL && interface_bit != 0u &&
         (capability->yaml_profile_interfaces & interface_bit) != 0u;
@@ -159,14 +161,8 @@ bool kct_device_configuration_display_profile_is_ready(const char *controller_na
     const kct_device_configuration_display_capability *capability =
         kct_device_configuration_find_display_capability(controller_name);
 
-    const unsigned int interface_bit = kct_device_configuration_interface_bit(interface_name);
-
-    // Only ST7796S has the four-pin hardware SPI display driver.
-    if(interface_name != NULL && strcmp(interface_name, "SPI4") == 0 && (controller_name == NULL ||
-        strcmp(controller_name, "ST7796S") != 0))
-        {
-            return false;
-        }
+    const unsigned int interface_bit = kct_device_configuration_controller_interface_bit(
+        controller_name, interface_name);
 
     return capability != NULL && interface_bit != 0u &&
         (capability->ready_profile_interfaces & interface_bit) != 0u;

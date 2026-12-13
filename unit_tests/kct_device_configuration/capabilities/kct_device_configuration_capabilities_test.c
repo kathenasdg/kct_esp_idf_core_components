@@ -23,6 +23,18 @@ static void test_display_capabilities(void)
         __FILE__, __LINE__);
     kct_unit_test_check(!kct_device_configuration_display_supports_interface("NV3041A", "SPI4"),
         __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_configuration_display_yaml_supports_interface("ST7796S", "SPI4"),
+        __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_configuration_display_profile_is_ready("ST7796S", "SPI4"),
+        __FILE__, __LINE__);
+    kct_unit_test_check(!kct_device_configuration_display_yaml_supports_interface("NV3041A", "SPI4"),
+        __FILE__, __LINE__);
+    kct_unit_test_check(!kct_device_configuration_display_profile_is_ready("ILI6485", "SPI4"),
+        __FILE__, __LINE__);
+    kct_unit_test_check(!kct_device_configuration_display_profile_is_ready(NULL, "SPI4"),
+        __FILE__, __LINE__);
+    kct_unit_test_check(!kct_device_configuration_display_yaml_supports_interface("ST7796S", NULL),
+        __FILE__, __LINE__);
     kct_unit_test_check(!kct_device_configuration_display_profile_is_ready("CO5300", "QSPI"),
         __FILE__, __LINE__);
     kct_unit_test_check(!kct_device_configuration_display_supports_interface(NULL, "SPI"),
