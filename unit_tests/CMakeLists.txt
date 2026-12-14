@@ -145,6 +145,9 @@ kct_test(
     kct_touch_controllers_events.c
 )
 
+# Native GT911 fresh report and transaction-count test.
+kct_test(kct_touch_controllers gt911_fresh_reports kct_touch_controllers.c)
+
 # Native kct_touch_display_controller / display_forwarding test.
 kct_test(
     kct_touch_display_controller

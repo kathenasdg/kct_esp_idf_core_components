@@ -311,6 +311,18 @@ esp_err_t kct_touch_controllers_read_points(kct_touch_controllers_device *touch_
     kct_touch_controllers_point *touch_points, size_t touch_point_capacity,
     size_t *touch_point_count);
 
+#define KCT_TOUCH_CONTROLLERS_GT911_FRESH_REPORT_API 1
+
+/// @brief Read and acknowledge a new GT911 report without a separate status poll.
+/// @details ESP_OK with fresh_report false means no new report; retain the previous contacts.
+/// ESP_OK with fresh_report true and zero points means all contacts have been released.
+/// The timeout applies to each I2C transfer, not to the whole report. Only one task may
+/// read or acknowledge reports on this device. On failure, count is zero and fresh_report is false.
+/// @param timeout_ms Positive I2C timeout in milliseconds.
+esp_err_t kct_touch_controllers_gt911_read_fresh_points(
+    kct_touch_controllers_device *touch_device, kct_touch_controllers_point *touch_points,
+    size_t touch_point_capacity, size_t *touch_point_count, bool *fresh_report, int timeout_ms);
+
 /// @brief Caller-owned, YAML-configured touch controller with a managed I2C bus.
 /// @details The low-level touch device remains small and borrows its I2C registration.
 /// Only applications selecting the one-call profile interface pay for two

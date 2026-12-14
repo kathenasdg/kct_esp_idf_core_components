@@ -1,0 +1,159 @@
+///
+/// @file kct_touch_controllers_gt911_fresh_reports_test.c
+///
+/// @brief Test fresh GT911 reports, releases, I2C errors and transaction counts.
+///
+/// License: GPL-3.0-or-later
+///
+
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+#include "kct_touch_controllers.h"
+#include "kct_device_configuration_display_with_mcu_devices.h"
+
+static struct kct_mock_i2c_device mock_device;
+static uint8_t report_status;
+static unsigned reads, writes, fail_at;
+static int expected_timeout;
+
+static void prepare(uint8_t status, unsigned failure, int timeout)
+{
+    report_status = status;
+    reads = writes = 0;
+    fail_at = failure;
+    expected_timeout = timeout;
+}
+
+esp_err_t i2c_master_transmit_receive(i2c_master_dev_handle_t device,
+    const uint8_t *address, size_t address_size, uint8_t *data, size_t size, int timeout)
+{
+    assert(device == &mock_device && address_size == 2 && address[0] == 0x81);
+    assert(timeout == expected_timeout);
+    ++reads;
+    if(reads == fail_at)
+    {
+        return ESP_ERR_TIMEOUT;
+    }
+
+    if(address[1] == 0x4e)
+    {
+        assert(reads == 1 && size == 1);
+        data[0] = report_status;
+    }
+    else
+    {
+        assert(address[1] == 0x4f && reads == 2 && size > 0 && size <= 40 && size % 8 == 0);
+        const uint8_t record[] = {3, 0x2c, 0x01, 0x90, 0x01, 0x20, 0x01, 0};
+        for(size_t i = 0; i < size; i += sizeof(record))
+        {
+            memcpy(data + i, record, sizeof(record));
+        }
+    }
+
+    return ESP_OK;
+}
+
+esp_err_t i2c_master_transmit(i2c_master_dev_handle_t device,
+    const uint8_t *data, size_t size, int timeout)
+{
+    assert(device == &mock_device && size == 3 && data[0] == 0x81 &&
+        data[1] == 0x4e && data[2] == 0 && timeout == expected_timeout);
+    ++writes;
+    return reads + writes == fail_at ? ESP_ERR_TIMEOUT : ESP_OK;
+}
+
+// These unrelated interfaces are only needed to link the complete controller driver.
+esp_err_t i2c_master_probe(i2c_master_bus_handle_t bus, uint16_t address, int timeout)
+{
+    (void)bus; (void)address; (void)timeout;
+    return ESP_ERR_NOT_SUPPORTED;
+}
+
+esp_err_t i2c_master_bus_add_device(i2c_master_bus_handle_t bus,
+    const i2c_device_config_t *configuration, i2c_master_dev_handle_t *device)
+{
+    (void)bus; (void)configuration; (void)device;
+    return ESP_ERR_NOT_SUPPORTED;
+}
+
+esp_err_t i2c_master_bus_rm_device(i2c_master_dev_handle_t device)
+{
+    (void)device;
+    return ESP_ERR_NOT_SUPPORTED;
+}
+
+void vTaskDelay(TickType_t ticks)
+{
+    (void)ticks;
+}
+
+const kct_device_configuration_profile *kct_device_configuration_get_display_with_mcu_devices_build_profile(void)
+{
+    return NULL;
+}
+
+int main(void)
+{
+    kct_touch_controllers_device device = {0};
+    device.controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911;
+    device.device_handle = &mock_device;
+    device.screen_width_pixels = 480;
+    device.screen_height_pixels = 272;
+    device.initialized = true;
+    kct_touch_controllers_point points[6] = {0};
+    size_t count = 99;
+    bool fresh = true;
+
+    // No new report does not acknowledge or signal a release.
+    prepare(0x01, 0, 10);
+    assert(kct_touch_controllers_gt911_read_fresh_points(&device, points, 5, &count, &fresh, 10) == ESP_OK);
+    assert(!fresh && count == 0 && reads == 1 && writes == 0);
+
+    // A new empty report is a real release and is acknowledged once.
+    prepare(0x80, 0, 10);
+    assert(kct_touch_controllers_gt911_read_fresh_points(&device, points, 5, &count, &fresh, 10) == ESP_OK);
+    assert(fresh && count == 0 && reads == 1 && writes == 1);
+
+    // Decode, clamp and respect the caller's capacity without touching its guard element.
+    points[1].contact_identifier = 99;
+    prepare(0x82, 0, 10);
+    assert(kct_touch_controllers_gt911_read_fresh_points(&device, points, 1, &count, &fresh, 10) == ESP_OK);
+    assert(fresh && count == 1 && reads == 2 && writes == 1);
+    assert(points[0].is_pressed && points[0].contact_identifier == 3 &&
+        points[0].x_position == 300 && points[0].y_position == 271 && points[0].contact_area == 288);
+    assert(points[1].contact_identifier == 99);
+
+    // A report cannot be marked fresh after any failed transfer, including acknowledgement.
+    for(unsigned failure = 1; failure <= 3; ++failure)
+    {
+        prepare(0x81, failure, 10);
+        assert(kct_touch_controllers_gt911_read_fresh_points(&device, points, 5, &count, &fresh, 10) == ESP_ERR_TIMEOUT);
+        assert(!fresh && count == 0 && reads + writes == failure);
+    }
+
+    // Reject invalid arguments and unrelated controllers without sending I2C transactions.
+    prepare(0x81, 0, 10);
+    assert(kct_touch_controllers_gt911_read_fresh_points(&device, points, 5, &count, &fresh, 0) == ESP_ERR_INVALID_ARG);
+    assert(!fresh && count == 0 && reads == 0 && writes == 0);
+    device.controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U;
+    assert(kct_touch_controllers_gt911_read_fresh_points(&device, points, 5, &count, &fresh, 10) == ESP_ERR_NOT_SUPPORTED);
+    assert(!fresh && count == 0 && reads == 0 && writes == 0);
+    device.controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911;
+
+    // Keep the old read API and its original per-transfer timeout unchanged.
+    prepare(0x80, 0, 100);
+    assert(kct_touch_controllers_read_points(&device, points, 5, &count) == ESP_OK);
+    assert(count == 0 && reads == 1 && writes == 1);
+    prepare(0x8f, 0, 100);
+    points[5].contact_identifier = 99;
+    assert(kct_touch_controllers_read_points(&device, points, 6, &count) == ESP_OK);
+    assert(count == 5 && reads == 2 && writes == 1 && points[5].contact_identifier == 99);
+    puts("PASS GT911 fresh report, release, transfer counts, timeout, capacity and legacy API");
+
+    return 0;
+}
