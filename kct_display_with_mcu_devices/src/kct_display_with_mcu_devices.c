@@ -409,7 +409,7 @@ esp_err_t kct_display_with_mcu_devices_invert_color(kct_display_with_mcu_devices
 
     if(display->configuration.bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_RGB &&
         display->rgb_panel != NULL)
-        {
+    {
         // Init SPI GPIOs may be multiplexed with RGB.
         return ESP_ERR_NOT_SUPPORTED;
     }

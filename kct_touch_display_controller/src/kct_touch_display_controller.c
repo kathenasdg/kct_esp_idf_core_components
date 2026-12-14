@@ -1,21 +1,18 @@
 ///
 /// @file kct_display_with_touch_and_mcu_devices.c
 ///
-/// @brief Coordinates microcontroller validation, touch registration, display
-/// setup, and teardown.
+/// @brief Coordinates microcontroller validation, touch registration, display setup, and teardown.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///
 /// License: GPL-3.0-or-later
 ///
 
-
 #include <string.h>
 
 #include "kct_touch_display_controller.h"
 
-/// @brief Validates all display, I2C, touch-selection, and required-feature
-/// settings.
+/// @brief Validates all display, I2C, touch-selection, and required-feature settings.
 /// @param configuration Configuration whose values are checked or copied.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 static esp_err_t kct_display_with_touch_and_mcu_devices_validate_configuration(
@@ -101,8 +98,10 @@ static esp_err_t kct_display_with_touch_and_mcu_devices_detect_touch(
     {
         operation_result = kct_touch_controllers_probe(touch_i2c_bus_handle,
             KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U, detected_touch_i2c_address);
-        if(operation_result == ESP_OK) *detected_touch_controller =
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U;
+        if(operation_result == ESP_OK)
+        {
+            *detected_touch_controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U;
+        }
 
         return operation_result;
     }
@@ -134,6 +133,7 @@ static esp_err_t kct_display_with_touch_and_mcu_devices_detect_touch(
     if(operation_result == ESP_OK)
     {
         *detected_touch_controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911;
+
         return ESP_OK;
     }
 
@@ -302,9 +302,11 @@ esp_err_t kct_display_with_touch_and_mcu_devices_initialize(
             &display_with_touch_and_mcu_devices->display_device,
             &configuration->display_configuration);
     }
+
     if(operation_result != ESP_OK)
     {
         kct_display_with_touch_and_mcu_devices_deinitialize(display_with_touch_and_mcu_devices);
+    
         return operation_result;
     }
     display_with_touch_and_mcu_devices->initialized = true;
@@ -350,8 +352,7 @@ static esp_err_t kct_display_with_touch_and_mcu_devices_profile_initialize_on_bu
 
     kct_display_with_touch_and_mcu_devices_configuration configuration = {0};
 
-    esp_err_t operation_result =
-        kct_display_with_mcu_devices_get_build_configuration(
+    esp_err_t operation_result = kct_display_with_mcu_devices_get_build_configuration(
         &configuration.display_configuration);
     if(operation_result != ESP_OK)
     {
@@ -398,9 +399,8 @@ static esp_err_t kct_display_with_touch_and_mcu_devices_profile_initialize_on_bu
     configuration.cst9220_hardware_reset_enabled = profile->touch_selection ==
         KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220 && profile->touch_reset_gpio_number >= 0;
 
-    // The explicit initialiser clears the device object. Store bus ownership
-    // only after calling it, including on failure, so the same teardown path is
-    // used.
+    // The explicit initialiser clears the device object. Store bus ownership only after calling
+    // it, including on failure, so the same teardown path is used.
     operation_result = kct_display_with_touch_and_mcu_devices_initialize(
         display_with_touch_and_mcu_devices, &configuration);
 
@@ -465,8 +465,7 @@ esp_err_t kct_display_with_touch_and_mcu_devices_initialize_from_profile_with_bu
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 esp_err_t kct_display_with_touch_and_mcu_devices_read_touch_points(
     kct_display_with_touch_and_mcu_devices *display_with_touch_and_mcu_devices,
-    kct_touch_controllers_point *touch_points,
-    size_t touch_point_capacity,
+    kct_touch_controllers_point *touch_points, size_t touch_point_capacity,
     size_t *touch_point_count)
 {
     if(display_with_touch_and_mcu_devices == NULL ||
@@ -490,9 +489,7 @@ esp_err_t kct_display_with_touch_and_mcu_devices_read_touch_points(
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 esp_err_t kct_display_with_touch_and_mcu_devices_write_pixel(
     kct_display_with_touch_and_mcu_devices *display_with_touch_and_mcu_devices,
-    uint16_t x_position,
-    uint16_t y_position,
-    uint16_t rgb565_colour)
+    uint16_t x_position, uint16_t y_position, uint16_t rgb565_colour)
 {
     if(display_with_touch_and_mcu_devices == NULL ||
         !display_with_touch_and_mcu_devices->initialized)
@@ -519,7 +516,7 @@ esp_err_t kct_display_with_touch_and_mcu_devices_fill_rectangle(
 {
     if(display_with_touch_and_mcu_devices == NULL ||
         !display_with_touch_and_mcu_devices->initialized)
-        {
+    {
         return ESP_ERR_INVALID_STATE;
     }
 

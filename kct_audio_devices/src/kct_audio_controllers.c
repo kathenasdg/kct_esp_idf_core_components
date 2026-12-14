@@ -275,7 +275,8 @@ esp_err_t kct_audio_devices_initialize(kct_audio_devices *controller,
         goto fail;
     }
 
-    i2s_std_config_t std_config = {
+    i2s_std_config_t std_config =
+    {
         .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(44100),
         .slot_cfg = kct_audio_devices_slots(configuration),
         .gpio_cfg = {

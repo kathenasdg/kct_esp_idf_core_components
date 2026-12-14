@@ -96,25 +96,20 @@ kct_device_configuration_validation_status
         return KCT_DEVICE_CONFIGURATION_INCOMPLETE;
     }
 
-    if(audio->interface_name == NULL ||
-        strcmp(audio->interface_name, "I2S") != 0)
+    if(audio->interface_name == NULL || strcmp(audio->interface_name, "I2S") != 0)
     {
             return KCT_DEVICE_CONFIGURATION_UNSUPPORTED_INTERFACE;
     }
 
-    if(audio->i2s_port > 1u || 
-        (audio->sample_rate_hertz < 8000u) ||
-        (audio->sample_rate_hertz > 96000u) ||
-        ((audio->bits_per_sample != 16u) &&
-        (audio->bits_per_sample != 32u)) ||
-        (audio->channels != 1u && audio->channels != 2u) ||
+    if(audio->i2s_port > 1u ||  (audio->sample_rate_hertz < 8000u) ||
+        (audio->sample_rate_hertz > 96000u) || ((audio->bits_per_sample != 16u) &&
+        (audio->bits_per_sample != 32u)) || (audio->channels != 1u && audio->channels != 2u) ||
         (audio->amplifier_enable_active_level > 1u) ||
         (audio->output_enabled && audio->data_out_gpio_number < 0) ||
         (audio->input_enabled && audio->data_in_gpio_number < 0) ||
         (!audio->output_enabled && audio->data_out_gpio_number >= 0) ||
         (!audio->input_enabled && audio->data_in_gpio_number >= 0) ||
-        ((!audio->output_enabled) &&
-        (audio->amplifier_enable_gpio_number >= 0)))
+        ((!audio->output_enabled) && (audio->amplifier_enable_gpio_number >= 0)))
     {
         return KCT_DEVICE_CONFIGURATION_INCOMPLETE;
     }

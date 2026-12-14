@@ -105,7 +105,8 @@ static bool kct_cnc_shield_has_enabled_axis(const kct_cnc_shield_configuration
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 static esp_err_t kct_cnc_shield_validate_axis(const kct_cnc_axis_configuration *axis_configuration)
 {
-    if(!axis_configuration->axis_enabled) {
+    if(!axis_configuration->axis_enabled)
+    {
         return ESP_OK;
     }
 

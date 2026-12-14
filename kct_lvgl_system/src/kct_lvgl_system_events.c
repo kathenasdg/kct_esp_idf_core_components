@@ -73,6 +73,7 @@ esp_err_t kct_lvgl_system_event_wait_signal(kct_lvgl_system_event *event,
     {
         ticks = 1u;
     }
+
     const bool received = xSemaphoreTake(event->semaphore, ticks) == pdTRUE;
     if(signalled != NULL)
     {

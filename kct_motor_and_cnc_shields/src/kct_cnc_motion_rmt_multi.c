@@ -254,6 +254,7 @@ esp_err_t kct_cnc_motion_run_hardware_line(kct_cnc_motion *motion, const int32_t
     {
         return ESP_ERR_INVALID_STATE;
     }
+
     const kct_cnc_shield_configuration *shield = &motion->shield->configuration;
     const uint32_t high = shield->step_pulse_high_microseconds;
     if(high == 0u || running_period_microseconds <= high ||

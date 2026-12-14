@@ -515,7 +515,7 @@ esp_err_t kct_motor_driver_deinitialize(kct_motor_driver *motor_driver)
 
     if(first_error == ESP_OK && !motor_driver->pwm_channel_one_configured &&
         !motor_driver->pwm_channel_two_configured)
-        {
+    {
             motor_driver->pwm_timer_configured = false;
             motor_driver->configuration_captured = false;
     }

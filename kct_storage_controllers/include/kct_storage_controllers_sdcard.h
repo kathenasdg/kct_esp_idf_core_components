@@ -128,13 +128,15 @@ const char *kct_storage_controllers_sdcard_get_mount_point(
     const kct_storage_controllers_sdcard *storage);
 
 /// @brief Filesystem mount state, not a physical card-presence sensor.
-typedef enum {
+typedef enum
+{
     KCT_STORAGE_CONTROLLERS_SDCARD_UNMOUNTED = 0,
     KCT_STORAGE_CONTROLLERS_SDCARD_MOUNTED
 } kct_storage_controllers_sdcard_status;
 
 /// @brief Select a bounded file-stream operation.
-typedef enum {
+typedef enum
+{
     KCT_STORAGE_CONTROLLERS_SDCARD_STREAM_READ = 0,
     KCT_STORAGE_CONTROLLERS_SDCARD_STREAM_WRITE,
     KCT_STORAGE_CONTROLLERS_SDCARD_STREAM_APPEND
@@ -146,7 +148,8 @@ typedef enum {
 /// FAT filesystem. Ordinary text operations are counted too, including opening and closing streams.
 /// @note Zero-initialise each handle, close it before reuse, and protect calls with an application
 /// lock when accessed from multiple tasks.
-typedef struct {
+typedef struct
+{
     FILE *file; ///< FAT-backed standard C file handle.
     kct_storage_controllers_sdcard *storage; ///< Borrowed mounted card.
     bool writable; ///< True for write and append operations.

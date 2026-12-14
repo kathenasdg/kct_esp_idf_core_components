@@ -37,7 +37,8 @@ static esp_err_t kct_display_with_mcu_devices_st7701s_send_nine_bits(
 {
     const uint16_t transmission_frame = (data_mode ? 0x100u : 0u) | value;
 
-    for(uint8_t bit_position = 0u; bit_position < 9u; bit_position++) {
+    for(uint8_t bit_position = 0u; bit_position < 9u; bit_position++)
+    {
         const uint32_t signal_level = (transmission_frame & (0x100u >> bit_position)) != 0u ? 1u : 0u;
         esp_err_t operation_result = kct_display_with_mcu_devices_st7701s_set_serial_level(
             configuration, configuration->clock_gpio_number,

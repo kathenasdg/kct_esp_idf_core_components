@@ -18,7 +18,7 @@
 enum
 {
     KCT_DISPLAY_WITH_MCU_DEVICES_COOPERATIVE_YIELD_INTERVAL = 102
- };
+};
 
 /// @brief Yield to the scheduler periodically during long synchronous transfers.
 /// @param completed_units Number of pixels or bytes completed by the current transfer.

@@ -17,7 +17,6 @@
 #include "driver/spi_master.h"
 #include "esp_heap_caps.h"
 
-#include "kct_resource_configuration.h"
 #include "kct_display_with_mcu_devices_qspi.h"
 #include "kct_display_with_mcu_devices_serial_common.h"
 #include "kct_esp_microcontrollers.h"
@@ -287,8 +286,7 @@ static esp_err_t kct_display_with_mcu_devices_qspi_transfer(kct_display_with_mcu
         prefix, 0x00u, command, 0x00u
     };
     spi_transaction_t header_transaction = {0};
-    header_transaction.flags = SPI_TRANS_USE_TXDATA |
-        (length != 0u ? SPI_TRANS_CS_KEEP_ACTIVE : 0u);
+    header_transaction.flags = SPI_TRANS_USE_TXDATA | (length != 0u ? SPI_TRANS_CS_KEEP_ACTIVE : 0u);
     header_transaction.length = 32u;
     memcpy(header_transaction.tx_data, header, sizeof(header));
 
@@ -573,7 +571,8 @@ static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(
 
     operation_result = spi_device_polling_transmit(device, &header);
     if(operation_result == ESP_OK && fast_mode && length > buffer_bytes &&
-        display->qspi_dma_buffers[1] != NULL) {
+        display->qspi_dma_buffers[1] != NULL)
+    {
             // The header has finished before any interrupt-driven transactions enter the queue.
             // Do not mix polling and pending queue operations.
             operation_result = kct_display_with_mcu_devices_qspi_queue_pixels(display, bytes,

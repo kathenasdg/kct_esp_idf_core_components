@@ -357,8 +357,7 @@ esp_err_t kct_display_with_mcu_devices_waveshare_4b_get_configuration(
 }
 
 /// @brief Initialise the selected Waveshare board panel from fixed wiring.
-esp_err_t kct_display_with_mcu_devices_waveshare_4b_initialize(
-    kct_display_with_mcu_devices *display,
+esp_err_t kct_display_with_mcu_devices_waveshare_4b_initialize(kct_display_with_mcu_devices *display,
     kct_io_expanders_tca9554 *expander)
 {
     if(display == NULL)

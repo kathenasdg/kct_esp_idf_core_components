@@ -310,7 +310,8 @@ esp_err_t kct_motion_control_system_initialize_with_queue_capacity(
     control->active_segment.destination_millidegrees = angles;
     angles += joint_count;
 
-    for(size_t index = 0u; index < segments; index++) {
+    for(size_t index = 0u; index < segments; index++)
+    {
         control->queue[index].destination_millidegrees = angles;
         angles += joint_count;
     }
@@ -599,6 +600,7 @@ esp_err_t kct_motion_control_system_move_joint_steps(
     {
         return ESP_ERR_INVALID_ARG;
     }
+
     destination[joint] = (int32_t)target;
     size_t tail = (control->queue_head + control->queue_count) % control->queue_capacity;
     kct_motion_segment *segment = &control->queue[tail];
@@ -795,6 +797,7 @@ esp_err_t kct_motion_control_system_update(kct_motion_control_system *control,
 
                 return kct_motion_latch_fault(control, ESP_ERR_INVALID_STATE);
             }
+
             esp_err_t result = control->write_joint(joint, (int32_t)proposed);
             if(result != ESP_OK)
             {
@@ -836,6 +839,7 @@ esp_err_t kct_motion_control_system_update(kct_motion_control_system *control,
             fraction = control->last_smooth_fraction;
         }
         control->last_smooth_fraction = fraction;
+
         bool finished = elapsed >= duration;
 
         // Interpolate every joint directly in signed millidegrees.

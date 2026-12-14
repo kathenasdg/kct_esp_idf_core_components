@@ -619,8 +619,7 @@ esp_err_t kct_storage_controllers_sdcard_stream_open(kct_storage_controllers_sdc
     kct_storage_controllers_sdcard_stream *stream, const char *filename,
     kct_storage_controllers_sdcard_stream_mode mode)
 {
-    if(stream == NULL || stream->file != NULL ||
-        mode < KCT_STORAGE_CONTROLLERS_SDCARD_STREAM_READ ||
+    if(stream == NULL || stream->file != NULL || mode < KCT_STORAGE_CONTROLLERS_SDCARD_STREAM_READ ||
         mode > KCT_STORAGE_CONTROLLERS_SDCARD_STREAM_APPEND)
     {
         return ESP_ERR_INVALID_ARG;

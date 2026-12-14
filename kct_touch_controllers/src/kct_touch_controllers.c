@@ -67,11 +67,10 @@ static esp_err_t kct_touch_controllers_cst9220_command(kct_touch_controllers_dev
         sizeof(command_bytes), 100);
 }
 
-/// @brief Identify CST9220 project firmware and enter the appropriate reporting
-/// mode.
-/// @details Firmware project 0x542F is legacy and does not use a report ACK;
-/// other project IDs use D101 report mode and ACK each successful read.
-/// Initialization is deferred until I2C reporting/identification is requested.
+/// @brief Identify CST9220 project firmware and enter the appropriate reporting mode.
+/// @details Firmware project 0x542F is legacy and does not use a report ACK;  other project IDs use
+/// D101 report mode and ACK each successful read. Initialization is deferred until I2C
+/// reporting/identification is requested.
 static esp_err_t kct_touch_controllers_cst9220_initialize_protocol(
     kct_touch_controllers_device *touch_device)
 {
@@ -86,8 +85,7 @@ static esp_err_t kct_touch_controllers_cst9220_initialize_protocol(
         return operation_result;
     }
 
-    // Allow the controller's command/report page to settle before reading
-    // D204.
+    // Allow the controller's command/report page to settle before reading D204.
     vTaskDelay(pdMS_TO_TICKS(10u));
 
     uint8_t identity[4] = {0};

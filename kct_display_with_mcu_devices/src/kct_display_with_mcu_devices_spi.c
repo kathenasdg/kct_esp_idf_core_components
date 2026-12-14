@@ -275,7 +275,8 @@ static esp_err_t kct_display_with_mcu_devices_spi_send_locked(kct_display_with_m
 esp_err_t kct_display_with_mcu_devices_spi_write_command(kct_display_with_mcu_devices *display,
     uint8_t command, const uint8_t *data, size_t length)
 {
-    if(display == NULL || display->qspi_device == NULL || (length > 0u && data == NULL)) {
+    if(display == NULL || display->qspi_device == NULL || (length > 0u && data == NULL))
+    {
         return ESP_ERR_INVALID_ARG;
     }
 

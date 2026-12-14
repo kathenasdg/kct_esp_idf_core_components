@@ -59,10 +59,10 @@ const kct_device_configuration_display_capability *
     for(size_t index = 0u; index < sizeof(display_capabilities) /
         sizeof(display_capabilities[0]); index++)
     {
-            if(strcmp(controller_name, display_capabilities[index].controller_name) == 0)
-            {
-                return &display_capabilities[index];
-            }
+        if(strcmp(controller_name, display_capabilities[index].controller_name) == 0)
+        {
+            return &display_capabilities[index];
+        }
     }
 
     return NULL;
@@ -181,11 +181,12 @@ const kct_device_configuration_touch_capability *
     }
 
     for(size_t index = 0u; index < sizeof(touch_capabilities) /
-        sizeof(touch_capabilities[0]); index++) {
-            if(strcmp(controller_name, touch_capabilities[index].controller_name) == 0)
-            {
-                return &touch_capabilities[index];
-            }
+        sizeof(touch_capabilities[0]); index++)
+    {
+        if(strcmp(controller_name, touch_capabilities[index].controller_name) == 0)
+        {
+            return &touch_capabilities[index];
+        }
     }
 
     return NULL;

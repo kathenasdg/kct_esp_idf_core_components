@@ -97,8 +97,7 @@ static uint32_t kct_esp_microcontrollers_get_features_from_chip_info(uint32_t
     return result;
 }
 
-/// @brief Sample the actual allocator and flash sizes without guessing from
-/// module labels.
+/// @brief Sample the actual allocator and flash sizes without guessing from module labels.
 static void kct_esp_microcontrollers_measure_memory(
     kct_esp_microcontrollers_memory_information *memory, bool include_flash)
 {
@@ -210,8 +209,7 @@ static esp_err_t kct_esp_microcontrollers_run_companion_probe(
         microcontroller_snapshot->companion_search_status =
             KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_NOT_CONFIGURED;
         microcontroller_snapshot->companion_detection_error = ESP_ERR_NOT_SUPPORTED;
-        ESP_LOGW(
-            kct_esp_microcontrollers_log_tag,
+        ESP_LOGW(kct_esp_microcontrollers_log_tag,
             "Companion discovery requested but no typed probe is registered");
 
         return ESP_ERR_NOT_SUPPORTED;
@@ -228,7 +226,8 @@ static esp_err_t kct_esp_microcontrollers_run_companion_probe(
 
     microcontroller_snapshot->companion_detection_attempted = true;
     esp_err_t probe_result = companion_probe_function(companion_microcontroller_snapshot);
-    if(probe_result == ESP_ERR_NOT_FOUND) {
+    if(probe_result == ESP_ERR_NOT_FOUND)
+    {
         microcontroller_snapshot->companion_search_status =
             KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_NOT_FOUND;
         microcontroller_snapshot->companion_detection_error = probe_result;
@@ -299,8 +298,7 @@ static esp_err_t kct_esp_microcontrollers_run_companion_probe(
 
     kct_esp_microcontrollers_log_core_count(companion_microcontroller_snapshot, "Companion");
 
-    ESP_LOGI(
-        kct_esp_microcontrollers_log_tag,
+    ESP_LOGI(kct_esp_microcontrollers_log_tag,
         "Detected companion microcontroller: %s, %" PRIu8 " core(s)",
         kct_esp_microcontrollers_get_model_name(companion_microcontroller_snapshot->chip_model),
         companion_microcontroller_snapshot->processor_core_count);
@@ -363,14 +361,12 @@ esp_err_t kct_esp_microcontrollers_detect(
     microcontroller_snapshot->companion_detection_error = ESP_OK;
     microcontroller_snapshot->has_single_core_microcontroller = chip_information.cores < 2u;
 
-    ESP_LOGI(
-        kct_esp_microcontrollers_log_tag,
+    ESP_LOGI(kct_esp_microcontrollers_log_tag,
         "Detected primary microcontroller: %s, %" PRIu8 " core(s)",
         kct_esp_microcontrollers_get_model_name(chip_information.model),
         chip_information.cores);
 
-    kct_esp_microcontrollers_log_core_count(
-        &microcontroller_snapshot->primary_microcontroller,
+    kct_esp_microcontrollers_log_core_count(&microcontroller_snapshot->primary_microcontroller,
         "Primary");
 
     microcontroller_snapshot->companion_detection_required =
@@ -466,9 +462,7 @@ kct_esp_microcontrollers_capability_status kct_esp_microcontrollers_get_capabili
         KCT_ESP_MICROCONTROLLERS_FEATURE_IEEE_802154;
 
     if(device == NULL || !device->detected || bit == 0u || (bit & (bit - 1u))
-        != 0u ||
-        (bit & known) == 0u ||
-        (device->valid_information_flags &
+        != 0u || (bit & known) == 0u || (device->valid_information_flags &
         KCT_ESP_MICROCONTROLLERS_INFORMATION_AVAILABLE_FEATURE_FLAGS) == 0u)
     {
         return KCT_ESP_MICROCONTROLLERS_CAPABILITY_UNKNOWN;

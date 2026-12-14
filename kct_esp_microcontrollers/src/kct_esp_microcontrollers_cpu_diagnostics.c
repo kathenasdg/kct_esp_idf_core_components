@@ -69,10 +69,12 @@ esp_err_t kct_esp_microcontrollers_sample_cpu_diagnostics(
     {
         return ESP_ERR_NO_MEM;
     }
+
     configRUN_TIME_COUNTER_TYPE total = 0u;
     const UBaseType_t count = uxTaskGetSystemState(tasks, capacity, &total);
     uint64_t idle[2] = {0};
     bool found[2] = {false};
+
     const unsigned int cores = configNUMBER_OF_CORES;
     if(cores == 0u || cores > 2u)
     {

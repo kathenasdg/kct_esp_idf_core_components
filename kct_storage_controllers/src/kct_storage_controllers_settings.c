@@ -65,8 +65,10 @@ static uint32_t kct_settings_checksum(const kct_settings_record *record)
         crc = kct_settings_crc_byte(crc,
             (uint8_t)(record->sequence >> (index * 8u)));
     }
+
     crc = kct_settings_crc_byte(crc, (uint8_t)record->payload_length_bytes);
     crc = kct_settings_crc_byte(crc, (uint8_t)(record->payload_length_bytes >> 8u));
+
     for(index = 0u; index < record->payload_length_bytes; index++)
     {
         crc = kct_settings_crc_byte(crc, record->payload[index]);
@@ -99,6 +101,7 @@ static esp_err_t kct_settings_read_slot(nvs_handle_t handle, const char *key,
     if(result == ESP_OK)
     {
         *valid = size == sizeof(*record) && kct_settings_valid(record);
+
         return ESP_OK;
     }
 
@@ -168,6 +171,7 @@ esp_err_t kct_storage_controllers_settings_save(
         nvs_close(handle);
         return result;
     }
+
     const bool first_is_newer = has_first && (!has_second ||
         kct_settings_newer(first.sequence, second.sequence));
     const uint32_t next_sequence = first_is_newer ? first.sequence + 1u :
@@ -177,6 +181,7 @@ esp_err_t kct_storage_controllers_settings_save(
     memset(&first, 0, sizeof(first));
     first.sequence = next_sequence;
     first.payload_length_bytes = (uint16_t)length;
+
     if(length != 0u)
     {
         memcpy(first.payload, data, length);

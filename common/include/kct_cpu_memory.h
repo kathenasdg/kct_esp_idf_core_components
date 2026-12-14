@@ -36,6 +36,7 @@ static inline void *kct_cpu_memory_allocate(size_t count, size_t size,
         buffer = clear ? heap_caps_calloc(count, size, fallback) :
             heap_caps_malloc(count * size, fallback);
     }
+
     return buffer;
 }
 

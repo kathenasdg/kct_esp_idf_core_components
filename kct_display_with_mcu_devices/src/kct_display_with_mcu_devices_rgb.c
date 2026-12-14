@@ -107,7 +107,8 @@ bool kct_display_with_mcu_devices_rgb_validate_configuration(const
     {
         configuration->reset_gpio_number,
         configuration->backlight_gpio_configured ?
-        configuration->backlight_gpio_number : GPIO_NUM_NC };
+        configuration->backlight_gpio_number : GPIO_NUM_NC
+    };
 
     for(pin_index = 0u; pin_index < 2u; pin_index++)
     {

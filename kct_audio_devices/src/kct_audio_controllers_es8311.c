@@ -20,7 +20,11 @@
 static esp_err_t kct_audio_devices_es8311_write_register(kct_audio_devices_es8311 *codec,
     uint8_t register_number, uint8_t value)
 {
-    const uint8_t message[] = {register_number, value};
+    const uint8_t message[] =
+    {
+        register_number,
+        value
+    };
 
     return i2c_master_transmit(codec->codec_device, message, sizeof(message), 1000);
 }
@@ -105,7 +109,8 @@ esp_err_t kct_audio_devices_es8311_initialize(kct_audio_devices_es8311 *codec,
         return result;
     }
 
-    const i2c_device_config_t codec_configuration = {
+    const i2c_device_config_t codec_configuration =
+    {
         .dev_addr_length = I2C_ADDR_BIT_LEN_7,
         .device_address = 0x18u,
         .scl_speed_hz = 100000u

@@ -37,7 +37,8 @@ esp_err_t kct_esp_microcontrollers_wireless_check_bluetooth(
     else if(status == ESP_BT_CONTROLLER_STATUS_INITED)
     {
         information->status = KCT_ESP_MICROCONTROLLERS_WIRELESS_NOT_STARTED;
-    } else
+    }
+    else
     {
         information->status = KCT_ESP_MICROCONTROLLERS_WIRELESS_NOT_INITIALISED;
     }

@@ -94,7 +94,8 @@ static bool kct_lvgl_system_collect_flush(lv_display_t *display, bool blocking)
         return true;
     }
 
-    if(kct_lvgl_async.native) {
+    if(kct_lvgl_async.native)
+    {
         // LVGL's wait callback cannot return an error or leave its buffer borrowed.
         // Never release memory on a failed collection. Yield and retry, even on teardown.
         esp_err_t result;

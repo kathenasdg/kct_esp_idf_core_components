@@ -66,8 +66,7 @@ static void kct_lvgl_system_flush(lv_display_t *lvgl_display, const lv_area_t *a
 
     if(ui->last_error == ESP_OK)
     {
-        if(area->x1 < 0 || area->y1 < 0 ||
-            area->x2 < area->x1 || area->y2 < area->y1 ||
+        if(area->x1 < 0 || area->y1 < 0 || area->x2 < area->x1 || area->y2 < area->y1 ||
             area->x2 >= ui->display->active_width_pixels ||
             area->y2 >= ui->display->active_height_pixels)
         {
@@ -291,11 +290,14 @@ esp_err_t kct_lvgl_system_initialize(kct_lvgl_system *ui,
                 rows = KCT_LVGL_SYSTEM_MAXIMUM_ROWS;
             }
         }
+
         if(rows > display->active_height_pixels)
         {
             rows = display->active_height_pixels;
         }
+
         buffer_size = row_bytes * rows;
+
         while(rows != 0u)
         {
             // The serial display copies pixels into its own DMA buffer.
@@ -333,8 +335,7 @@ esp_err_t kct_lvgl_system_initialize(kct_lvgl_system *ui,
     }
 
     lv_tick_set_cb(kct_lvgl_system_clock_milliseconds);
-    ui->lvgl_display = lv_display_create(display->active_width_pixels,
-        display->active_height_pixels);
+    ui->lvgl_display = lv_display_create(display->active_width_pixels, display->active_height_pixels);
     if(ui->lvgl_display == NULL)
     {
         return kct_lvgl_system_initialize_failed(ui, ESP_ERR_NO_MEM);
