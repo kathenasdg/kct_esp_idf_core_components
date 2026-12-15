@@ -11,9 +11,32 @@ set -eu
 
 # Build the native tests independently of ESP-IDF and the current working directory.
 script_directory=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-build_directory=${KCT_TEST_BUILD_DIR:-"${script_directory}/.build"}
+build_profile=debug
+case "${1:-}" in
+    --debug) shift ;;
+    --balanced-release) build_profile=balanced_release; shift ;;
+    --help|-h)
+        printf '%s\n' 'Usage: build.zsh [--debug|--balanced-release] [CTEST_REGEX]'
+        exit 0 ;;
+    --*) printf 'Unknown option: %s\n' "$1" >&2; exit 2 ;;
+esac
+if [ "$#" -gt 1 ]
+then
+    printf '%s\n' 'Expected at most one CTest regular expression.' >&2
+    exit 2
+fi
+if [ "${build_profile}" = balanced_release ]
+then
+    default_build_directory="${script_directory}/.build/balanced_release"
+else
+    default_build_directory="${script_directory}/.build"
+fi
+build_directory=${KCT_TEST_BUILD_DIR:-"${default_build_directory}"}
 
-cmake -S "${script_directory}" -B "${build_directory}" -DCMAKE_BUILD_TYPE=Debug
+# Keep native assertions/debug symbols active in both profiles; the shared KCT
+# configuration supplies the final optimisation flag.
+cmake -S "${script_directory}" -B "${build_directory}" -DCMAKE_BUILD_TYPE=Debug \
+    -D "KCT_BUILD_PROFILE=${build_profile}"
 cmake --build "${build_directory}" --parallel
 
 # An optional CTest regular expression selects a component or individual test.

@@ -20,6 +20,11 @@ set(CMAKE_C_EXTENSIONS OFF)
 get_filename_component(KCT_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 file(GLOB KCT_COMPONENT_HEADERS LIST_DIRECTORIES true "${KCT_ROOT}/kct_*/include")
 
+# Compile native tests and their production sources under the same optimisation policy.
+include("${KCT_ROOT}/cmake/kct_build_configuration.cmake")
+kct_get_build_profile_options(_kct_test_profile_options)
+add_compile_options(${_kct_test_profile_options})
+
 # Generate host-only resource constants for each policy exercised by the tests.
 function(kct_test_resource_configuration configuration KCT_TEST_DISPLAY_NATIVE_ASYNC KCT_TEST_MOTION_PSRAM_FIRST)
     configure_file("${CMAKE_CURRENT_SOURCE_DIR}/mocks/include/kct_resource_configuration.h.in"
@@ -50,6 +55,27 @@ function(kct_test component name)
     target_compile_options(${target} PRIVATE -Wall -Wextra -Werror)
     add_test(NAME "${component}/${name}" COMMAND ${target})
 endfunction()
+
+# Compile the actual SPI and QSPI translation units with production resource headers.
+# These targets check compilation only; the host fixtures do not implement hardware I/O.
+include("${KCT_ROOT}/cmake/kct_resource_configuration.cmake")
+function(kct_test_serial_transport_compile KCT_QSPI_BUFFER_COUNT KCT_DISPLAY_NATIVE_ASYNC KCT_SPI_REUSE_BUFFER)
+    set(target "kct_serial_transport_compile_${KCT_QSPI_BUFFER_COUNT}")
+    set(configuration "${CMAKE_CURRENT_BINARY_DIR}/resource_configuration/${target}")
+    kct_generate_resource_configuration("${configuration}")
+    add_library(${target} OBJECT
+        "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_spi.c"
+        "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_qspi.c")
+    target_include_directories(${target} PRIVATE
+        "${configuration}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/mocks/include"
+        ${KCT_COMPONENT_HEADERS}
+        "${KCT_ROOT}/common/include")
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Werror)
+endfunction()
+
+kct_test_serial_transport_compile(1 OFF OFF)
+kct_test_serial_transport_compile(2 ON ON)
 
 # Native kct_audio_devices / pcm_transfer test.
 kct_test(

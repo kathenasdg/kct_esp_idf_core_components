@@ -32,6 +32,8 @@ idf_component_register(
 )
 
 target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra -Werror)
+include("${CMAKE_CURRENT_LIST_DIR}/../cmake/kct_build_configuration.cmake")
+kct_apply_build_profile(${COMPONENT_LIB})
 
 kct_generate_resource_configuration("${CMAKE_CURRENT_BINARY_DIR}/kct_generated")
 target_include_directories(${COMPONENT_LIB} PRIVATE
@@ -39,12 +41,11 @@ target_include_directories(${COMPONENT_LIB} PRIVATE
 
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/kct_graphics_configuration.cmake")
 kct_graphics_apply_optimisation(${COMPONENT_LIB})
-if(KCT_GRAPHICS_COMPILER_OPTIMIZATION MATCHES "^(speed|size)$" OR
-   KCT_LVGL_DRAW_UNITS STREQUAL "2")
-    # Read the requested property from the ESP-IDF component registry.
-    idf_component_get_property(_kct_lvgl_library lvgl__lvgl COMPONENT_LIB)
-    kct_graphics_configure_lvgl(${_kct_lvgl_library})
-endif()
+# Apply the same profile to the managed LVGL library before any explicit graphics override.
+# Read the requested property from the ESP-IDF component registry.
+idf_component_get_property(_kct_lvgl_library lvgl__lvgl COMPONENT_LIB)
+kct_apply_build_profile(${_kct_lvgl_library})
+kct_graphics_configure_lvgl(${_kct_lvgl_library})
 
 target_include_directories(${COMPONENT_LIB} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../common/include")
 
