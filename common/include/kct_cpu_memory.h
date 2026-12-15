@@ -1,7 +1,7 @@
 ///
 /// @file kct_cpu_memory.h
 ///
-/// @brief Interval CPU utilisation by core.
+/// @brief Allocate task-owned data using a preferred memory capability and ordinary-heap fallback.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///

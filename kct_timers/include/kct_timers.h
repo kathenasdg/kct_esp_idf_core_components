@@ -1,7 +1,7 @@
 ///
 /// @file kct_timers.h
 ///
-/// @brief 
+/// @brief Owner-task timing and deadline waits using ESP Timer or GPTimer.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///

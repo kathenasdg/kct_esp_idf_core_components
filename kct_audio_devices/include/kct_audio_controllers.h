@@ -51,8 +51,9 @@ typedef struct
 /// one side; duplicate mono samples into both channels where the board needs it.
 /// @param controller Caller-owned, zero-initialised controller object.
 /// @param configuration I2S wiring and sample format to copy into controller.
-/// @return ESP_OK on success or an ESP-IDF error. A failed initialisation automatically releases
-/// the channels and GPIO acquired by this call.
+/// @return ESP_OK on success or the original ESP-IDF setup error. On setup failure the
+/// function attempts to release acquired channels and GPIO. If cleanup also fails,
+/// ownership is retained in controller; retry kct_audio_devices_deinitialize() before reuse.
 esp_err_t kct_audio_devices_initialize(kct_audio_devices *controller,
     const kct_device_configuration_audio_configuration *configuration);
 
@@ -90,7 +91,8 @@ esp_err_t kct_audio_devices_read(kct_audio_devices *controller, uint8_t *pcm_byt
 /// @brief Stop both channels and release all resources held by the controller.
 /// @details Safe for a zero-initialised or already deinitialised object. Amplifier-enable is driven
 /// inactive before its GPIO is released; it is never forced on during error cleanup. The first
-/// cleanup error is returned.
+/// cleanup error is returned. Streaming is disabled even on failure. Retained handles and
+/// ownership flags allow the caller to retry deinitialisation.
 esp_err_t kct_audio_devices_deinitialize(kct_audio_devices *controller);
 
 // End of file.

@@ -1,7 +1,7 @@
 ///
 /// @file kct_timers.c
 ///
-/// @brief Shared checks used by both motion planner sources.
+/// @brief ESP Timer and GPTimer alarm-backed waits for an owner task.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///

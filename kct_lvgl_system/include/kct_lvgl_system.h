@@ -24,7 +24,8 @@
 /// @brief Holds all resources for one LVGL display and optional touch input.
 /// @note The application owns this object, and the hardware controllers. Keep each hardware
 /// controller alive until kct_lvgl_system_deinitialize finishes.
-/// @note Run all LVGL functions from a single application task.
+/// @note Run all LVGL functions from a single application task. Only one KCT LVGL
+/// instance can be active at a time.
 typedef struct
 {
     kct_display_with_mcu_devices *display; ///< Borrowed hardware display.

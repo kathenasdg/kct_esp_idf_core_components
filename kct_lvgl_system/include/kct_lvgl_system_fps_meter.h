@@ -39,7 +39,8 @@ void kct_lvgl_system_fps_meter_render_started(kct_lvgl_system_fps_meter *meter);
 void kct_lvgl_system_fps_meter_refresh_finished(kct_lvgl_system_fps_meter *meter);
 
 /// @brief Sample after successful final flush completion, before sleeping.
-/// @return True when a one-second-or-longer window produces a changed whole-FPS reading.
+/// @return True for the first sample or when a subsequent one-second-or-longer
+/// window produces a changed whole-FPS reading.
 bool kct_lvgl_system_fps_meter_finish(kct_lvgl_system_fps_meter *meter, int64_t now_microseconds);
 
 // End of file.
