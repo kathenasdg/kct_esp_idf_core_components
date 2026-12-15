@@ -55,6 +55,15 @@ function(kct_generate_resource_configuration output_dir)
     if(NOT "${KCT_LVGL_FLUSH_TASK_CORE}" MATCHES "^(-1|0|1)$")
         message(FATAL_ERROR "KCT_LVGL_FLUSH_TASK_CORE must be -1, 0 or 1")
     endif()
+    # Convert CMake booleans to C integer constant expressions without changing cache options.
+    foreach(_name IN ITEMS KCT_LVGL_ASYNC_FLUSH KCT_DISPLAY_NATIVE_ASYNC KCT_SPI_REUSE_BUFFER
+            KCT_LVGL_INTERNAL_FIRST KCT_MOTION_PSRAM_FIRST KCT_CPU_DIAGNOSTICS_PSRAM_FIRST)
+        if(${_name})
+            set(${_name}_VALUE 1)
+        else()
+            set(${_name}_VALUE 0)
+        endif()
+    endforeach()
     file(MAKE_DIRECTORY "${output_dir}")
     configure_file("${_kct_resource_template_dir}/kct_resource_configuration.h.in"
         "${output_dir}/kct_resource_configuration.h" @ONLY)

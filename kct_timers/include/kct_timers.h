@@ -14,7 +14,10 @@
 
 #include "esp_err.h"
 
-#define KCT_TIMER_MAX_WAIT_US UINT64_C(1000000)
+enum
+{
+    KCT_TIMER_MAX_WAIT_US = 1000000
+};
 
 typedef struct kct_timer kct_timer;
 

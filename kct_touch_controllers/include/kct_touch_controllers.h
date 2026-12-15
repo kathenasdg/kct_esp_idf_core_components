@@ -311,7 +311,10 @@ esp_err_t kct_touch_controllers_read_points(kct_touch_controllers_device *touch_
     kct_touch_controllers_point *touch_points, size_t touch_point_capacity,
     size_t *touch_point_count);
 
-#define KCT_TOUCH_CONTROLLERS_GT911_FRESH_REPORT_API 1
+enum
+{
+    KCT_TOUCH_CONTROLLERS_GT911_FRESH_REPORT_API = 1
+};
 
 /// @brief Read and acknowledge a new GT911 report without a separate status poll.
 /// @details ESP_OK with fresh_report false means no new report; retain the previous contacts.

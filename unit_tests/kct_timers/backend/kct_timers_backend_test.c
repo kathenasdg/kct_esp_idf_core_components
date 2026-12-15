@@ -21,8 +21,6 @@
 #include "kct_timers.h"
 #include "kct_unit_test_check.h"
 
-#define CHECK(x) kct_unit_test_check((x), __FILE__, __LINE__)
-
 static uint64_t now, delay;
 static bool fail_alloc, fail_start, lose_alarm, fail_create, fail_delete;
 static bool shared_live, gp_live, armed, enabled, running;
@@ -32,7 +30,7 @@ static struct mock_gp_timer { gptimer_event_callbacks_t callbacks; void *arg; } 
 
 void *heap_caps_calloc(size_t n, size_t size, uint32_t caps)
 {
-    CHECK(caps == (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    kct_unit_test_check(caps == (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT), __FILE__, __LINE__);
     if(fail_alloc)
     {
         return NULL;
@@ -44,7 +42,7 @@ void *heap_caps_calloc(size_t n, size_t size, uint32_t caps)
 
 void heap_caps_free(void *p)
 {
-    CHECK(allocations > 0);
+    kct_unit_test_check(allocations > 0, __FILE__, __LINE__);
     allocations--; free(p);
 }
 
@@ -68,14 +66,14 @@ BaseType_t xSemaphoreGiveFromISR(SemaphoreHandle_t s, BaseType_t *w)
 
 void vSemaphoreDelete(SemaphoreHandle_t s)
 {
-    CHECK(s != NULL);
+    kct_unit_test_check(s != NULL, __FILE__, __LINE__);
 }
 
 BaseType_t xSemaphoreTake(SemaphoreHandle_t s, TickType_t ticks)
 {
     if(!s->pending && ticks && !lose_alarm)
     {
-        CHECK(armed || running);
+        kct_unit_test_check(armed || running, __FILE__, __LINE__);
         now += delay + 7; // Model late task dispatch.
         if(armed)
         {
@@ -84,7 +82,7 @@ BaseType_t xSemaphoreTake(SemaphoreHandle_t s, TickType_t ticks)
         }
         else
         {
-            CHECK(gp.callbacks.on_alarm(&gp, NULL, gp.arg));
+            kct_unit_test_check(gp.callbacks.on_alarm(&gp, NULL, gp.arg), __FILE__, __LINE__);
         }
     }
 
@@ -109,7 +107,7 @@ esp_err_t esp_timer_create(const esp_timer_create_args_t *c, esp_timer_handle_t 
         return ESP_ERR_NO_MEM;
     }
 
-    CHECK(!shared_live);
+    kct_unit_test_check(!shared_live, __FILE__, __LINE__);
     shared.config = *c;
     shared_live = true;
     *h = &shared;
@@ -118,7 +116,7 @@ esp_err_t esp_timer_create(const esp_timer_create_args_t *c, esp_timer_handle_t 
 
 esp_err_t esp_timer_start_once(esp_timer_handle_t h, uint64_t us)
 {
-    CHECK(h == &shared && shared_live && !armed);
+    kct_unit_test_check(h == &shared && shared_live && !armed, __FILE__, __LINE__);
     
     if(fail_start)
     {
@@ -132,7 +130,7 @@ esp_err_t esp_timer_start_once(esp_timer_handle_t h, uint64_t us)
 
 esp_err_t esp_timer_stop(esp_timer_handle_t h)
 {
-    CHECK(h == &shared && shared_live);
+    kct_unit_test_check(h == &shared && shared_live, __FILE__, __LINE__);
 
     if(!armed)
     {
@@ -145,7 +143,7 @@ esp_err_t esp_timer_stop(esp_timer_handle_t h)
 
 esp_err_t esp_timer_delete(esp_timer_handle_t h)
 {
-    CHECK(h == &shared && shared_live && !armed);
+    kct_unit_test_check(h == &shared && shared_live && !armed, __FILE__, __LINE__);
     if(fail_delete)
     {
         return ESP_FAIL;
@@ -157,13 +155,13 @@ esp_err_t esp_timer_delete(esp_timer_handle_t h)
 
 esp_err_t gptimer_new_timer(const gptimer_config_t *c, gptimer_handle_t *h)
 {
-    CHECK(c->resolution_hz == 1000000);
+    kct_unit_test_check(c->resolution_hz == 1000000, __FILE__, __LINE__);
     if(fail_create)
     {
         return ESP_ERR_NOT_FOUND;
     }
 
-    CHECK(!gp_live);
+    kct_unit_test_check(!gp_live, __FILE__, __LINE__);
     gp_live = true;
     *h = &gp;
     return ESP_OK;
@@ -171,14 +169,14 @@ esp_err_t gptimer_new_timer(const gptimer_config_t *c, gptimer_handle_t *h)
 
 esp_err_t gptimer_get_resolution(gptimer_handle_t h, uint32_t *r)
 {
-    CHECK(h == &gp);
+    kct_unit_test_check(h == &gp, __FILE__, __LINE__);
     *r = 1000000;
     return ESP_OK;
 }
 
 esp_err_t gptimer_register_event_callbacks(gptimer_handle_t h, const gptimer_event_callbacks_t *c, void *arg)
 {
-    CHECK(h == &gp && !enabled);
+    kct_unit_test_check(h == &gp && !enabled, __FILE__, __LINE__);
     gp.callbacks = *c;
     gp.arg = arg;
     return ESP_OK;
@@ -186,21 +184,21 @@ esp_err_t gptimer_register_event_callbacks(gptimer_handle_t h, const gptimer_eve
 
 esp_err_t gptimer_enable(gptimer_handle_t h)
 {
-    CHECK(h == &gp && !enabled);
+    kct_unit_test_check(h == &gp && !enabled, __FILE__, __LINE__);
     enabled = true;
     return ESP_OK;
 }
 
 esp_err_t gptimer_disable(gptimer_handle_t h)
 {
-    CHECK(h == &gp && enabled && !running);
+    kct_unit_test_check(h == &gp && enabled && !running, __FILE__, __LINE__);
     enabled = false;
     return ESP_OK;
 }
 
 esp_err_t gptimer_del_timer(gptimer_handle_t h)
 {
-    CHECK(h == &gp && gp_live && !enabled);
+    kct_unit_test_check(h == &gp && gp_live && !enabled, __FILE__, __LINE__);
 
     if(fail_delete)
     {
@@ -213,20 +211,20 @@ esp_err_t gptimer_del_timer(gptimer_handle_t h)
 
 esp_err_t gptimer_set_raw_count(gptimer_handle_t h, uint64_t c)
 {
-    CHECK(h == &gp && !running && c == 0);
+    kct_unit_test_check(h == &gp && !running && c == 0, __FILE__, __LINE__);
     return ESP_OK;
 }
 
 esp_err_t gptimer_set_alarm_action(gptimer_handle_t h, const gptimer_alarm_config_t *a)
 {
-    CHECK(h == &gp && !running);
+    kct_unit_test_check(h == &gp && !running, __FILE__, __LINE__);
     delay = a->alarm_count;
     return ESP_OK;
 }
 
 esp_err_t gptimer_start(gptimer_handle_t h)
 {
-    CHECK(h == &gp && enabled && !running);
+    kct_unit_test_check(h == &gp && enabled && !running, __FILE__, __LINE__);
 
     if(fail_start)
     {
@@ -239,7 +237,7 @@ esp_err_t gptimer_start(gptimer_handle_t h)
 
 esp_err_t gptimer_stop(gptimer_handle_t h)
 {
-    CHECK(h == &gp && running);
+    kct_unit_test_check(h == &gp && running, __FILE__, __LINE__);
     running = false;
     return ESP_OK;
 }
@@ -249,41 +247,48 @@ int main(void)
     for(int b = KCT_TIMER_ESP; b <= KCT_TIMER_GP; b++) {
         kct_timer *timer = NULL;
         fail_alloc = true;
-        CHECK(kct_timer_create(&timer, b) == ESP_ERR_NO_MEM && timer == NULL);
+        kct_unit_test_check(kct_timer_create(&timer, b) == ESP_ERR_NO_MEM && timer == NULL,
+            __FILE__, __LINE__);
         fail_alloc = false;
         fail_create = true;
-        CHECK(kct_timer_create(&timer, b) != ESP_OK && timer == NULL && allocations == 0);
+        kct_unit_test_check(kct_timer_create(&timer, b) != ESP_OK && timer == NULL && allocations == 0,
+            __FILE__, __LINE__);
         fail_create = false;
-        CHECK(kct_timer_create(&timer, b) == ESP_OK);
-        CHECK(kct_timer_create(&timer, b) == ESP_ERR_INVALID_STATE);
-        CHECK(kct_timer_wait_until(timer, now) == ESP_OK);
-        CHECK(kct_timer_wait_for(timer, 1000001u) == ESP_ERR_INVALID_ARG);
+        kct_unit_test_check(kct_timer_create(&timer, b) == ESP_OK, __FILE__, __LINE__);
+        kct_unit_test_check(kct_timer_create(&timer, b) == ESP_ERR_INVALID_STATE, __FILE__, __LINE__);
+        kct_unit_test_check(kct_timer_wait_until(timer, now) == ESP_OK, __FILE__, __LINE__);
+        kct_unit_test_check(kct_timer_wait_for(timer, 1000001u) == ESP_ERR_INVALID_ARG,
+            __FILE__, __LINE__);
         for(int i = 0; i < 100; i++) {
             uint64_t before = now;
-            CHECK(kct_timer_wait_for(timer, 500) == ESP_OK && now == before + 507);
+            kct_unit_test_check(kct_timer_wait_for(timer, 500) == ESP_OK && now == before + 507,
+                __FILE__, __LINE__);
         }
         fail_start = true;
-        CHECK(kct_timer_wait_for(timer, 100) == ESP_FAIL);
+        kct_unit_test_check(kct_timer_wait_for(timer, 100) == ESP_FAIL, __FILE__, __LINE__);
         fail_start = false;
         lose_alarm = true;
-        CHECK(kct_timer_wait_for(timer, 100) == ESP_ERR_TIMEOUT);
-        CHECK(kct_timer_wait_for(timer, 100) == ESP_ERR_INVALID_STATE);
+        kct_unit_test_check(kct_timer_wait_for(timer, 100) == ESP_ERR_TIMEOUT, __FILE__, __LINE__);
+        kct_unit_test_check(kct_timer_wait_for(timer, 100) == ESP_ERR_INVALID_STATE, __FILE__, __LINE__);
         lose_alarm = false;
         fail_delete = true;
-        CHECK(kct_timer_delete(&timer) == ESP_FAIL && timer != NULL);
+        kct_unit_test_check(kct_timer_delete(&timer) == ESP_FAIL && timer != NULL, __FILE__, __LINE__);
         fail_delete = false;
-        CHECK(kct_timer_delete(&timer) == ESP_OK && timer == NULL && allocations == 0);
-        CHECK(kct_timer_delete(&timer) == ESP_OK);
+        kct_unit_test_check(kct_timer_delete(&timer) == ESP_OK && timer == NULL && allocations == 0,
+            __FILE__, __LINE__);
+        kct_unit_test_check(kct_timer_delete(&timer) == ESP_OK, __FILE__, __LINE__);
     }
     // Model the ESP Timer callback already selected but not yet delivered at timeout.
     kct_timer *timer = NULL;
-    CHECK(kct_timer_create(&timer, KCT_TIMER_ESP) == ESP_OK);
+    kct_unit_test_check(kct_timer_create(&timer, KCT_TIMER_ESP) == ESP_OK, __FILE__, __LINE__);
     lose_alarm = true;
-    CHECK(kct_timer_wait_for(timer, 100) == ESP_ERR_TIMEOUT);
+    kct_unit_test_check(kct_timer_wait_for(timer, 100) == ESP_ERR_TIMEOUT, __FILE__, __LINE__);
     armed = false;
-    CHECK(kct_timer_delete(&timer) == ESP_ERR_TIMEOUT && timer != NULL);
+    kct_unit_test_check(kct_timer_delete(&timer) == ESP_ERR_TIMEOUT && timer != NULL,
+        __FILE__, __LINE__);
     shared.config.callback(shared.config.arg);
-    CHECK(kct_timer_delete(&timer) == ESP_OK && timer == NULL && allocations == 0);
+    kct_unit_test_check(kct_timer_delete(&timer) == ESP_OK && timer == NULL && allocations == 0,
+        __FILE__, __LINE__);
     return 0;
 }
 

@@ -20,6 +20,16 @@ set(CMAKE_C_EXTENSIONS OFF)
 get_filename_component(KCT_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 file(GLOB KCT_COMPONENT_HEADERS LIST_DIRECTORIES true "${KCT_ROOT}/kct_*/include")
 
+# Generate host-only resource constants for each policy exercised by the tests.
+function(kct_test_resource_configuration configuration KCT_TEST_DISPLAY_NATIVE_ASYNC KCT_TEST_MOTION_PSRAM_FIRST)
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/mocks/include/kct_resource_configuration.h.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/resource_configuration/${configuration}/kct_resource_configuration.h" @ONLY)
+endfunction()
+
+kct_test_resource_configuration(default 0 0)
+kct_test_resource_configuration(display_async 1 0)
+kct_test_resource_configuration(motion_psram 0 1)
+
 function(kct_test component name)
     set(target "${component}__${name}")
     set(sources
@@ -31,6 +41,7 @@ function(kct_test component name)
     add_executable(${target} ${sources})
     target_include_directories(${target}
         PRIVATE
+            "${CMAKE_CURRENT_BINARY_DIR}/resource_configuration/default"
             "${CMAKE_CURRENT_SOURCE_DIR}/mocks/include"
             "${CMAKE_CURRENT_SOURCE_DIR}/support"
             ${KCT_COMPONENT_HEADERS}
@@ -73,12 +84,12 @@ kct_test(
 kct_test(kct_display_with_mcu_devices serial_common kct_display_with_mcu_devices_serial_common.c)
 target_include_directories(kct_display_with_mcu_devices__serial_common PRIVATE
     "${KCT_ROOT}/kct_display_with_mcu_devices/src")
-target_compile_definitions(kct_display_with_mcu_devices__serial_common PRIVATE KCT_TEST_DISPLAY_NATIVE_ASYNC=1)
 get_target_property(serial_sources kct_display_with_mcu_devices__serial_common SOURCES)
 get_target_property(serial_includes kct_display_with_mcu_devices__serial_common INCLUDE_DIRECTORIES)
 add_executable(kct_display_with_mcu_devices__serial_common_disabled ${serial_sources})
 target_include_directories(kct_display_with_mcu_devices__serial_common_disabled PRIVATE ${serial_includes})
-target_compile_definitions(kct_display_with_mcu_devices__serial_common_disabled PRIVATE KCT_TEST_DISPLAY_NATIVE_ASYNC=0)
+target_include_directories(kct_display_with_mcu_devices__serial_common BEFORE PRIVATE
+    "${CMAKE_CURRENT_BINARY_DIR}/resource_configuration/display_async")
 target_compile_options(kct_display_with_mcu_devices__serial_common_disabled PRIVATE -Wall -Wextra -Werror)
 add_test(NAME kct_display_with_mcu_devices/serial_common_disabled COMMAND kct_display_with_mcu_devices__serial_common_disabled)
 
@@ -229,7 +240,8 @@ foreach(target IN ITEMS kct_motion_control__two_link_kinematics
     get_target_property(includes ${target} INCLUDE_DIRECTORIES)
     add_executable(${target}_psram ${sources})
     target_include_directories(${target}_psram PRIVATE ${includes})
-    target_compile_definitions(${target}_psram PRIVATE KCT_TEST_MOTION_PSRAM_FIRST)
+    target_include_directories(${target}_psram BEFORE PRIVATE
+        "${CMAKE_CURRENT_BINARY_DIR}/resource_configuration/motion_psram")
     target_compile_options(${target}_psram PRIVATE -Wall -Wextra -Werror)
     string(REPLACE "__" "/" test_name "${target}")
     add_test(NAME "${test_name}_psram_fallback" COMMAND ${target}_psram)
@@ -241,6 +253,8 @@ kct_test(kct_esp_microcontrollers cpu_memory)
 # Test deadline arithmetic and both firmware backends with deterministic SDK doubles.
 kct_test(kct_timers deadline kct_timer_deadline.c)
 kct_test(kct_timers backend kct_timers.c kct_timer_deadline.c)
+# Preserve the ESP-IDF IRAM annotation in production; host tests need no section placement.
+target_compile_definitions(kct_timers__backend PRIVATE IRAM_ATTR=)
 kct_test(kct_motion_control timed_update kct_motion_control_timed.c)
 target_sources(kct_motion_control__timed_update PRIVATE "${KCT_ROOT}/kct_timers/src/kct_timer_deadline.c")
 

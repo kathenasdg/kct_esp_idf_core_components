@@ -19,8 +19,8 @@
 
 #include "kct_timers.h"
 
-#define SAMPLES 200u
-#define PERIOD_US 5000u
+static const unsigned int sample_count = 200u;
+static const uint32_t period_us = 5000u;
 
 static esp_err_t measure(kct_timer_backend backend, uint64_t *samples)
 {
@@ -28,10 +28,10 @@ static esp_err_t measure(kct_timer_backend backend, uint64_t *samples)
     esp_err_t result = kct_timer_create(&timer, backend);
     if(result == ESP_OK)
     {
-        uint64_t deadline = kct_timer_now() + PERIOD_US;
+        uint64_t deadline = kct_timer_now() + period_us;
         uint64_t maximum = 0u, total = 0u;
         unsigned int missed = 0u;
-        for(unsigned int i = 0; i < SAMPLES; i++) {
+        for(unsigned int i = 0; i < sample_count; i++) {
             result = kct_timer_wait_until(timer, deadline);
             if(result != ESP_OK)
             {
@@ -44,15 +44,15 @@ static esp_err_t measure(kct_timer_backend backend, uint64_t *samples)
                 maximum = samples[i];
             }
             total += samples[i];
-            const uint64_t next = kct_timer_next_deadline(deadline, now, PERIOD_US);
-            missed += (unsigned int)((next - deadline) / PERIOD_US - 1u);
+            const uint64_t next = kct_timer_next_deadline(deadline, now, period_us);
+            missed += (unsigned int)((next - deadline) / period_us - 1u);
             deadline = next;
         }
         if(result == ESP_OK)
         {
             printf("%s: %u samples, mean late=%" PRIu64
                 " us, max late=%" PRIu64 " us, missed=%u\n", backend == KCT_TIMER_ESP ?
-                "ESP Timer" : "GPTimer", SAMPLES, total / SAMPLES, maximum, missed);
+                "ESP Timer" : "GPTimer", sample_count, total / sample_count, maximum, missed);
         }
     }
 
@@ -102,11 +102,12 @@ static void test_resources(void)
 static void test_task(void *arg)
 {
     (void)arg;
-    uint64_t *samples = heap_caps_malloc(SAMPLES * sizeof(*samples), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    uint64_t *samples = heap_caps_malloc(sample_count * sizeof(*samples),
+        MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     bool psram = samples != NULL;
     if(samples == NULL)
     {
-        samples = heap_caps_malloc(SAMPLES * sizeof(*samples), MALLOC_CAP_INTERNAL |
+        samples = heap_caps_malloc(sample_count * sizeof(*samples), MALLOC_CAP_INTERNAL |
             MALLOC_CAP_8BIT);
     }
 
