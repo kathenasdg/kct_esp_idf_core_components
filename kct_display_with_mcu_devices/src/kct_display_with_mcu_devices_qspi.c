@@ -17,6 +17,7 @@
 #include "driver/spi_master.h"
 #include "esp_heap_caps.h"
 
+#include "kct_resource_configuration.h"
 #include "kct_display_with_mcu_devices_qspi.h"
 #include "kct_display_with_mcu_devices_serial_common.h"
 #include "kct_esp_microcontrollers.h"

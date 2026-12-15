@@ -230,7 +230,7 @@ static esp_err_t kct_display_with_mcu_devices_spi_send_locked(kct_display_with_m
         {
             if(pixels != NULL)
             {
-                 = 0u;
+                i = 0u;
                 for(; i + 4u <= chunk; i += 4u)
                 {
                     const size_t pos = (offset + i) / 2u;

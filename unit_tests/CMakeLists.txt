@@ -93,6 +93,32 @@ target_include_directories(kct_display_with_mcu_devices__serial_common BEFORE PR
 target_compile_options(kct_display_with_mcu_devices__serial_common_disabled PRIVATE -Wall -Wextra -Werror)
 add_test(NAME kct_display_with_mcu_devices/serial_common_disabled COMMAND kct_display_with_mcu_devices__serial_common_disabled)
 
+# Compile both complete serial transports against the actual generated resource header.
+# These object targets deliberately do not link or simulate the ESP-IDF SPI driver.
+# Cover both persistent-buffer counts and the native asynchronous/reuse options.
+include("${KCT_ROOT}/cmake/kct_resource_configuration.cmake")
+function(kct_serial_transport_compile_test name buffer_count chunk_bytes async reuse)
+    set(KCT_DISPLAY_BUS_TRANSFER_BYTES 8192)
+    set(KCT_DISPLAY_NATIVE_TRANSFER_BYTES 8192)
+    set(KCT_SPI_CHUNK_BYTES 8192)
+    set(KCT_QSPI_BUFFER_COUNT "${buffer_count}")
+    set(KCT_QSPI_CONFIGURED_CHUNK_BYTES "${chunk_bytes}")
+    set(KCT_DISPLAY_NATIVE_ASYNC "${async}")
+    set(KCT_SPI_REUSE_BUFFER "${reuse}")
+    set(generated "${CMAKE_CURRENT_BINARY_DIR}/${name}/kct_generated")
+    kct_generate_resource_configuration("${generated}")
+    add_library(${name} OBJECT
+        "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_qspi.c"
+        "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_spi.c")
+    target_include_directories(${name} PRIVATE
+        "${generated}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/mocks/include"
+        ${KCT_COMPONENT_HEADERS})
+    target_compile_options(${name} PRIVATE -Wall -Wextra -Werror)
+endfunction()
+kct_serial_transport_compile_test(kct_serial_transports_single 1 8192 OFF OFF)
+kct_serial_transport_compile_test(kct_serial_transports_double 2 4096 ON ON)
+
 # Native kct_esp_microcontrollers / esp_now_disabled test.
 kct_test(
     kct_esp_microcontrollers
