@@ -11,10 +11,10 @@
 #include "kct_motion_control_timed.h"
 
 esp_err_t kct_motion_control_system_update_timed(kct_motion_control_system *control,
-    kct_timer *timer, uint64_t *deadline, uint32_t period_us)
+    kct_timer *timer, uint64_t *deadline, uint32_t period_microseconds)
 {
-    if(control == NULL || timer == NULL || deadline == NULL || period_us < 1000u ||
-        period_us > KCT_TIMER_MAX_WAIT_US)
+    if(control == NULL || timer == NULL || deadline == NULL || period_microseconds < 1000u ||
+        period_microseconds > KCT_TIMER_MAX_WAIT_MICROSECONDS)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -24,7 +24,7 @@ esp_err_t kct_motion_control_system_update_timed(kct_motion_control_system *cont
         return ESP_ERR_INVALID_STATE;
     }
 
-    if(period_us > (uint64_t)control->maximum_tick_gap_milliseconds * 1000u)
+    if(period_microseconds > (uint64_t)control->maximum_tick_gap_milliseconds * 1000u)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -39,7 +39,7 @@ esp_err_t kct_motion_control_system_update_timed(kct_motion_control_system *cont
     result = kct_motion_control_system_update(control, (uint32_t)(kct_timer_now() / 1000u));
     if(result == ESP_OK)
     {
-        *deadline = kct_timer_next_deadline(*deadline, kct_timer_now(), period_us);
+        *deadline = kct_timer_next_deadline(*deadline, kct_timer_now(), period_microseconds);
     }
 
     return result;

@@ -298,8 +298,8 @@ esp_err_t kct_display_with_mcu_devices_initialize(
         kct_display_with_mcu_devices_protocol_delay(120u);
     }
 
-    // ST7262 register writes require 100 ms after power-on or reset.
-    // An explicit reset already incurred a 120 ms recovery delay above.
+    // ST7262 register writes require 100 milliseconds after power-on or reset.
+    // An explicit reset already incurred a recovery delay of 120 milliseconds above.
     if(configuration->controller == KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_ST7262 &&
        configuration->reset_gpio_number == GPIO_NUM_NC)
     {

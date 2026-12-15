@@ -83,17 +83,18 @@ esp_err_t kct_lvgl_system_set_touch_interrupt_aware(kct_lvgl_system *ui, bool en
 /// @details Call often from one task. The API does not start a hidden task. A graphics failure is
 /// returned so the application can stop safely.
 /// @param ui Initialised graphics object.
-/// @param next_delay_milliseconds Optional next polling delay, clamped to 1-20 ms.
+/// @param next_delay_milliseconds Optional next polling delay, clamped to 1-20 milliseconds.
 esp_err_t kct_lvgl_system_process(kct_lvgl_system *ui, uint32_t *next_delay_milliseconds);
 
-/// @brief Process LVGL and return its next timer deadline, up to 1000 ms without touch.
-/// @details Touch displays retain the 20 ms polling cap. Call only from the LVGL owner. Use the
-/// event API to wait for a deadline or an external notification.
+/// @brief Process LVGL and return its next timer deadline, up to 1000 milliseconds without touch.
+/// @details Touch displays retain the polling cap of 20 milliseconds. Call only from the LVGL owner.
+/// Use the event API to wait for a deadline or an external notification.
 esp_err_t kct_lvgl_system_process_deadline(kct_lvgl_system *ui, uint32_t *next_delay_milliseconds);
 
 /// @brief Process timers without waiting for the final asynchronous serial flush.
 /// @details Earlier flushes and synchronous fallback can still block. If the previous final
-/// flush is pending, poll it once and return a 1 ms retry deadline without running LVGL timers.
+/// flush is pending, poll it once and return a retry deadline of 1 millisecond without running
+/// LVGL timers.
 /// The final buffer stays owned by LVGL until completion is collected by a process call,
 /// complete_flush(), or deinitialisation. Call from the owner only. Do not access draw buffers
 /// or independently operate the display while deferred. Errors surface when collecting.

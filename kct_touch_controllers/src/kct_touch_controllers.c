@@ -775,7 +775,7 @@ static esp_err_t kct_touch_controllers_cst9220_read_points(
 /// @brief Read and acknowledge one GT911 report, distinguishing no report from release.
 static esp_err_t kct_touch_controllers_gt911_read_report(
     kct_touch_controllers_device *touch_device, kct_touch_controllers_point *touch_points,
-    size_t touch_point_capacity, size_t *touch_point_count, bool *fresh_report, int timeout_ms)
+    size_t touch_point_capacity, size_t *touch_point_count, bool *fresh_report, int timeout_milliseconds)
 {
     const uint8_t status_address[] = {0x81u, 0x4eu};
     const uint8_t points_address[] = {0x81u, 0x4fu};
@@ -786,7 +786,7 @@ static esp_err_t kct_touch_controllers_gt911_read_report(
     esp_err_t operation_result;
     *fresh_report = false;
     operation_result = i2c_master_transmit_receive(touch_device->device_handle,
-        status_address, sizeof(status_address), &status_register, 1u, timeout_ms);
+        status_address, sizeof(status_address), &status_register, 1u, timeout_milliseconds);
     if(operation_result != ESP_OK)
     {
         return operation_result;
@@ -811,7 +811,7 @@ static esp_err_t kct_touch_controllers_gt911_read_report(
     if(point_count > 0u)
     {
         operation_result = i2c_master_transmit_receive(touch_device->device_handle,
-            points_address, sizeof(points_address), point_data, point_count * 8u, timeout_ms);
+            points_address, sizeof(points_address), point_data, point_count * 8u, timeout_milliseconds);
         if(operation_result != ESP_OK)
         {
             return operation_result;
@@ -840,7 +840,7 @@ static esp_err_t kct_touch_controllers_gt911_read_report(
     }
 
     operation_result = i2c_master_transmit(touch_device->device_handle,
-        acknowledge, sizeof(acknowledge), timeout_ms);
+        acknowledge, sizeof(acknowledge), timeout_milliseconds);
     if(operation_result != ESP_OK)
     {
         return operation_result;
@@ -854,7 +854,7 @@ static esp_err_t kct_touch_controllers_gt911_read_report(
 
 esp_err_t kct_touch_controllers_gt911_read_fresh_points(
     kct_touch_controllers_device *touch_device, kct_touch_controllers_point *touch_points,
-    size_t touch_point_capacity, size_t *touch_point_count, bool *fresh_report, int timeout_ms)
+    size_t touch_point_capacity, size_t *touch_point_count, bool *fresh_report, int timeout_milliseconds)
 {
     if(touch_point_count != NULL)
     {
@@ -866,7 +866,7 @@ esp_err_t kct_touch_controllers_gt911_read_fresh_points(
     }
     if(touch_device == NULL || !touch_device->initialized || touch_device->device_handle == NULL ||
         touch_points == NULL || touch_point_capacity == 0u || touch_point_count == NULL ||
-        fresh_report == NULL || timeout_ms <= 0)
+        fresh_report == NULL || timeout_milliseconds <= 0)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -877,7 +877,7 @@ esp_err_t kct_touch_controllers_gt911_read_fresh_points(
     size_t points_to_clear = touch_point_capacity < 5u ? touch_point_capacity : 5u;
     memset(touch_points, 0, points_to_clear * sizeof(*touch_points));
     return kct_touch_controllers_gt911_read_report(touch_device, touch_points,
-        touch_point_capacity, touch_point_count, fresh_report, timeout_ms);
+        touch_point_capacity, touch_point_count, fresh_report, timeout_milliseconds);
 }
 
 /// @brief Reads and decodes up to five touch points without writing beyond the controller maximum.

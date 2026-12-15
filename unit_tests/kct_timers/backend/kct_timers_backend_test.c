@@ -114,7 +114,7 @@ esp_err_t esp_timer_create(const esp_timer_create_args_t *c, esp_timer_handle_t 
     return ESP_OK;
 }
 
-esp_err_t esp_timer_start_once(esp_timer_handle_t h, uint64_t us)
+esp_err_t esp_timer_start_once(esp_timer_handle_t h, uint64_t microseconds)
 {
     kct_unit_test_check(h == &shared && shared_live && !armed, __FILE__, __LINE__);
     
@@ -123,7 +123,7 @@ esp_err_t esp_timer_start_once(esp_timer_handle_t h, uint64_t us)
         return ESP_FAIL;
     }
 
-    delay = us;
+    delay = microseconds;
     armed = true;
     return ESP_OK;
 }

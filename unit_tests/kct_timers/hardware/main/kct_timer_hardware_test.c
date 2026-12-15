@@ -20,7 +20,7 @@
 #include "kct_timers.h"
 
 static const unsigned int sample_count = 200u;
-static const uint32_t period_us = 5000u;
+static const uint32_t period_microseconds = 5000u;
 
 static esp_err_t measure(kct_timer_backend backend, uint64_t *samples)
 {
@@ -28,7 +28,7 @@ static esp_err_t measure(kct_timer_backend backend, uint64_t *samples)
     esp_err_t result = kct_timer_create(&timer, backend);
     if(result == ESP_OK)
     {
-        uint64_t deadline = kct_timer_now() + period_us;
+        uint64_t deadline = kct_timer_now() + period_microseconds;
         uint64_t maximum = 0u, total = 0u;
         unsigned int missed = 0u;
         for(unsigned int i = 0; i < sample_count; i++) {
@@ -44,14 +44,15 @@ static esp_err_t measure(kct_timer_backend backend, uint64_t *samples)
                 maximum = samples[i];
             }
             total += samples[i];
-            const uint64_t next = kct_timer_next_deadline(deadline, now, period_us);
-            missed += (unsigned int)((next - deadline) / period_us - 1u);
+            const uint64_t next = kct_timer_next_deadline(deadline, now, period_microseconds);
+            missed += (unsigned int)((next - deadline) / period_microseconds - 1u);
             deadline = next;
         }
         if(result == ESP_OK)
         {
             printf("%s: %u samples, mean late=%" PRIu64
-                " us, max late=%" PRIu64 " us, missed=%u\n", backend == KCT_TIMER_ESP ?
+                " microseconds, max late=%" PRIu64 " microseconds, missed=%u\n",
+                backend == KCT_TIMER_ESP ?
                 "ESP Timer" : "GPTimer", sample_count, total / sample_count, maximum, missed);
         }
     }

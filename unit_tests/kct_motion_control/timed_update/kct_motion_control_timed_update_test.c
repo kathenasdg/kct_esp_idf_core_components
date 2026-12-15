@@ -14,7 +14,7 @@ static struct kct_timer timer;
 static uint64_t now;
 static bool fail_wait;
 static unsigned updates, stops;
-static uint32_t last_ms;
+static uint32_t last_milliseconds;
 uint64_t kct_timer_now(void) { return now; }
 esp_err_t kct_timer_wait_until(kct_timer *t, uint64_t deadline)
 {
@@ -24,10 +24,10 @@ esp_err_t kct_timer_wait_until(kct_timer *t, uint64_t deadline)
     return ESP_OK;
 }
 
-esp_err_t kct_motion_control_system_update(kct_motion_control_system *c, uint32_t ms)
+esp_err_t kct_motion_control_system_update(kct_motion_control_system *c, uint32_t milliseconds)
 {
     kct_unit_test_check(c != NULL, __FILE__, __LINE__);
-    updates++; last_ms = ms; now += 2500; return ESP_OK;
+    updates++; last_milliseconds = milliseconds; now += 2500; return ESP_OK;
 }
 
 esp_err_t kct_motion_control_system_emergency_stop(kct_motion_control_system *c)
@@ -41,11 +41,13 @@ int main(void)
     uint64_t deadline = 10000;
     kct_unit_test_check(kct_motion_control_system_update_timed(&c, &timer, &deadline, 5000) == ESP_OK,
         __FILE__, __LINE__);
-    kct_unit_test_check(updates == 1 && last_ms == 10 && deadline == 15000, __FILE__, __LINE__);
+    kct_unit_test_check(updates == 1 && last_milliseconds == 10 && deadline == 15000,
+        __FILE__, __LINE__);
     now = 33000;
     kct_unit_test_check(kct_motion_control_system_update_timed(&c, &timer, &deadline, 5000) == ESP_OK,
         __FILE__, __LINE__);
-    kct_unit_test_check(updates == 2 && last_ms == 33 && deadline == 40000, __FILE__, __LINE__);
+    kct_unit_test_check(updates == 2 && last_milliseconds == 33 && deadline == 40000,
+        __FILE__, __LINE__);
     kct_unit_test_check(
         kct_motion_control_system_update_timed(&c, &timer, &deadline, 20000) == ESP_ERR_INVALID_ARG,
         __FILE__, __LINE__);

@@ -16,7 +16,7 @@
 
 enum
 {
-    KCT_TIMER_MAX_WAIT_US = 1000000
+    KCT_TIMER_MAX_WAIT_MICROSECONDS = 1000000
 };
 
 typedef struct kct_timer kct_timer;

@@ -16,12 +16,17 @@
 #include <stddef.h>
 
 typedef int BaseType_t;
+
 typedef uint32_t TickType_t;
-typedef struct kct_mock_semaphore {
+
+typedef struct kct_mock_semaphore
+{
     unsigned int identifier;
     int pending;
 } StaticSemaphore_t;
+
 typedef StaticSemaphore_t *SemaphoreHandle_t;
+
 typedef struct kct_mock_task *TaskHandle_t;
 
 static const TickType_t portMAX_DELAY = UINT32_MAX;
@@ -31,7 +36,7 @@ enum {
     pdTRUE = 1
 };
 
-/// @brief Convert milliseconds to ticks using the host fixture's 1 ms tick period.
+/// @brief Convert milliseconds to ticks using the host fixture's tick period of 1 millisecond.
 static inline TickType_t pdMS_TO_TICKS(uint32_t milliseconds)
 {
     return milliseconds;

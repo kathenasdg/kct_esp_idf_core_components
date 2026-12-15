@@ -221,7 +221,7 @@ esp_err_t kct_timer_wait_until(kct_timer *timer, uint64_t deadline)
         return ESP_OK;
     }
 
-    if(deadline - now > KCT_TIMER_MAX_WAIT_US)
+    if(deadline - now > KCT_TIMER_MAX_WAIT_MICROSECONDS)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -256,7 +256,7 @@ esp_err_t kct_timer_wait_until(kct_timer *timer, uint64_t deadline)
             return result;
         }
 
-        // Give the callback 100 ms of extra time; never block forever on a lost alarm.
+        // Give the callback 100 milliseconds of extra time; never block forever on a lost alarm.
         const TickType_t timeout = pdMS_TO_TICKS((uint32_t)((delay + 999u) / 1000u) + 100u) + 1u;
         if(xSemaphoreTake(timer->wake, timeout) != pdTRUE)
         {
@@ -282,7 +282,7 @@ esp_err_t kct_timer_wait_until(kct_timer *timer, uint64_t deadline)
 
 esp_err_t kct_timer_wait_for(kct_timer *timer, uint32_t microseconds)
 {
-    if(microseconds > KCT_TIMER_MAX_WAIT_US)
+    if(microseconds > KCT_TIMER_MAX_WAIT_MICROSECONDS)
     {
         return ESP_ERR_INVALID_ARG;
     }

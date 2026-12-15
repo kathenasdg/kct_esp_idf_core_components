@@ -69,7 +69,7 @@ esp_err_t kct_touch_controllers_gt911_prepare(gpio_num_t reset_gpio_number,
         return result;
     }
 
-    vTaskDelay(pdMS_TO_TICKS(10u)); ///< INT stable > 5 ms after RESET release.
+    vTaskDelay(pdMS_TO_TICKS(10u)); ///< INT stable > 5 milliseconds after RESET release.
 
     const gpio_config_t input_configuration =
     {

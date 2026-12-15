@@ -255,7 +255,7 @@ esp_err_t kct_audio_devices_initialize(kct_audio_devices *controller,
     i2s_chan_config_t channel_config = I2S_CHANNEL_DEFAULT_CONFIG(configuration->i2s_port,
         I2S_ROLE_MASTER);
 
-    // At 44.1 kHz, twelve blocks of 480 audio frames provide about 131 ms of DMA capacity.
+    // At 44.1 kHz, twelve blocks of 480 audio frames provide about 131 milliseconds of DMA capacity.
     // The default, much smaller queue can run dry while MP3/Ogg decoding or display activity
     // temporarily occupies the CPU. Each block is at most 480 * 2 slots * 4 bytes = 3840 bytes,
     // safely below ESP-IDF's 4092-byte DMA descriptor limit even for 32-bit audio. These settings

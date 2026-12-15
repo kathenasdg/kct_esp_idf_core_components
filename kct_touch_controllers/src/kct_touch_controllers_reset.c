@@ -58,19 +58,19 @@ static esp_err_t kct_touch_controllers_reset_active_low(gpio_num_t reset_gpio_nu
     return ESP_OK;
 }
 
-/// @brief Pulse CST816S RESET low for 10 ms and allow 50 ms to boot.
+/// @brief Pulse CST816S RESET low for 10 milliseconds and allow 50 milliseconds to boot.
 esp_err_t kct_touch_controllers_cst816s_prepare(gpio_num_t reset_gpio_number)
 {
     return kct_touch_controllers_reset_active_low(reset_gpio_number, 50u);
 }
 
-/// @brief Pulse CST9220 RESET low for 10 ms and allow 100 ms to boot.
+/// @brief Pulse CST9220 RESET low for 10 milliseconds and allow 100 milliseconds to boot.
 esp_err_t kct_touch_controllers_cst9220_prepare(gpio_num_t reset_gpio_number)
 {
     return kct_touch_controllers_reset_active_low(reset_gpio_number, 100u);
 }
 
-/// @brief Pulse FT6336U RESET low for 10 ms and allow 500 ms to boot.
+/// @brief Pulse FT6336U RESET low for 10 milliseconds and allow 500 milliseconds to boot.
 esp_err_t kct_touch_controllers_ft6336u_prepare(gpio_num_t reset_gpio_number)
 {
     return kct_touch_controllers_reset_active_low(reset_gpio_number, 500u);
