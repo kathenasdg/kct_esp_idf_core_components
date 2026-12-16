@@ -192,11 +192,8 @@ static esp_err_t kct_display_with_mcu_devices_spi_send_locked(kct_display_with_m
     size_t bytes_since_yield = 0u;
     if(fill && buffer != NULL)
     {
-        for(size_t i = 0u; i < capacity; i += 2u)
-        {
-            buffer[i] = (uint8_t)(colour >> 8u);
-            buffer[i + 1u] = (uint8_t)colour;
-        }
+        const size_t fill_bytes = length < capacity ? length : capacity;
+        kct_display_with_mcu_devices_serial_common_fill_rgb565(buffer, fill_bytes / 2u, colour);
     }
 
     while(offset < length)
@@ -214,11 +211,10 @@ static esp_err_t kct_display_with_mcu_devices_spi_send_locked(kct_display_with_m
             transaction.flags = SPI_TRANS_CS_KEEP_ACTIVE;
         }
 
-        size_t i;
         if(chunk <= sizeof(transaction.tx_data))
         {
             transaction.flags |= SPI_TRANS_USE_TXDATA;
-            for(i = 0u; i < chunk; i++)
+            for(size_t i = 0u; i < chunk; i++)
             {
                 transaction.tx_data[i] = fill ?
                     ((offset + i) & 1u ? (uint8_t)colour : (uint8_t)(colour >> 8u)) : pixels != NULL
@@ -230,21 +226,8 @@ static esp_err_t kct_display_with_mcu_devices_spi_send_locked(kct_display_with_m
         {
             if(pixels != NULL)
             {
-                i = 0u;
-                for(; i + 4u <= chunk; i += 4u)
-                {
-                    const size_t pos = (offset + i) / 2u;
-                    const uint32_t packed = ((uint32_t)pixels[pos] << 16u) | pixels[pos + 1u];
-                    const uint32_t wire = __builtin_bswap32(packed);
-                    memcpy(buffer + i, &wire, sizeof(wire));
-                }
-
-                if(i < chunk)
-                {
-                    const uint16_t tail = pixels[(offset + i) / 2u];
-                    buffer[i] = (uint8_t)(tail >> 8u);
-                    buffer[i + 1u] = (uint8_t)tail;
-                }
+                kct_display_with_mcu_devices_serial_common_convert_rgb565(buffer,
+                    pixels + offset / 2u, chunk / 2u);
             }
             else if(!fill)
             {

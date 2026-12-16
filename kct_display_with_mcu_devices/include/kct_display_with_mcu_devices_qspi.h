@@ -20,7 +20,7 @@ esp_err_t kct_display_with_mcu_devices_qspi_initialize(kct_display_with_mcu_devi
 /// @brief Drain QSPI and release its resources, keeping the backlight dark.
 esp_err_t kct_display_with_mcu_devices_qspi_deinitialize(kct_display_with_mcu_devices *display);
 
-/// @brief Reserve two owned internal DMA buffers for faster pixel transfers.
+/// @brief Reserve the configured number of owned internal DMA buffers for faster pixel transfers.
 /// @note The caller must hold the display mutex before changing buffers.
 esp_err_t kct_display_with_mcu_devices_qspi_prepare_fast_buffers(
     kct_display_with_mcu_devices *display);

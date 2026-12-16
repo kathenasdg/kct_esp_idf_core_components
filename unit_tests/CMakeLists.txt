@@ -119,11 +119,9 @@ target_include_directories(kct_display_with_mcu_devices__serial_common BEFORE PR
 target_compile_options(kct_display_with_mcu_devices__serial_common_disabled PRIVATE -Wall -Wextra -Werror)
 add_test(NAME kct_display_with_mcu_devices/serial_common_disabled COMMAND kct_display_with_mcu_devices__serial_common_disabled)
 
-# Compile both complete serial transports against the actual generated resource header.
-# These object targets deliberately do not link or simulate the ESP-IDF SPI driver.
+# Exercise complete serial transports with a mocked SPI driver and generated resource headers.
 # Cover both persistent-buffer counts and the native asynchronous/reuse options.
-include("${KCT_ROOT}/cmake/kct_resource_configuration.cmake")
-function(kct_serial_transport_compile_test name buffer_count chunk_bytes async reuse)
+function(kct_serial_transport_stream_test name buffer_count chunk_bytes async reuse)
     set(KCT_DISPLAY_BUS_TRANSFER_BYTES 8192)
     set(KCT_DISPLAY_NATIVE_TRANSFER_BYTES 8192)
     set(KCT_SPI_CHUNK_BYTES 8192)
@@ -131,19 +129,23 @@ function(kct_serial_transport_compile_test name buffer_count chunk_bytes async r
     set(KCT_QSPI_CONFIGURED_CHUNK_BYTES "${chunk_bytes}")
     set(KCT_DISPLAY_NATIVE_ASYNC "${async}")
     set(KCT_SPI_REUSE_BUFFER "${reuse}")
-    set(generated "${CMAKE_CURRENT_BINARY_DIR}/${name}/kct_generated")
+    set(generated "${CMAKE_CURRENT_BINARY_DIR}/resource_configuration/${name}")
     kct_generate_resource_configuration("${generated}")
-    add_library(${name} OBJECT
+    add_executable(${name}
+        "${CMAKE_CURRENT_SOURCE_DIR}/kct_display_with_mcu_devices/serial_stream/kct_display_with_mcu_devices_serial_stream_test.c"
         "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_qspi.c"
-        "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_spi.c")
+        "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_spi.c"
+        "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_serial_common.c")
     target_include_directories(${name} PRIVATE
         "${generated}"
         "${CMAKE_CURRENT_SOURCE_DIR}/mocks/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/support"
         ${KCT_COMPONENT_HEADERS})
     target_compile_options(${name} PRIVATE -Wall -Wextra -Werror)
+    add_test(NAME "kct_display_with_mcu_devices/${name}" COMMAND ${name})
 endfunction()
-kct_serial_transport_compile_test(kct_serial_transports_single 1 8192 OFF OFF)
-kct_serial_transport_compile_test(kct_serial_transports_double 2 4096 ON ON)
+kct_serial_transport_stream_test(kct_serial_stream_single 1 8192 OFF OFF)
+kct_serial_transport_stream_test(kct_serial_stream_double 2 4096 ON ON)
 
 # Native kct_esp_microcontrollers / esp_now_disabled test.
 kct_test(

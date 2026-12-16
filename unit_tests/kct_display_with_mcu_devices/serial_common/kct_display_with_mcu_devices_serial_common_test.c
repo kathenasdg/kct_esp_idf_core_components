@@ -8,6 +8,8 @@
 /// License: GPL-3.0-or-later
 ///
 
+#include <string.h>
+
 #include "kct_unit_test_check.h"
 #include "kct_display_with_mcu_devices_serial_common.h"
 #include "kct_resource_configuration.h"
@@ -61,8 +63,54 @@ esp_err_t gpio_set_level(gpio_num_t pin, unsigned level)
     return pin_call == fail_at ? ESP_FAIL : ESP_OK;
 }
 
+/// @brief Verify wire order, odd tails, zero-length fills and untouched destination bytes.
+static void test_pixel_helpers(void)
+{
+    uint16_t source[129];
+    uint8_t bytes[sizeof(source) + 2u];
+    const uint16_t colours[] = {0x0000u, 0xffffu, 0xf800u, 0x07e0u, 0x001fu, 0x1234u};
+    for(size_t i = 0u; i < sizeof(source) / sizeof(source[0]); i++)
+    {
+        source[i] = (uint16_t)(i * 257u + 0x1234u);
+    }
+
+    // An unaligned destination exercises the memcpy-based pair writes.
+    for(size_t count = 0u; count <= sizeof(source) / sizeof(source[0]); count++)
+    {
+        memset(bytes, 0xa5, sizeof(bytes));
+        kct_display_with_mcu_devices_serial_common_convert_rgb565(bytes + 1u, source, count);
+        for(size_t i = 0u; i < count; i++)
+        {
+            kct_unit_test_check(bytes[1u + i * 2u] == (uint8_t)(source[i] >> 8u) &&
+                bytes[2u + i * 2u] == (uint8_t)source[i], __FILE__, __LINE__);
+        }
+        kct_unit_test_check(bytes[0] == 0xa5u, __FILE__, __LINE__);
+        for(size_t i = count * 2u + 1u; i < sizeof(bytes); i++)
+        {
+            kct_unit_test_check(bytes[i] == 0xa5u, __FILE__, __LINE__);
+        }
+
+        for(size_t c = 0u; c < sizeof(colours) / sizeof(colours[0]); c++)
+        {
+            memset(bytes, 0xa5, sizeof(bytes));
+            kct_display_with_mcu_devices_serial_common_fill_rgb565(bytes + 1u, count, colours[c]);
+            for(size_t i = 0u; i < count; i++)
+            {
+                kct_unit_test_check(bytes[1u + i * 2u] == (uint8_t)(colours[c] >> 8u) &&
+                    bytes[2u + i * 2u] == (uint8_t)colours[c], __FILE__, __LINE__);
+            }
+            kct_unit_test_check(bytes[0] == 0xa5u, __FILE__, __LINE__);
+            for(size_t i = count * 2u + 1u; i < sizeof(bytes); i++)
+            {
+                kct_unit_test_check(bytes[i] == 0xa5u, __FILE__, __LINE__);
+            }
+        }
+    }
+}
+
 int main(void)
 {
+    test_pixel_helpers();
     kct_display_with_mcu_devices display = {0};
     _Alignas(4) uint8_t pixels[20] = {0};
 

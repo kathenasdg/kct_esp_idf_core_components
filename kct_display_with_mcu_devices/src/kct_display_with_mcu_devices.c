@@ -430,7 +430,7 @@ esp_err_t kct_display_with_mcu_devices_invert_color(kct_display_with_mcu_devices
     }
 }
 
-/// @brief Use two reusable QSPI DMA buffers while graphics are active.
+/// @brief Use the configured reusable QSPI DMA buffers while graphics are active.
 /// @details Leave the existing synchronous path in place if enabling fails.
 /// The display's recursive mutex excludes drawing during this change.
 esp_err_t kct_display_with_mcu_devices_set_fast_qspi_transfers(

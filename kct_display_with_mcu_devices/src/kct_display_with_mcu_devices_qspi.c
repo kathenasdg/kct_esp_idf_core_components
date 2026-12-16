@@ -95,8 +95,8 @@ static esp_err_t kct_display_with_mcu_devices_qspi_open_bus(kct_display_with_mcu
     }
     display->qspi_device = device_handle;
 
-    // Two reusable DMA buffers are the default for every QSPI display. Low-memory boards still work
-    // an unsuccessful reservation leaves existing bounded, synchronous transfer path fully usable.
+    // Reserve the configured number of reusable DMA buffers. If reservation fails, the bounded
+    // synchronous transfer path remains usable.
     (void)kct_display_with_mcu_devices_qspi_prepare_fast_buffers(display);
 
     return ESP_OK;
@@ -122,7 +122,7 @@ void kct_display_with_mcu_devices_qspi_release_fast_buffers(kct_display_with_mcu
     display->qspi_fast_transfers_enabled = false;
 }
 
-/// @brief Reserve two same-sized DMA buffers before activating fast mode.
+/// @brief Reserve one or two same-sized DMA buffers before activating fast mode.
 /// @details A failed allocation leaves the display on its original path.
 esp_err_t kct_display_with_mcu_devices_qspi_prepare_fast_buffers(
     kct_display_with_mcu_devices *display)
@@ -326,29 +326,6 @@ esp_err_t kct_display_with_mcu_devices_qspi_write_command(kct_display_with_mcu_d
         data, length);
 }
 
-/// @brief Pack native RGB565 into big-endian panel bytes in pixel pairs.
-/// @details A pair is assembled once as a 32-bit value and written with memcpy to preserve strict
-/// aliasing and alignment on all ESP32 targets. The final odd pixel is handled independently for
-/// short transfers.
-static void kct_qspi_convert_rgb565(uint8_t *destination, const uint16_t *source,
-    size_t pixel_count)
-{
-    size_t index = 0u;
-    for(; index + 1u < pixel_count; index += 2u)
-    {
-        const uint32_t packed = ((uint32_t)source[index] << 16u) | (uint32_t)source[index + 1u];
-        // ESP32 and the supported host-test processors use little-endian byte order.
-        const uint32_t panel_order = __builtin_bswap32(packed);
-        memcpy(destination + index * 2u, &panel_order, sizeof(panel_order));
-    }
-
-    if(index < pixel_count)
-    {
-        destination[index * 2u] = (uint8_t)(source[index] >> 8u);
-        destination[index * 2u + 1u] = (uint8_t)source[index];
-    }
-}
-
 /// @brief Queue two DMA chunks while retaining ownership of their storage.
 /// @details Wait for the oldest transfer before writing into its buffer again. All queued
 /// transactions are completed before the buffers can be released. This function is called with the
@@ -387,7 +364,8 @@ static esp_err_t kct_display_with_mcu_devices_qspi_queue_pixels(
         uint8_t *destination = display->qspi_dma_buffers[next_buffer];
         if(host_pixels != NULL)
         {
-            kct_qspi_convert_rgb565(destination, host_pixels + offset / 2u, chunk / 2u);
+            kct_display_with_mcu_devices_serial_common_convert_rgb565(destination,
+                host_pixels + offset / 2u, chunk / 2u);
         }
         else if(!fill)
         {
@@ -395,17 +373,10 @@ static esp_err_t kct_display_with_mcu_devices_qspi_queue_pixels(
         }
         else if(offset == capacity)
         {
-            destination[0] = (uint8_t)(pixel_colour >> 8u);
-            destination[1] = (uint8_t)pixel_colour;
-            // Copy the previously filled portion, doubling the filled span each time rather than
-            // recalculating every pixel.
-            for(size_t filled = 2u; filled < capacity;)
-            {
-                size_t copy = capacity - filled;
-                if(copy > filled) copy = filled;
-                memcpy(destination + filled, destination, copy);
-                filled += copy;
-            }
+            // The first buffer was prepared by the caller. Prepare the second only
+            // on its first use, and do not initialise unused bytes of a short final chunk.
+            kct_display_with_mcu_devices_serial_common_fill_rgb565(destination, chunk / 2u,
+                pixel_colour);
         }
 
         spi_transaction_t *transfer = &transfers[next_buffer];
@@ -482,7 +453,7 @@ static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(
     }
 
     // A borrowed DMA buffer keeps the original 512-byte synchronous path. Otherwise, QSPI
-    // automatically reuses two DMA buffers. A board with insufficient memory uses bounded
+    // automatically reuses its configured DMA buffers. A board with insufficient memory uses bounded
     // temporary allocations as before.
     const bool fast_mode = display->qspi_fast_transfers_enabled &&
         display->qspi_scratch_buffer == NULL;
@@ -540,11 +511,9 @@ static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(
 
     if(fill)
     {
-        for(size_t i = 0u; i < buffer_bytes; i += 2u)
-        {
-            buffer[i] = (pixel_colour >> 8u);
-            buffer[i + 1u] = pixel_colour;
-        }
+        const size_t fill_bytes = length < buffer_bytes ? length : buffer_bytes;
+        kct_display_with_mcu_devices_serial_common_fill_rgb565(buffer, fill_bytes / 2u,
+            pixel_colour);
     }
 
     spi_device_handle_t device = display->qspi_device;
@@ -596,7 +565,7 @@ static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(
         {
             // LVGL stores RGB565 in native byte order. The panel expects the most significant
             // colour byte first on the QSPI bus.
-            kct_qspi_convert_rgb565(buffer,
+            kct_display_with_mcu_devices_serial_common_convert_rgb565(buffer,
                 host_pixels + offset / 2u, chunk / 2u);
         }
         else if(!fill)
