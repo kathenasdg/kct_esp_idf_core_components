@@ -16,6 +16,14 @@
 #include "kct_cnc_shield.h"
 #include "kct_motor_gpio.h"
 
+_Static_assert(KCT_CNC_MICROSTEP_FULL == 0 &&
+    KCT_CNC_MICROSTEP_HALF == 1 &&
+    KCT_CNC_MICROSTEP_QUARTER == 2 &&
+    KCT_CNC_MICROSTEP_EIGHTH == 3 &&
+    KCT_CNC_MICROSTEP_SIXTEENTH == 4 &&
+    KCT_CNC_MICROSTEP_THIRTY_SECOND == 5,
+    "Microstep enum must match the shared GPIO table");
+
 enum
 {
     KCT_CNC_SHIELD_MAXIMUM_CONFIGURED_GPIO_COUNT = 29
@@ -593,101 +601,10 @@ esp_err_t kct_cnc_shield_set_axis_microstep(kct_cnc_shield *shield, kct_cnc_axis
         return ESP_ERR_INVALID_STATE;
     }
 
-    bool first_pin_value = false;
-    bool second_pin_value = false;
-    bool third_pin_value = false;
-    if(shield->configuration.motor_driver_model == KCT_MOTOR_DRIVER_A4988)
-    {
-        switch (resolution)
-        {
-            case KCT_CNC_MICROSTEP_FULL:
-                first_pin_value = false;
-                second_pin_value = false;
-                third_pin_value = false;
-                break;
-            case KCT_CNC_MICROSTEP_HALF:
-                first_pin_value = true;
-                second_pin_value = false;
-                third_pin_value = false;
-                break;
-            case KCT_CNC_MICROSTEP_QUARTER:
-                first_pin_value = false;
-                second_pin_value = true;
-                third_pin_value = false;
-                break;
-            case KCT_CNC_MICROSTEP_EIGHTH:
-                first_pin_value = true;
-                second_pin_value = true;
-                third_pin_value = false;
-                break;
-            case KCT_CNC_MICROSTEP_SIXTEENTH:
-                first_pin_value = true;
-                second_pin_value = true;
-                third_pin_value = true;
-                break;
-            case KCT_CNC_MICROSTEP_THIRTY_SECOND:
-                return ESP_ERR_NOT_SUPPORTED;
-            default:
-                return ESP_ERR_INVALID_ARG;
-        }
-    }
-    else
-    {
-        switch (resolution)
-        {
-            case KCT_CNC_MICROSTEP_FULL:
-                first_pin_value = false;
-                second_pin_value = false;
-                third_pin_value = false;
-                break;
-            case KCT_CNC_MICROSTEP_HALF:
-                first_pin_value = true;
-                second_pin_value = false;
-                third_pin_value = false;
-                break;
-            case KCT_CNC_MICROSTEP_QUARTER:
-                first_pin_value = false;
-                second_pin_value = true;
-                third_pin_value = false;
-                break;
-            case KCT_CNC_MICROSTEP_EIGHTH:
-                first_pin_value = true;
-                second_pin_value = true;
-                third_pin_value = false;
-                break;
-            case KCT_CNC_MICROSTEP_SIXTEENTH:
-                first_pin_value = false;
-                second_pin_value = false;
-                third_pin_value = true;
-                break;
-            case KCT_CNC_MICROSTEP_THIRTY_SECOND:
-                first_pin_value = true;
-                second_pin_value = false;
-                third_pin_value = true;
-                break;
-            default:
-                return ESP_ERR_INVALID_ARG;
-        }
-    }
-
-    {
-        esp_err_t operation_result = gpio_set_level(axis_configuration->microstep_one_gpio_number,
-            first_pin_value ? 1 : 0);
-        if(operation_result != ESP_OK)
-        {
-            return operation_result;
-        }
-
-        operation_result = gpio_set_level(axis_configuration->microstep_two_gpio_number,
-            second_pin_value ? 1 : 0);
-        if(operation_result != ESP_OK)
-        {
-            return operation_result;
-        }
-
-        return gpio_set_level(axis_configuration->microstep_three_gpio_number,
-            third_pin_value ? 1 : 0);
-    }
+    return kct_motor_gpio_set_microstep(shield->configuration.motor_driver_model,
+        (unsigned)resolution, axis_configuration->microstep_one_gpio_number,
+        axis_configuration->microstep_two_gpio_number,
+        axis_configuration->microstep_three_gpio_number);
 }
 
 /// @brief Reads one configured minimum or maximum limit-switch input.

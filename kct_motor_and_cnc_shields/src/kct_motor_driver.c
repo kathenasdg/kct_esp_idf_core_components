@@ -16,6 +16,14 @@
 #include "kct_motor_driver.h"
 #include "kct_motor_gpio.h"
 
+_Static_assert(KCT_MOTOR_MICROSTEP_FULL == 0 &&
+    KCT_MOTOR_MICROSTEP_HALF == 1 &&
+    KCT_MOTOR_MICROSTEP_QUARTER == 2 &&
+    KCT_MOTOR_MICROSTEP_EIGHTH == 3 &&
+    KCT_MOTOR_MICROSTEP_SIXTEENTH == 4 &&
+    KCT_MOTOR_MICROSTEP_THIRTY_SECOND == 5,
+    "Microstep enum must match the shared GPIO table");
+
 enum
 {
     KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT = 7
@@ -610,99 +618,10 @@ esp_err_t kct_motor_driver_set_microstep(kct_motor_driver *motor_driver,
         return ESP_ERR_INVALID_STATE;
     }
 
-    bool first_pin_value = false;
-    bool second_pin_value = false;
-    bool third_pin_value = false;
-    if(motor_driver->configuration.driver_model == KCT_MOTOR_DRIVER_A4988)
-    {
-        switch (resolution)
-        {
-            case KCT_MOTOR_MICROSTEP_FULL:
-                first_pin_value = false;
-                second_pin_value = false;
-                third_pin_value = false;
-                break;
-            case KCT_MOTOR_MICROSTEP_HALF:
-                first_pin_value = true;
-                second_pin_value = false;
-                third_pin_value = false;
-                break;
-            case KCT_MOTOR_MICROSTEP_QUARTER:
-                first_pin_value = false;
-                second_pin_value = true;
-                third_pin_value = false;
-                break;
-            case KCT_MOTOR_MICROSTEP_EIGHTH:
-                first_pin_value = true;
-                second_pin_value = true;
-                third_pin_value = false;
-                break;
-            case KCT_MOTOR_MICROSTEP_SIXTEENTH:
-                first_pin_value = true;
-                second_pin_value = true;
-                third_pin_value = true;
-                break;
-            case KCT_MOTOR_MICROSTEP_THIRTY_SECOND:
-                return ESP_ERR_NOT_SUPPORTED;
-            default:
-                return ESP_ERR_INVALID_ARG;
-        }
-    }
-    else
-    {
-        switch (resolution)
-        {
-            case KCT_MOTOR_MICROSTEP_FULL:
-                first_pin_value = false;
-                second_pin_value = false;
-                third_pin_value = false;
-                break;
-            case KCT_MOTOR_MICROSTEP_HALF:
-                first_pin_value = true;
-                second_pin_value = false;
-                third_pin_value = false;
-                break;
-            case KCT_MOTOR_MICROSTEP_QUARTER:
-                first_pin_value = false;
-                second_pin_value = true;
-                third_pin_value = false;
-                break;
-            case KCT_MOTOR_MICROSTEP_EIGHTH:
-                first_pin_value = true;
-                second_pin_value = true;
-                third_pin_value = false;
-                break;
-            case KCT_MOTOR_MICROSTEP_SIXTEENTH:
-                first_pin_value = false;
-                second_pin_value = false;
-                third_pin_value = true;
-                break;
-            case KCT_MOTOR_MICROSTEP_THIRTY_SECOND:
-                first_pin_value = true;
-                second_pin_value = false;
-                third_pin_value = true;
-                break;
-            default:
-                return ESP_ERR_INVALID_ARG;
-        }
-    }
-
-    {
-        esp_err_t operation_result = gpio_set_level(motor_driver->configuration.microstep_one_gpio_number,
-            first_pin_value ? 1 : 0);
-        if(operation_result != ESP_OK)
-        {
-            return operation_result;
-        }
-        operation_result = gpio_set_level(motor_driver->configuration.microstep_two_gpio_number,
-            second_pin_value ? 1 : 0);
-        if(operation_result != ESP_OK)
-        {
-            return operation_result;
-        }
-        return gpio_set_level(motor_driver->configuration.microstep_three_gpio_number,
-            third_pin_value ? 1 : 0);
-    }
+    return kct_motor_gpio_set_microstep(motor_driver->configuration.driver_model,
+        (unsigned)resolution, motor_driver->configuration.microstep_one_gpio_number,
+        motor_driver->configuration.microstep_two_gpio_number,
+        motor_driver->configuration.microstep_three_gpio_number);
 }
 
 /// @brief Sets the signed speed and direction of one TB6612FNG motor channel.
