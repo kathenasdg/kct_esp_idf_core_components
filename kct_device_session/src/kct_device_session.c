@@ -166,7 +166,9 @@ esp_err_t kct_device_session_deinitialize(kct_device_session *session)
         }
         else
         {
-            // Retain ownership flags for a possible retry.
+            // FAT may already be unmounted even if releasing the SPI host failed.
+            // Keep the cleanup requirement, but do not advertise unavailable storage.
+            session->storage_ready = session->storage.sdcard.mounted;
             return result;
         }
     }
@@ -176,13 +178,15 @@ esp_err_t kct_device_session_deinitialize(kct_device_session *session)
         // Cleanup is needed even when startup failed before display_ready. Retain the flag if a
         // touch device, GPIO or owned bus cannot be released yet; the application can then retry
         // deinitialisation.
+        // The combined shutdown can release one peripheral and fail on another.
+        // Stop forwarding operations as soon as teardown begins; retain cleanup ownership.
+        session->display_ready = false;
         result = kct_display_with_touch_and_mcu_devices_deinitialize(&session->touch_display);
         session->last_error.operation = KCT_DEVICE_SESSION_OPERATION_DISPLAY_STOP;
         session->last_error.result = result;
 
         if(result == ESP_OK)
         {
-            session->display_ready = false;
             session->display_cleanup_needed = false;
         }
     }

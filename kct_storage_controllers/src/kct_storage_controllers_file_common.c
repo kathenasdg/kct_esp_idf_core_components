@@ -56,7 +56,19 @@ esp_err_t kct_storage_file_make_path(const char *mount_point, const char *filena
 esp_err_t kct_storage_file_write_text(FILE *file, const char *contents, size_t length,
     bool flush)
 {
-    bool success = fwrite(contents, 1u, length, file) == length;
+    if(file == NULL)
+    {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    if(contents == NULL && length != 0u)
+    {
+        (void)fclose(file);
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    // A zero-byte write does not require an accessible source buffer.
+    bool success = length == 0u || fwrite(contents, 1u, length, file) == length;
     if(success && flush)
     {
         success = fflush(file) == 0;
@@ -72,6 +84,15 @@ esp_err_t kct_storage_file_write_text(FILE *file, const char *contents, size_t l
 esp_err_t kct_storage_file_read_text(FILE *file, char *contents, size_t capacity,
     bool strict_close)
 {
+    if(file == NULL || contents == NULL || capacity == 0u)
+    {
+        if(file != NULL)
+        {
+            (void)fclose(file);
+        }
+        return ESP_ERR_INVALID_ARG;
+    }
+
     size_t count = fread(contents, 1u, capacity - 1u, file);
     esp_err_t result = ferror(file) ? ESP_FAIL : ESP_OK;
 

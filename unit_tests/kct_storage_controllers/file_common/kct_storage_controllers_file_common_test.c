@@ -53,6 +53,34 @@ int main(void)
         kct_unit_test_check(remove(test_path) == 0, __FILE__, __LINE__);
     }
 
+    // Zero capacity must not underflow, and invalid arguments must still consume the FILE.
+    char sentinel = 'x';
+    FILE *file = fopen(test_path, "w+bx");
+    kct_unit_test_check(file != NULL, __FILE__, __LINE__);
+    kct_unit_test_check(fputs("abcd", file) >= 0, __FILE__, __LINE__);
+    rewind(file);
+    kct_unit_test_check(kct_storage_file_read_text(file, &sentinel, 0u, true) == ESP_ERR_INVALID_ARG &&
+        sentinel == 'x', __FILE__, __LINE__);
+    kct_unit_test_check(remove(test_path) == 0, __FILE__, __LINE__);
+    file = fopen(test_path, "w+bx");
+    kct_unit_test_check(file != NULL, __FILE__, __LINE__);
+    kct_unit_test_check(kct_storage_file_read_text(file, NULL, 1u, false) == ESP_ERR_INVALID_ARG,
+        __FILE__, __LINE__);
+    kct_unit_test_check(remove(test_path) == 0, __FILE__, __LINE__);
+    kct_unit_test_check(kct_storage_file_read_text(NULL, &sentinel, 1u, false) == ESP_ERR_INVALID_ARG,
+        __FILE__, __LINE__);
+    file = fopen(test_path, "w+bx");
+    kct_unit_test_check(file != NULL, __FILE__, __LINE__);
+    kct_unit_test_check(kct_storage_file_write_text(file, NULL, 1u, false) == ESP_ERR_INVALID_ARG,
+        __FILE__, __LINE__);
+    kct_unit_test_check(remove(test_path) == 0, __FILE__, __LINE__);
+    file = fopen(test_path, "w+bx");
+    kct_unit_test_check(file != NULL, __FILE__, __LINE__);
+    kct_unit_test_check(kct_storage_file_write_text(file, NULL, 0u, true) == ESP_OK, __FILE__, __LINE__);
+    kct_unit_test_check(remove(test_path) == 0, __FILE__, __LINE__);
+    kct_unit_test_check(kct_storage_file_write_text(NULL, "x", 1u, true) == ESP_ERR_INVALID_ARG,
+        __FILE__, __LINE__);
+
     return EXIT_SUCCESS;
 }
 

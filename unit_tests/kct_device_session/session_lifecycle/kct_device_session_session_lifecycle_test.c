@@ -14,6 +14,8 @@
 
 static bool storage_failure;
 static bool display_failure;
+static bool display_stop_failure;
+static bool storage_stop_failure;
 static unsigned fill_count;
 static unsigned unmount_count;
 static unsigned display_stop_count;
@@ -52,8 +54,8 @@ esp_err_t kct_display_with_touch_and_mcu_devices_deinitialize(
 {
     ++display_stop_count;
     display->initialized = false;
-    display->display_initialization_attempted = false;
-    return ESP_OK;
+    display->display_initialization_attempted = display_stop_failure;
+    return display_stop_failure ? ESP_FAIL : ESP_OK;
 }
 
 /// @brief Test double for kct_storage_controllers_initialize().
@@ -68,7 +70,8 @@ esp_err_t kct_storage_controllers_deinitialize(kct_storage_controllers *storage)
 {
     ++unmount_count;
     storage->sdcard.mounted = false;
-    return ESP_OK;
+    storage->sdcard.bus_owned = storage_stop_failure;
+    return storage_stop_failure ? ESP_FAIL : ESP_OK;
 }
 
 /// @brief Test double for kct_display_with_touch_and_mcu_devices_read_touch_points().
@@ -151,6 +154,26 @@ static void test_session_lifecycle(void)
     kct_unit_test_check(session.display_cleanup_needed, __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_device_session_deinitialize(&session), __FILE__, __LINE__);
     kct_unit_test_check(3u == display_stop_count, __FILE__, __LINE__);
+
+    // A partial shutdown cannot advertise an unmounted card or a torn-down display.
+    display_failure = false;
+    kct_unit_test_check(ESP_OK == kct_device_session_initialize(&session, true), __FILE__, __LINE__);
+    storage_stop_failure = true;
+    kct_unit_test_check(ESP_FAIL == kct_device_session_deinitialize(&session), __FILE__, __LINE__);
+    kct_unit_test_check(!session.storage_ready && session.storage_cleanup_needed &&
+        session.display_ready, __FILE__, __LINE__);
+    storage_stop_failure = false;
+    display_stop_failure = true;
+    kct_unit_test_check(ESP_FAIL == kct_device_session_deinitialize(&session), __FILE__, __LINE__);
+    kct_unit_test_check(!session.display_ready && session.display_cleanup_needed &&
+        !session.storage_cleanup_needed, __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_device_session_set_background(&session, 0x1234),
+        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_device_session_initialize(&session, true),
+        __FILE__, __LINE__);
+    display_stop_failure = false;
+    kct_unit_test_check(ESP_OK == kct_device_session_deinitialize(&session), __FILE__, __LINE__);
+    kct_unit_test_check(!session.display_cleanup_needed, __FILE__, __LINE__);
 }
 
 /// @brief Run the native component test scenarios.
