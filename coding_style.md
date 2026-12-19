@@ -39,7 +39,14 @@ Other rules:
   allocates and destroys an object.
 - Use `initialize_from_build_profile` for startup from the selected YAML profile,
   `get_build_configuration` when returning the selected configuration, and `_with_bus` when
-  explicitly borrowing a bus.
+  explicitly borrowing a bus. Use plain `initialize` when the caller provides a configuration.
+  A dedicated profile object family (such as `kct_touch_controllers_profile_*`) already denotes
+  the YAML-backed lifecycle; retain its `profile_initialize` and `profile_initialize_with_bus`
+  names. An API using fixed built-in defaults may retain a paired `initialize` and
+  `initialize_with_configuration` interface when neither loads a selected profile.
+- Use the component prefix followed by `_PROFILE` for CMake selectors of YAML device profiles,
+  e.g. `KCT_DISPLAY_WITH_MCU_DEVICES_PROFILE` and `KCT_MCU_DEVELOPMENT_DEVICES_PROFILE`.
+  Reject obsolete selectors instead of silently changing hardware configuration.
 - Use `read` for live I/O, `get` for retrieving existing state, and `is_...` or `has_...` for
   boolean conditions. Use `result` for the current operation's `esp_err_t`; distinguish multiple
   results (e.g. `buffer_result`, `cleanup_result`, `first_error`) rather than shadowing them.
@@ -54,3 +61,37 @@ Other rules:
 - Use the existing four-space indentation and Allman braces. Wrap long parameter lists or
   expressions at logical boundaries. Document public ownership, error handling, units and lifecycle
   requirements; do not duplicate comments mechanically.
+
+## Common API vocabulary
+
+Choose the verb that describes the operation and its actual contract. Do not imply a stronger
+guarantee than the implementation provides (for example, non-blocking execution or power-loss
+durability). The object or family prefix identifies the owning component.
+
+| Verb or predicate | Meaning |
+| --- | --- |
+| `initialize` | Initialise a caller-owned object using explicit configuration or documented built-in defaults. |
+| `initialize_from_build_profile` | Initialise using the selected YAML hardware profile. |
+| `deinitialize` | Release resources belonging to a caller-owned object. |
+| `create` / `delete` | Allocate and construct an object / destroy and release an allocated object. |
+| `get` / `set` | Retrieve existing state / change a value or setting. |
+| `read` / `write` | Read live hardware or stored data / write hardware or stored data. |
+| `validate` | Validate inputs and return an error or validation-result code. |
+| `is` / `are` / `has` | Return a boolean condition, e.g. `configuration_is_valid`. |
+| `probe` | Actively detect hardware. |
+| `find` | Locate an item in existing information. |
+| `check` | Perform an operational check. |
+| `enable` / `disable` | Enable / disable a feature. |
+| `start` / `stop` | Begin / end an operation. |
+| `reset` | Restore a defined state. |
+| `open` / `close` | Open / close a resource or connection. |
+| `mount` / `unmount` | Mount / unmount a filesystem. |
+| `format` | Produce a formatted representation in a caller-provided buffer or other destination. |
+| `calculate` | Perform a calculation. |
+| `convert` | Convert between representations. |
+| `process` | Perform pending work. |
+| `wait` | Wait for an operation or condition. |
+
+Name equivalent operations consistently across hardware backends (for example, `fill_pixels`).
+State whether a delay is relative or absolute and whether an operation can block. A staged file
+write synchronises data before attempting publication; it does not promise FAT power-loss atomicity.

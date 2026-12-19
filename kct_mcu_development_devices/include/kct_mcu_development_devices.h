@@ -164,21 +164,21 @@ typedef struct
 
 //
 // Initialise the board from the per-device YAML selected at build time. Set the CMake cache
-// variable KCT_MCU_DEVELOPMENT_DEVICES_DEVICE to one of: generic, espduino_s3,
-// keyestudio_esp32_s3_pro, or guition_jc4827w543c. The default is generic and does not identify
-// the physical board. Named ESP32-S3 profiles require an ESP32-S3 target. Use -1 for every
+// variable KCT_MCU_DEVELOPMENT_DEVICES_PROFILE to one of: generic, espduino_s3,
+// keyestudio_esp32_s3_pro, guition_jc4827w543c, or waveshare_esp32_s3_touch_lcd_4b.
+// The default is generic and does not identify the physical board. Named ESP32-S3 profiles require an ESP32-S3 target. Use -1 for every
 // unavailable or undocumented pin in the device YAML.
 //
 /// @param board Caller-owned controller-board object populated from generated build configuration.
 /// @return ESP_OK on success, ESP_ERR_NOT_SUPPORTED for a chip/profile mismatch, or an error code.
-esp_err_t kct_mcu_development_devices_initialize(kct_mcu_development_devices
-    *board);
+esp_err_t kct_mcu_development_devices_initialize_from_build_profile(
+    kct_mcu_development_devices *board);
 
 /// @brief Initialise a board while optionally retaining a discovered companion record.
 /// @details The caller owns companion_storage for the entire board lifetime. Pass NULL to save
-/// memory when companion details are not needed. No heap allocation is performed. The normal
-/// initialise function is equivalent to passing NULL.
-esp_err_t kct_mcu_development_devices_initialize_with_companion_storage(
+/// memory when companion details are not needed. No heap allocation is performed. The
+/// initialize_from_build_profile() function is equivalent to passing NULL.
+esp_err_t kct_mcu_development_devices_initialize_from_build_profile_with_companion_storage(
     kct_mcu_development_devices *board,
     kct_esp_microcontrollers_device_snapshot *companion_storage);
 

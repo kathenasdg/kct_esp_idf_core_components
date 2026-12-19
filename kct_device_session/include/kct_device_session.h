@@ -63,7 +63,8 @@ typedef struct
 /// extra persistent transfer buffer is introduced.
 /// @param session Zero-initialised, caller-owned session.
 /// @param mount_sdcard True to mount the card selected by the board YAML.
-esp_err_t kct_device_session_initialize(kct_device_session *session, bool mount_sdcard);
+esp_err_t kct_device_session_initialize_from_build_profile(
+    kct_device_session *session, bool mount_sdcard);
 
 /// @brief Read up to capacity touch points through the configured controller.
 esp_err_t kct_device_session_read_touch_points(kct_device_session *session,

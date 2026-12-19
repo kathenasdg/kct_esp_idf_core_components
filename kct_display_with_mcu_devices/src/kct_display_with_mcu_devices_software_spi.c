@@ -149,7 +149,8 @@ esp_err_t kct_display_with_mcu_devices_software_spi_write_data(kct_display_with_
 }
 
 /// @brief Fill the software-SPI pixel stream with a repeated RGB565 value.
-esp_err_t kct_display_with_mcu_devices_software_spi_fill(kct_display_with_mcu_devices *display,
+esp_err_t kct_display_with_mcu_devices_software_spi_fill_pixels(
+    kct_display_with_mcu_devices *display,
     uint16_t rgb565_colour, uint32_t pixel_count)
 {
     if(display == NULL)

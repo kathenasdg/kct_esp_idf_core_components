@@ -64,13 +64,13 @@ static inline int kct_framework_version_format(char *buffer, size_t capacity, bo
 }
 
 /// @brief Format the numeric version as year.month.day.development_version.supported_version.
-static inline int kct_framework_version_number(char *buffer, size_t capacity)
+static inline int kct_framework_version_format_number(char *buffer, size_t capacity)
 {
     return kct_framework_version_format(buffer, capacity, false);
 }
 
 /// @brief Format the complete framework name and version.
-static inline int kct_framework_version_name(char *buffer, size_t capacity)
+static inline int kct_framework_version_format_name(char *buffer, size_t capacity)
 {
     return kct_framework_version_format(buffer, capacity, true);
 }

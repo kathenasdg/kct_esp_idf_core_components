@@ -861,7 +861,7 @@ static bool kct_display_profile_generator_generate_source(
     success = success && fprintf(output,
         "// Generated from a touch/display device YAML file. Do not edit.\n"
         "#include \""
-        "kct_device_configuration_display_controller_boards_build_config.h"
+        "kct_device_configuration_display_with_mcu_devices_build_config.h"
         "\"\n\n"
         "const %s\n    %s = {\n",
     "kct_device_configuration_display_with_mcu_devices_build_configuration",

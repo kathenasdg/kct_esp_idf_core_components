@@ -8,7 +8,7 @@
 /// License: GPL-3.0-or-later
 ///
 
-#include "kct_device_configuration_display_controller_boards_build_config.h"
+#include "kct_device_configuration_display_with_mcu_devices_build_config.h"
 #include "kct_device_configuration_mcu_development_devices.h"
 
 // The validation tests supply their own explicit profiles, not these placeholders.

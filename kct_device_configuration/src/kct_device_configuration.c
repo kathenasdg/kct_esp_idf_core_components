@@ -10,7 +10,7 @@
 
 #include <string.h>
 
-#include "kct_device_configuration_display_controller_boards_build_config.h"
+#include "kct_device_configuration_display_with_mcu_devices_build_config.h"
 #include "kct_device_configuration_mcu_development_devices.h"
 #include "kct_device_configuration.h"
 

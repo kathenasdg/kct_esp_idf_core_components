@@ -21,15 +21,15 @@ typedef struct
 } kct_storage_controllers;
 
 /// @brief Initialise storage from the MCU-board profile selected by YAML.
-/// @details Select KCT_MCU_DEVELOPMENT_DEVICES_DEVICE at CMake configure time. An absent or unknown
+/// @details Select KCT_MCU_DEVELOPMENT_DEVICES_PROFILE at CMake configure time. An absent or unknown
 /// SD-card pin mapping returns ESP_ERR_NOT_SUPPORTED.
 /// @param storage Zero-initialised, caller-owned instance.
 /// @return ESP_OK or an ESP-IDF error code.
-esp_err_t kct_storage_controllers_initialize(kct_storage_controllers *storage);
+esp_err_t kct_storage_controllers_initialize_from_build_profile(kct_storage_controllers *storage);
 
 /// @brief Initialise storage with an explicit SD-card configuration.
 /// @details Advanced applications may choose a different SPI bus or pins.
-esp_err_t kct_storage_controllers_initialize_with_configuration(kct_storage_controllers *storage,
+esp_err_t kct_storage_controllers_initialize(kct_storage_controllers *storage,
     const kct_storage_controllers_sdcard_configuration *configuration);
 
 /// @brief Unmount storage and release its owned SPI bus.
@@ -42,7 +42,7 @@ esp_err_t kct_storage_controllers_write_text(const kct_storage_controllers *stor
 /// @brief Stage and synchronise a file before best-effort publication.
 /// @warning FAT media cannot guarantee power-loss atomicity, and replacing an existing file depends
 /// on the ESP-IDF FAT rename setting.
-esp_err_t kct_storage_controllers_write_text_durable(const kct_storage_controllers *storage,
+esp_err_t kct_storage_controllers_write_text_staged(const kct_storage_controllers *storage,
     const char *filename, const char *contents);
 
 /// @brief Read up to 64 KiB of text, without silent truncation.

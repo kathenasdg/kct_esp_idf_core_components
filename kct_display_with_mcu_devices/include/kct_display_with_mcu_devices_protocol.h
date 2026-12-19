@@ -14,7 +14,7 @@
 #include "kct_display_with_mcu_devices_rgb.h"
 
 /// @brief Check transport GPIO ranges, reserved pins and duplicates.
-bool kct_display_with_mcu_devices_protocol_validate_pins(
+bool kct_display_with_mcu_devices_protocol_pins_are_valid(
     const kct_display_with_mcu_devices_configuration *configuration);
 
 /// @brief Initialise the selected transport without running chip commands.
@@ -32,7 +32,7 @@ esp_err_t kct_display_with_mcu_devices_protocol_write_data(kct_display_with_mcu_
     const uint8_t *data_bytes, size_t data_size);
 
 /// @brief Write repeated RGB565 pixels through the serial protocol.
-esp_err_t kct_display_with_mcu_devices_protocol_fill(kct_display_with_mcu_devices *display,
+esp_err_t kct_display_with_mcu_devices_protocol_fill_pixels(kct_display_with_mcu_devices *display,
     uint16_t pixel_colour, uint32_t pixel_count);
 
 /// @brief Wait for panel settling using scheduler ticks where possible.

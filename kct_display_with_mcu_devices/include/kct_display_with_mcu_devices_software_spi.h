@@ -31,7 +31,8 @@ esp_err_t kct_display_with_mcu_devices_software_spi_write_data(
     const uint8_t *data_bytes, size_t data_size);
 
 /// @brief Repeat RGB565 pixel bytes using software SPI.
-esp_err_t kct_display_with_mcu_devices_software_spi_fill(kct_display_with_mcu_devices *display,
+esp_err_t kct_display_with_mcu_devices_software_spi_fill_pixels(
+    kct_display_with_mcu_devices *display,
     uint16_t pixel_colour, uint32_t pixel_count);
 
 // End of file.

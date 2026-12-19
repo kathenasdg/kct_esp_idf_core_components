@@ -20,13 +20,13 @@ file(STRINGS "${_kct_display_with_mcu_devices_yaml}"
 # A generic board declares no specific hardware identity. For a named board, an integrated display's
 # device identity must match the board identity.
 if(_kct_integrated_controller_entries AND
-   NOT "${KCT_MCU_DEVELOPMENT_DEVICES_DEVICE}" STREQUAL "generic" AND
-   NOT "${KCT_DISPLAY_WITH_MCU_CONFIGURATION_DEVICE}" STREQUAL "${KCT_MCU_DEVELOPMENT_DEVICES_DEVICE}")
+   NOT "${KCT_MCU_DEVELOPMENT_DEVICES_PROFILE}" STREQUAL "generic" AND
+   NOT "${KCT_DISPLAY_WITH_MCU_DEVICES_PROFILE}" STREQUAL "${KCT_MCU_DEVELOPMENT_DEVICES_PROFILE}")
     message(FATAL_ERROR
-        "Incompatible KCT device profiles: display '${KCT_DISPLAY_WITH_MCU_CONFIGURATION_DEVICE}' "
+        "Incompatible KCT device profiles: display '${KCT_DISPLAY_WITH_MCU_DEVICES_PROFILE}' "
         "contains an integrated microcontroller, but controller-board "
-        "'${KCT_MCU_DEVELOPMENT_DEVICES_DEVICE}' identifies different hardware. "
-        "Set KCT_MCU_DEVELOPMENT_DEVICES_DEVICE to '${KCT_DISPLAY_WITH_MCU_CONFIGURATION_DEVICE}' "
+        "'${KCT_MCU_DEVELOPMENT_DEVICES_PROFILE}' identifies different hardware. "
+        "Set KCT_MCU_DEVELOPMENT_DEVICES_PROFILE to '${KCT_DISPLAY_WITH_MCU_DEVICES_PROFILE}' "
         "for the matching board, or 'generic' when its identity is not declared. "
         "An earlier board setting can persist in the CMake cache.")
 endif()

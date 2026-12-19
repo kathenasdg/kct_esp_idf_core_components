@@ -13,7 +13,7 @@
 #include "kct_display_with_mcu_devices.h"
 
 /// @brief Check RGB clock, timing, controller wiring and pin ownership.
-bool kct_display_with_mcu_devices_rgb_validate_configuration(
+bool kct_display_with_mcu_devices_rgb_configuration_is_valid(
     const kct_display_with_mcu_devices_configuration *configuration);
 
 /// @brief Prepare the RGB panel's serial control pins and reset levels.

@@ -12,7 +12,8 @@
 #include "kct_device_configuration.h"
 
 /// @brief Configure only hardware selected by the framework's YAML profiles.
-esp_err_t kct_device_session_initialize(kct_device_session *session, bool mount_sdcard)
+esp_err_t kct_device_session_initialize_from_build_profile(
+    kct_device_session *session, bool mount_sdcard)
 {
     if(session == NULL)
     {
@@ -67,7 +68,7 @@ esp_err_t kct_device_session_initialize(kct_device_session *session, bool mount_
         // A removable SD card is optional for this combined session. Preserve its actual error code
         // for the application to report, but leave the working display and touch controllers
         // available.
-        session->storage_result = kct_storage_controllers_initialize(&session->storage);
+        session->storage_result = kct_storage_controllers_initialize_from_build_profile(&session->storage);
         session->storage_ready = session->storage_result == ESP_OK;
 
         // A failed FAT mount can still leave an owned SPI host when its cleanup also failed.
@@ -82,7 +83,7 @@ esp_err_t kct_device_session_initialize(kct_device_session *session, bool mount_
     return ESP_OK;
 }
 
-/// @brief Keep touch reads behind a single, familiar get interface.
+/// @brief Read touch contacts through the current device session.
 esp_err_t kct_device_session_read_touch_points(kct_device_session *session,
     kct_touch_controllers_point *points, size_t capacity, size_t *count)
 {

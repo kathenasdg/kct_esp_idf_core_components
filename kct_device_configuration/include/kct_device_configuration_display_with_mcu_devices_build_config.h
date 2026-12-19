@@ -1,5 +1,5 @@
 ///
-/// @file kct_device_configuration_display_controller_boards_build_config.h
+/// @file kct_device_configuration_display_with_mcu_devices_build_config.h
 ///
 /// @brief Declaration for the C profile generated from the selected device YAML.
 ///

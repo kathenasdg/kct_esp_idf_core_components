@@ -409,7 +409,7 @@ esp_err_t kct_storage_controllers_sdcard_write_text(const kct_storage_controller
 /// @note FAT rename semantics depend on ESP-IDF configuration. Replacing an existing filename may
 /// return ESP_FAIL rather than being atomic. Power-loss durability is not guaranteed by FAT or by
 /// the SD card hardware.
-esp_err_t kct_storage_controllers_sdcard_write_text_durable(const kct_storage_controllers_sdcard *storage,
+esp_err_t kct_storage_controllers_sdcard_write_text_staged(const kct_storage_controllers_sdcard *storage,
     const char *filename, const char *contents)
 {
     // Reject an oversized write before opening or replacing the file.

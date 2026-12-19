@@ -479,12 +479,14 @@ esp_err_t kct_lvgl_system_process(kct_lvgl_system *ui, uint32_t *next_delay_mill
     return kct_lvgl_system_process_internal(ui, next_delay_milliseconds, false, false);
 }
 
-esp_err_t kct_lvgl_system_process_deadline(kct_lvgl_system *ui, uint32_t *next_delay_milliseconds)
+esp_err_t kct_lvgl_system_process_with_extended_delay(kct_lvgl_system *ui,
+    uint32_t *next_delay_milliseconds)
 {
     return kct_lvgl_system_process_internal(ui, next_delay_milliseconds, true, false);
 }
 
-esp_err_t kct_lvgl_system_process_nonblocking(kct_lvgl_system *ui, uint32_t *next_delay_milliseconds)
+esp_err_t kct_lvgl_system_process_with_deferred_flush(kct_lvgl_system *ui,
+    uint32_t *next_delay_milliseconds)
 {
     return kct_lvgl_system_process_internal(ui, next_delay_milliseconds, true, true);
 }

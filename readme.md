@@ -4,14 +4,51 @@ Repository: KCT Framework Core Components.
 
 Default branch: production
 
-A framework of components that uses `Espressifs` ESP-IDF Framework and other libraries that
-enables the development of a wide variety of libraries and applicatios. As the framework matures,
-the functionality will be better described.
+A framework of reusable components built on Espressif's ESP-IDF framework and other libraries,
+supporting the development of embedded libraries and applications.
+
+## Components
+
+| Component | Purpose |
+| --- | --- |
+| `kct_audio_devices` | Audio devices, codecs and audio data transfer. |
+| `kct_device_configuration` | YAML hardware profiles, capabilities and configuration validation. |
+| `kct_device_session` | Application-level touch/display lifecycle with optional SD-card storage. |
+| `kct_display_with_mcu_devices` | Display panels, controller chips and display transport protocols. |
+| `kct_esp_microcontrollers` | Espressif microcontroller identity, features and diagnostics. |
+| `kct_framework_version` | Typed framework version and version-string formatting. |
+| `kct_io_expanders` | Control of GPIO expansion devices. |
+| `kct_lvgl_system` | LVGL display/input integration, rendering and event processing. |
+| `kct_mcu_development_devices` | MCU development-board profiles, hardware reporting and pin mapping. |
+| `kct_motion_control` | Motion planning, kinematics and execution. |
+| `kct_motor_and_cnc_shields` | Motor drivers, CNC shields and axis control. |
+| `kct_storage_controllers` | SD-card and USB storage lifecycle and file access. |
+| `kct_timers` | Timing, intervals and scheduling services. |
+| `kct_touch_controllers` | Touch controller detection, configuration and contact reporting. |
+| `kct_touch_display_and_mcu_development_devices` | Coordinated touch, display and microcontroller hardware integration. |
+
+Primary interfaces are in each component's `include/` directory. The component-specific header
+is the usual entry point; specialised object families may provide additional headers.
+
+## Device profiles
+
+Select the required YAML hardware profiles at CMake configure time:
+
+- `KCT_DISPLAY_WITH_MCU_DEVICES_PROFILE`: the display device profile.
+- `KCT_MCU_DEVELOPMENT_DEVICES_PROFILE`: the MCU development device profile.
+
+The selections describe build-time wiring and capabilities, not runtime hardware detection.
+Use matching named profiles for integrated touch/display development devices. A `generic` profile
+does not identify a particular hardware model.
+
+After changing selector names, recreate existing debug and balanced-release build directories or
+remove their obsolete CMake cache entries before configuring again. The framework rejects old
+selectors rather than silently choosing a generic profile.
 
 ## Development
 
 See [KCT Framework coding conventions](coding_style.md) for component structure,
-identifiers and the pre-release naming migration.
+identifiers and API naming conventions.
 
 ## Licence
 

@@ -395,7 +395,7 @@ esp_err_t kct_mcu_development_devices_format_hardware_report(
 }
 
 /// @brief Initialises the caller-owned board from the selected YAML-generated build configuration.
-esp_err_t kct_mcu_development_devices_initialize_with_companion_storage(
+esp_err_t kct_mcu_development_devices_initialize_from_build_profile_with_companion_storage(
     kct_mcu_development_devices *board, kct_esp_microcontrollers_device_snapshot *companion_storage)
 {
     if(board == NULL)
@@ -467,9 +467,10 @@ esp_err_t kct_mcu_development_devices_initialize_with_companion_storage(
 }
 
 /// @brief Initialise without retaining the optional companion-chip record.
-esp_err_t kct_mcu_development_devices_initialize(kct_mcu_development_devices *board)
+esp_err_t kct_mcu_development_devices_initialize_from_build_profile(
+    kct_mcu_development_devices *board)
 {
-    return kct_mcu_development_devices_initialize_with_companion_storage(board, NULL);
+    return kct_mcu_development_devices_initialize_from_build_profile_with_companion_storage(board, NULL);
 }
 
 /// @brief Resolves one UNO-style digital pin to its configured ESP-IDF GPIO number.

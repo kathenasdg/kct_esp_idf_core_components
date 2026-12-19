@@ -11,7 +11,7 @@
 #include "kct_storage_controllers.h"
 
 /// @brief Use the build-selected MCU-board YAML to mount the SD card.
-esp_err_t kct_storage_controllers_initialize(kct_storage_controllers *storage)
+esp_err_t kct_storage_controllers_initialize_from_build_profile(kct_storage_controllers *storage)
 {
     if(storage == NULL)
     {
@@ -22,7 +22,7 @@ esp_err_t kct_storage_controllers_initialize(kct_storage_controllers *storage)
 }
 
 /// @brief Use a caller-provided pin mapping instead of the YAML selection.
-esp_err_t kct_storage_controllers_initialize_with_configuration(kct_storage_controllers *storage,
+esp_err_t kct_storage_controllers_initialize(kct_storage_controllers *storage,
     const kct_storage_controllers_sdcard_configuration *configuration)
 {
     if(storage == NULL)
@@ -57,7 +57,7 @@ esp_err_t kct_storage_controllers_write_text(const kct_storage_controllers *stor
 }
 
 /// @brief Use the optional staged-write path without additional state.
-esp_err_t kct_storage_controllers_write_text_durable(const kct_storage_controllers *storage,
+esp_err_t kct_storage_controllers_write_text_staged(const kct_storage_controllers *storage,
     const char *filename, const char *contents)
 {
     if(storage == NULL)
@@ -65,7 +65,7 @@ esp_err_t kct_storage_controllers_write_text_durable(const kct_storage_controlle
         return ESP_ERR_INVALID_ARG;
     }
 
-    return kct_storage_controllers_sdcard_write_text_durable(&storage->sdcard, filename, contents);
+    return kct_storage_controllers_sdcard_write_text_staged(&storage->sdcard, filename, contents);
 }
 
 /// @brief Read a named text file into an application buffer.

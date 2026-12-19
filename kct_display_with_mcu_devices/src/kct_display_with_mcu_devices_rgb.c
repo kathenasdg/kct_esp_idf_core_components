@@ -18,7 +18,7 @@
 #include "kct_io_expanders_tca9554.h"
 
 /// @brief Validate RGB timing, wiring, reserved pins and pin sharing.
-bool kct_display_with_mcu_devices_rgb_validate_configuration(const
+bool kct_display_with_mcu_devices_rgb_configuration_is_valid(const
     kct_display_with_mcu_devices_configuration *configuration)
 {
     if(configuration == NULL || (configuration->controller !=

@@ -108,7 +108,7 @@ esp_err_t kct_storage_controllers_sdcard_write_text(const kct_storage_controller
 /// @warning FAT/SD media cannot guarantee atomicity under sudden power loss. Concurrent calls
 /// using the same destination or its staging pathname are unsupported. The driver prevents
 /// unmounting while a write is active.
-esp_err_t kct_storage_controllers_sdcard_write_text_durable(const kct_storage_controllers_sdcard *storage,
+esp_err_t kct_storage_controllers_sdcard_write_text_staged(const kct_storage_controllers_sdcard *storage,
     const char *filename, const char *contents);
 
 /// @brief Read a text file into a caller-owned, NUL-terminated buffer.

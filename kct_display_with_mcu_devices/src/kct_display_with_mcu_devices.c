@@ -195,7 +195,7 @@ esp_err_t kct_display_with_mcu_devices_validate_configuration(
         return controller_result;
     }
 
-    if(!kct_display_with_mcu_devices_protocol_validate_pins(configuration) ||
+    if(!kct_display_with_mcu_devices_protocol_pins_are_valid(configuration) ||
         configuration->panel_width_pixels == 0u ||
         configuration->panel_height_pixels == 0u ||
         configuration->rotation < KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_ZERO ||
@@ -796,7 +796,7 @@ esp_err_t kct_display_with_mcu_devices_fill_rectangle(kct_display_with_mcu_devic
         return kct_display_with_mcu_devices_unlock(display, result);
     }
     uint32_t pixel_count = (x_end - x_start + 1u) * (y_end - y_start + 1u);
-    result = kct_display_with_mcu_devices_protocol_fill(display, rgb565_colour, pixel_count);
+    result = kct_display_with_mcu_devices_protocol_fill_pixels(display, rgb565_colour, pixel_count);
 
     return kct_display_with_mcu_devices_unlock(display, result);
 }

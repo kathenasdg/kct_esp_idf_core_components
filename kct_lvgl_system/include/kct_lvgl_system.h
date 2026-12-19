@@ -87,19 +87,20 @@ esp_err_t kct_lvgl_system_set_touch_interrupt_aware(kct_lvgl_system *ui, bool en
 /// @param next_delay_milliseconds Optional next polling delay, clamped to 1-20 milliseconds.
 esp_err_t kct_lvgl_system_process(kct_lvgl_system *ui, uint32_t *next_delay_milliseconds);
 
-/// @brief Process LVGL and return its next timer deadline, up to 1000 milliseconds without touch.
+/// @brief Process LVGL once and return a relative delay of up to 1000 milliseconds without touch.
 /// @details Touch displays retain the polling cap of 20 milliseconds. Call only from the LVGL owner.
-/// Use the event API to wait for a deadline or an external notification.
-esp_err_t kct_lvgl_system_process_deadline(kct_lvgl_system *ui, uint32_t *next_delay_milliseconds);
+/// Use the event API to wait for the suggested delay or an external notification.
+esp_err_t kct_lvgl_system_process_with_extended_delay(kct_lvgl_system *ui,
+    uint32_t *next_delay_milliseconds);
 
-/// @brief Process timers without waiting for the final asynchronous serial flush.
+/// @brief Process timers and defer collection of the final asynchronous serial flush.
 /// @details Earlier flushes and synchronous fallback can still block. If the previous final
-/// flush is pending, poll it once and return a retry deadline of 1 millisecond without running
-/// LVGL timers.
+/// flush is pending, poll it once and return a retry delay of 1 millisecond without running
+/// LVGL timers. Otherwise the next delay follows the extended-delay processing policy.
 /// The final buffer stays owned by LVGL until completion is collected by a process call,
 /// complete_flush(), or deinitialisation. Call from the owner only. Do not access draw buffers
 /// or independently operate the display while deferred. Errors surface when collecting.
-esp_err_t kct_lvgl_system_process_nonblocking(kct_lvgl_system *ui,
+esp_err_t kct_lvgl_system_process_with_deferred_flush(kct_lvgl_system *ui,
     uint32_t *next_delay_milliseconds);
 
 /// @brief Collect a deferred final flush and report its result. May block until DMA completes.

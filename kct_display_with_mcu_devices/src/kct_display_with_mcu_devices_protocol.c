@@ -89,14 +89,14 @@ esp_err_t kct_display_with_mcu_devices_protocol_write_command(kct_display_with_m
 /// @brief Validate all configured GPIO numbers against the active ESP-IDF target.
 /// @param configuration Display configuration to inspect.
 /// @return true when every required and optional pin is valid.
-bool kct_display_with_mcu_devices_protocol_validate_pins(
+bool kct_display_with_mcu_devices_protocol_pins_are_valid(
     const kct_display_with_mcu_devices_configuration *configuration)
 {
     gpio_num_t gpio_numbers[8];
     size_t pin_count = 0u;
     if(configuration->bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_RGB)
     {
-        return kct_display_with_mcu_devices_rgb_validate_configuration(configuration);
+        return kct_display_with_mcu_devices_rgb_configuration_is_valid(configuration);
     }
 
     if(configuration->bus != KCT_DISPLAY_WITH_MCU_DEVICES_BUS_QSPI &&
@@ -250,7 +250,7 @@ esp_err_t kct_display_with_mcu_devices_protocol_write_data( kct_display_with_mcu
 }
 
 /// @brief Stream a repeated pixel value through the selected serial bus.
-esp_err_t kct_display_with_mcu_devices_protocol_fill(kct_display_with_mcu_devices *display,
+esp_err_t kct_display_with_mcu_devices_protocol_fill_pixels(kct_display_with_mcu_devices *display,
     uint16_t pixel_colour, uint32_t count)
 {
     if(display->configuration.bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_QSPI)
@@ -265,7 +265,7 @@ esp_err_t kct_display_with_mcu_devices_protocol_fill(kct_display_with_mcu_device
 
     if(display->configuration.bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_SOFTWARE_SPI)
     {
-        return kct_display_with_mcu_devices_software_spi_fill(display, pixel_colour, count);
+        return kct_display_with_mcu_devices_software_spi_fill_pixels(display, pixel_colour, count);
     }
 
     return ESP_ERR_NOT_SUPPORTED;
