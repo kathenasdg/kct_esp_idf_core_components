@@ -1,0 +1,64 @@
+///
+/// @file kct_device_configuration_profile_pins.h
+///
+/// @brief Private shared pin lists for profile validation and ownership checks.
+///
+/// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+///
+/// License: GPL-3.0-or-later
+///
+
+#pragma once
+
+#include "kct_device_configuration.h"
+
+typedef struct
+{
+    gpio_num_t values[8];
+    size_t count;
+} kct_profile_pin_list;
+
+static inline kct_profile_pin_list kct_profile_audio_pins(
+    const kct_device_configuration_audio_configuration *audio)
+{
+    return (kct_profile_pin_list){
+        .values = {audio->bit_clock_gpio_number, audio->word_select_gpio_number,
+            audio->data_out_gpio_number, audio->data_in_gpio_number,
+            audio->master_clock_gpio_number, audio->amplifier_enable_gpio_number},
+        .count = 6u
+    };
+}
+
+static inline kct_profile_pin_list kct_profile_touch_pins(
+    const kct_device_configuration_profile *profile)
+{
+    return (kct_profile_pin_list){
+        .values = {profile->touch_i2c_data_gpio_number, profile->touch_i2c_clock_gpio_number,
+            profile->touch_reset_gpio_number, profile->touch_interrupt_gpio_number},
+        .count = 4u
+    };
+}
+
+/// @brief Required active serial bus pins followed by optional reset and backlight.
+static inline kct_profile_pin_list kct_profile_screen_pins(
+    const kct_device_configuration_profile *profile, bool quad)
+{
+    kct_profile_pin_list list = {
+        .values = {profile->display_chip_select_gpio_number, profile->display_clock_gpio_number,
+            profile->display_data_out_gpio_number,
+            quad ? profile->display_data_in_gpio_number : profile->display_data_command_gpio_number},
+        .count = 4u
+    };
+    if(quad)
+    {
+        list.values[list.count++] = profile->display_qspi_data2_gpio_number;
+        list.values[list.count++] = profile->display_qspi_data3_gpio_number;
+    }
+
+    list.values[list.count++] = profile->display_reset_gpio_number;
+    list.values[list.count++] = profile->display_backlight_gpio_number;
+
+    return list;
+}
+
+// End of file.

@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "kct_device_configuration.h"
+#include "kct_device_configuration_profile_pins.h"
 
 /// @brief Share only the same signal of an I2C bus.
 static bool kct_pin_claims_can_share(kct_device_configuration_pin_role first,
@@ -105,21 +106,10 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
     size_t count = 0u;
     // The display bus has exclusive control of its clock and data lines.
     const bool quad = display->display_interface != NULL && strcmp(display->display_interface, "QSPI") == 0;
-    const gpio_num_t screen[] =
+    const kct_profile_pin_list screen = kct_profile_screen_pins(display, quad);
+    for(size_t index = 0u; index < screen.count; index++)
     {
-        display->display_chip_select_gpio_number,
-        display->display_clock_gpio_number,
-        display->display_data_out_gpio_number,
-        quad ? display->display_data_in_gpio_number : display->display_data_command_gpio_number,
-        quad ? display->display_qspi_data2_gpio_number : GPIO_NUM_NC,
-        quad ? display->display_qspi_data3_gpio_number : GPIO_NUM_NC,
-        display->display_reset_gpio_number,
-        display->display_backlight_gpio_number
-    };
-
-    for(size_t index = 0u; index < 8u; index++)
-    {
-        if(!kct_pin_claims_add(claims, &count, screen[index],
+        if(!kct_pin_claims_add(claims, &count, screen.values[index],
             KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, "Display"))
         {
             return KCT_DEVICE_CONFIGURATION_INVALID_ARGUMENT;
@@ -128,16 +118,19 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
 
     if(display->touch_runtime_supported)
     {
-        if(!kct_pin_claims_add(claims, &count, display->touch_i2c_data_gpio_number,
-                KCT_DEVICE_CONFIGURATION_PIN_I2C_DATA, "Touch I2C data") ||
-           !kct_pin_claims_add(claims, &count, display->touch_i2c_clock_gpio_number,
-                KCT_DEVICE_CONFIGURATION_PIN_I2C_CLOCK, "Touch I2C clock") ||
-           !kct_pin_claims_add(claims, &count, display->touch_reset_gpio_number,
-                KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, "Touch reset") ||
-           !kct_pin_claims_add(claims, &count, display->touch_interrupt_gpio_number,
-                KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, "Touch interrupt"))
+        const kct_profile_pin_list touch = kct_profile_touch_pins(display);
+        const char *const names[] = {"Touch I2C data", "Touch I2C clock",
+            "Touch reset", "Touch interrupt"};
+        const kct_device_configuration_pin_role roles[] = {
+            KCT_DEVICE_CONFIGURATION_PIN_I2C_DATA, KCT_DEVICE_CONFIGURATION_PIN_I2C_CLOCK,
+            KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE
+        };
+        for(size_t index = 0u; index < touch.count; index++)
         {
-            return KCT_DEVICE_CONFIGURATION_INVALID_ARGUMENT;
+            if(!kct_pin_claims_add(claims, &count, touch.values[index], roles[index], names[index]))
+            {
+                return KCT_DEVICE_CONFIGURATION_INVALID_ARGUMENT;
+            }
         }
     }
 
@@ -194,15 +187,7 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
             return valid_audio;
         }
 
-        const gpio_num_t audio_pins[] =
-        {
-            display->audio.bit_clock_gpio_number,
-            display->audio.word_select_gpio_number,
-            display->audio.data_out_gpio_number,
-            display->audio.data_in_gpio_number,
-            display->audio.master_clock_gpio_number,
-            display->audio.amplifier_enable_gpio_number
-        };
+        const kct_profile_pin_list audio_pins = kct_profile_audio_pins(&display->audio);
 
         const char *const names[] =
         {
@@ -214,9 +199,9 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
             "Audio amplifier enable"
         };
 
-        for(size_t index = 0u; index < sizeof(audio_pins) / sizeof(audio_pins[0]); index++)
+        for(size_t index = 0u; index < audio_pins.count; index++)
         {
-            if(!kct_pin_claims_add(claims, &count, audio_pins[index],
+            if(!kct_pin_claims_add(claims, &count, audio_pins.values[index],
                 KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, names[index]))
             {
                 return KCT_DEVICE_CONFIGURATION_INVALID_ARGUMENT;
