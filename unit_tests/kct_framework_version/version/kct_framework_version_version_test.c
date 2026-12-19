@@ -34,7 +34,7 @@ int main(void)
     assert(kct_framework_version_number(NULL, 0u) == length);
 
     char expected_name[112];
-    length = snprintf(expected_name, sizeof(expected_name), "kct_framework_by_kathenas: %s", number);
+    length = snprintf(expected_name, sizeof(expected_name), "KCT Framework by Phil Wyett: %s", number);
     assert(length > 0 && (size_t)length < sizeof(expected_name));
 
     char name[112];
@@ -45,7 +45,7 @@ int main(void)
     // Check snprintf-style truncation and argument handling.
     char short_name[4] = {'x', 'x', 'x', 'x'};
     assert(kct_framework_version_name(short_name, sizeof(short_name)) == length);
-    assert(strcmp(short_name, "kct") == 0);
+    assert(strcmp(short_name, "KCT") == 0);
 
     char empty[1] = {'x'};
     assert(kct_framework_version_name(empty, sizeof(empty)) == length);
