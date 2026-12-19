@@ -29,7 +29,7 @@ typedef struct
     const uint16_t *pixels;
     uint16_t x1, y1, x2, y2;
     size_t count;
-} kct_lvgl_flush_job;
+} kct_lvgl_system_flush_job;
 
 static struct
 {
@@ -43,65 +43,65 @@ static struct
     kct_display_with_mcu_devices_transfer transfer;
     uint8_t *native_pixels;
     size_t native_bytes;
-} kct_lvgl_async;
+} kct_lvgl_system_async;
 
 /// @brief Worker touches hardware only; LVGL remains owned by its task.
 static void kct_lvgl_system_flush_worker(void *argument)
 {
     (void)argument;
-    kct_lvgl_flush_job job;
-    while(xQueueReceive(kct_lvgl_async.queue, &job, portMAX_DELAY) == pdTRUE)
+    kct_lvgl_system_flush_job job;
+    while(xQueueReceive(kct_lvgl_system_async.queue, &job, portMAX_DELAY) == pdTRUE)
     {
         if(job.pixels == NULL)
         {
             break;
         }
 
-        kct_lvgl_async.result = kct_display_with_mcu_devices_draw_rgb565(
+        kct_lvgl_system_async.result = kct_display_with_mcu_devices_draw_rgb565(
             job.display, job.x1, job.y1, job.x2, job.y2, job.pixels, job.count);
-        xSemaphoreGive(kct_lvgl_async.complete);
+        xSemaphoreGive(kct_lvgl_system_async.complete);
     }
-    xSemaphoreGive(kct_lvgl_async.complete);
+    xSemaphoreGive(kct_lvgl_system_async.complete);
     vTaskDelete(NULL);
 }
 
 /// @brief Convert RGB565 between native little endian and panel byte order.
 static void kct_lvgl_system_swap_pixels(uint8_t *pixels, size_t bytes)
 {
-    size_t i = 0u;
+    size_t byte_offset = 0u;
     // Fixed-size memcpy permits word operations without alignment or aliasing assumptions.
-    for(; bytes - i >= sizeof(uint32_t); i += sizeof(uint32_t))
+    for(; bytes - byte_offset >= sizeof(uint32_t); byte_offset += sizeof(uint32_t))
     {
         uint32_t word;
-        memcpy(&word, pixels + i, sizeof(word));
+        memcpy(&word, pixels + byte_offset, sizeof(word));
         word = ((word & UINT32_C(0x00ff00ff)) << 8u) | ((word & UINT32_C(0xff00ff00)) >> 8u);
-        memcpy(pixels + i, &word, sizeof(word));
+        memcpy(pixels + byte_offset, &word, sizeof(word));
     }
 
-    if(bytes - i >= 2u)
+    if(bytes - byte_offset >= 2u)
     {
-        const uint8_t first = pixels[i];
-        pixels[i] = pixels[i + 1u];
-        pixels[i + 1u] = first;
+        const uint8_t first = pixels[byte_offset];
+        pixels[byte_offset] = pixels[byte_offset + 1u];
+        pixels[byte_offset + 1u] = first;
     }
 }
 
 /// @brief Collect a completed flush without releasing a buffer still borrowed by the driver.
 static bool kct_lvgl_system_collect_flush(lv_display_t *display, bool blocking)
 {
-    if(!kct_lvgl_async.pending)
+    if(!kct_lvgl_system_async.pending)
     {
         return true;
     }
 
-    if(kct_lvgl_async.native)
+    if(kct_lvgl_system_async.native)
     {
         // LVGL's wait callback cannot return an error or leave its buffer borrowed.
         // Never release memory on a failed collection. Yield and retry, even on teardown.
         esp_err_t result;
         do
         {
-            result = kct_display_with_mcu_devices_transfer_wait(kct_lvgl_async.ui->display,
+            result = kct_display_with_mcu_devices_transfer_wait(kct_lvgl_system_async.ui->display,
                 blocking ? portMAX_DELAY : 0u);
             if(result != ESP_OK)
             {
@@ -111,9 +111,9 @@ static bool kct_lvgl_system_collect_flush(lv_display_t *display, bool blocking)
                     return false;
                 }
 
-                if(kct_lvgl_async.ui->last_error == ESP_OK)
+                if(kct_lvgl_system_async.ui->last_error == ESP_OK)
                 {
-                    kct_lvgl_async.ui->last_error = result;
+                    kct_lvgl_system_async.ui->last_error = result;
                 }
 
                 if(!blocking)
@@ -124,14 +124,14 @@ static bool kct_lvgl_system_collect_flush(lv_display_t *display, bool blocking)
                 vTaskDelay(1u);
             }
         } while(result != ESP_OK);
-        kct_lvgl_system_swap_pixels(kct_lvgl_async.native_pixels, kct_lvgl_async.native_bytes);
-        kct_lvgl_async.native_pixels = NULL;
-        kct_lvgl_async.native_bytes = 0u;
-        kct_lvgl_async.result = ESP_OK;
+        kct_lvgl_system_swap_pixels(kct_lvgl_system_async.native_pixels, kct_lvgl_system_async.native_bytes);
+        kct_lvgl_system_async.native_pixels = NULL;
+        kct_lvgl_system_async.native_bytes = 0u;
+        kct_lvgl_system_async.result = ESP_OK;
     }
     else
     {
-        while(xSemaphoreTake(kct_lvgl_async.complete, blocking ? portMAX_DELAY : 0u) != pdTRUE)
+        while(xSemaphoreTake(kct_lvgl_system_async.complete, blocking ? portMAX_DELAY : 0u) != pdTRUE)
         {
             if(!blocking)
             {
@@ -139,12 +139,12 @@ static bool kct_lvgl_system_collect_flush(lv_display_t *display, bool blocking)
             }
         }
     }
-    kct_lvgl_async.pending = false;
+    kct_lvgl_system_async.pending = false;
 
-    kct_lvgl_system *ui = kct_lvgl_async.ui;
+    kct_lvgl_system *ui = kct_lvgl_system_async.ui;
     if(ui != NULL && ui->last_error == ESP_OK)
     {
-        ui->last_error = kct_lvgl_async.result;
+        ui->last_error = kct_lvgl_system_async.result;
     }
 
     lv_display_flush_ready(display);
@@ -204,9 +204,9 @@ static bool kct_lvgl_system_start_native_flush(kct_lvgl_system *ui)
     uint8_t *old = ui->draw_buffer;
     ui->draw_buffer = first;
     ui->draw_buffer_bytes = bytes;
-    kct_lvgl_async.second_buffer = second;
-    kct_lvgl_async.ui = ui;
-    kct_lvgl_async.native = true;
+    kct_lvgl_system_async.second_buffer = second;
+    kct_lvgl_system_async.ui = ui;
+    kct_lvgl_system_async.native = true;
     lv_display_set_buffers(ui->lvgl_display, first, second, bytes, LV_DISPLAY_RENDER_MODE_PARTIAL);
     lv_display_set_flush_wait_cb(ui->lvgl_display, kct_lvgl_system_wait_for_flush);
     heap_caps_free(old);
@@ -228,36 +228,36 @@ void kct_lvgl_system_start_flush_worker(kct_lvgl_system *ui)
         return;
     }
 
-    kct_lvgl_async.second_buffer = kct_cpu_memory_allocate(1u, ui->draw_buffer_bytes,
+    kct_lvgl_system_async.second_buffer = kct_cpu_memory_allocate(1u, ui->draw_buffer_bytes,
         !KCT_LVGL_INTERNAL_FIRST, false);
-    if(kct_lvgl_async.second_buffer == NULL)
+    if(kct_lvgl_system_async.second_buffer == NULL)
     {
         return;
     }
 
-    kct_lvgl_async.queue = xQueueCreate(1u, sizeof(kct_lvgl_flush_job));
-    kct_lvgl_async.complete = xSemaphoreCreateBinary();
-    if(kct_lvgl_async.queue == NULL || kct_lvgl_async.complete == NULL ||
+    kct_lvgl_system_async.queue = xQueueCreate(1u, sizeof(kct_lvgl_system_flush_job));
+    kct_lvgl_system_async.complete = xSemaphoreCreateBinary();
+    if(kct_lvgl_system_async.queue == NULL || kct_lvgl_system_async.complete == NULL ||
         xTaskCreatePinnedToCore(kct_lvgl_system_flush_worker, "kct_lvgl_flush", 4096u, NULL, 5u,
             NULL, kct_task_configuration_resolve_core(KCT_LVGL_FLUSH_TASK_CORE)) != pdPASS)
     {
-        if(kct_lvgl_async.queue != NULL)
+        if(kct_lvgl_system_async.queue != NULL)
         {
-            vQueueDelete(kct_lvgl_async.queue);
+            vQueueDelete(kct_lvgl_system_async.queue);
         }
 
-        if(kct_lvgl_async.complete != NULL)
+        if(kct_lvgl_system_async.complete != NULL)
         {
-            vSemaphoreDelete(kct_lvgl_async.complete);
+            vSemaphoreDelete(kct_lvgl_system_async.complete);
         }
-        heap_caps_free(kct_lvgl_async.second_buffer);
-        memset(&kct_lvgl_async, 0, sizeof(kct_lvgl_async));
+        heap_caps_free(kct_lvgl_system_async.second_buffer);
+        memset(&kct_lvgl_system_async, 0, sizeof(kct_lvgl_system_async));
     
         return;
     }
 
-    kct_lvgl_async.ui = ui;
-    lv_display_set_buffers(ui->lvgl_display, ui->draw_buffer, kct_lvgl_async.second_buffer,
+    kct_lvgl_system_async.ui = ui;
+    lv_display_set_buffers(ui->lvgl_display, ui->draw_buffer, kct_lvgl_system_async.second_buffer,
         ui->draw_buffer_bytes, LV_DISPLAY_RENDER_MODE_PARTIAL);
     lv_display_set_flush_wait_cb(ui->lvgl_display, kct_lvgl_system_wait_for_flush);
 }
@@ -265,47 +265,47 @@ void kct_lvgl_system_start_flush_worker(kct_lvgl_system *ui)
 /// @brief Drain native DMA or join the worker before deleting LVGL or its buffers.
 void kct_lvgl_system_stop_flush_worker(kct_lvgl_system *ui)
 {
-    if(kct_lvgl_async.native)
+    if(kct_lvgl_system_async.native)
     {
         kct_lvgl_system_wait_for_flush(ui->lvgl_display);
 
         return;
     }
 
-    if(kct_lvgl_async.queue == NULL)
+    if(kct_lvgl_system_async.queue == NULL)
     {
         return;
     }
 
     kct_lvgl_system_wait_for_flush(ui->lvgl_display);
-    const kct_lvgl_flush_job stop = {0};
-    (void)xQueueSend(kct_lvgl_async.queue, &stop, portMAX_DELAY);
-    (void)xSemaphoreTake(kct_lvgl_async.complete, portMAX_DELAY);
-    vQueueDelete(kct_lvgl_async.queue);
-    vSemaphoreDelete(kct_lvgl_async.complete);
+    const kct_lvgl_system_flush_job stop = {0};
+    (void)xQueueSend(kct_lvgl_system_async.queue, &stop, portMAX_DELAY);
+    (void)xSemaphoreTake(kct_lvgl_system_async.complete, portMAX_DELAY);
+    vQueueDelete(kct_lvgl_system_async.queue);
+    vSemaphoreDelete(kct_lvgl_system_async.complete);
     // LVGL's display object must be deleted before freeing its draw memory.
     // release_lvgl_objects frees the second buffer after deleting display.
-    kct_lvgl_async.queue = NULL;
-    kct_lvgl_async.complete = NULL;
+    kct_lvgl_system_async.queue = NULL;
+    kct_lvgl_system_async.complete = NULL;
 }
 
 void kct_lvgl_system_release_flush_buffer(void)
 {
-    if(kct_lvgl_async.second_buffer != NULL)
+    if(kct_lvgl_system_async.second_buffer != NULL)
     {
-        heap_caps_free(kct_lvgl_async.second_buffer);
-        memset(&kct_lvgl_async, 0, sizeof(kct_lvgl_async));
+        heap_caps_free(kct_lvgl_system_async.second_buffer);
+        memset(&kct_lvgl_system_async, 0, sizeof(kct_lvgl_system_async));
     }
 }
 
 bool kct_lvgl_system_submit_flush(kct_lvgl_system *ui,
     const lv_area_t *area, const uint16_t *pixels, size_t width, size_t height)
 {
-    if(kct_lvgl_async.native)
+    if(kct_lvgl_system_async.native)
     {
         // Only mutate the two LVGL-owned partial draw buffers, never external memory.
         if(pixels != (const uint16_t *)ui->draw_buffer &&
-            pixels != (const uint16_t *)kct_lvgl_async.second_buffer)
+            pixels != (const uint16_t *)kct_lvgl_system_async.second_buffer)
         {
             return false;
         }
@@ -327,12 +327,12 @@ bool kct_lvgl_system_submit_flush(kct_lvgl_system *ui,
     
         esp_err_t result = kct_display_with_mcu_devices_transfer_submit(ui->display,
             (uint16_t)area->x1, (uint16_t)area->y1, (uint16_t)area->x2,
-            (uint16_t)area->y2, wire_pixels, bytes, &kct_lvgl_async.transfer);
+            (uint16_t)area->y2, wire_pixels, bytes, &kct_lvgl_system_async.transfer);
         if(result == ESP_OK)
         {
-            kct_lvgl_async.native_pixels = wire_pixels;
-            kct_lvgl_async.native_bytes = bytes;
-            kct_lvgl_async.pending = true;
+            kct_lvgl_system_async.native_pixels = wire_pixels;
+            kct_lvgl_system_async.native_bytes = bytes;
+            kct_lvgl_system_async.pending = true;
 
             return true;
         }
@@ -352,9 +352,9 @@ bool kct_lvgl_system_submit_flush(kct_lvgl_system *ui,
         return true;
     }
 
-    if(kct_lvgl_async.queue != NULL)
+    if(kct_lvgl_system_async.queue != NULL)
     {
-        const kct_lvgl_flush_job job =
+        const kct_lvgl_system_flush_job job =
         {
             .display = ui->display, .pixels = pixels,
             .x1 = (uint16_t)area->x1, .y1 = (uint16_t)area->y1,
@@ -362,9 +362,9 @@ bool kct_lvgl_system_submit_flush(kct_lvgl_system *ui,
             .count = width * height
         };
 
-        if(xQueueSend(kct_lvgl_async.queue, &job, portMAX_DELAY) == pdTRUE)
+        if(xQueueSend(kct_lvgl_system_async.queue, &job, portMAX_DELAY) == pdTRUE)
         {
-            kct_lvgl_async.pending = true;
+            kct_lvgl_system_async.pending = true;
             return true;
         }
 

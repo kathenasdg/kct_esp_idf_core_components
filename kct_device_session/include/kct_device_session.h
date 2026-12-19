@@ -14,7 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "kct_touch_display_controller.h"
+#include "kct_touch_display_and_mcu_development_devices.h"
 #include "kct_storage_controllers.h"
 
 /// @brief Identify which stage last reported a meaningful result.
@@ -45,7 +45,7 @@ typedef struct
 /// safely be retried.
 typedef struct
 {
-    kct_display_with_touch_and_mcu_devices touch_display; ///< Touch and display.
+    kct_touch_display_and_mcu_development_devices touch_display; ///< Touch and display.
     kct_storage_controllers storage; ///< Optional SD-card interface.
     esp_err_t storage_result; ///< Last SD-card mount attempt.
     kct_device_session_error last_error; ///< Last recorded stage and result.
@@ -59,21 +59,21 @@ typedef struct
 /// @details The function performs profile translation, touch-bus setup and display startup. When
 /// mount_sdcard is true, it also tries mounting the YAML-configured card. A missing SD card is
 /// not a display startup failure: a successful return means display and touch are usable. Inspect
-/// storage_result or get_storage_ready() when SD-card access is needed. No background task or
+/// storage_result or kct_device_session_storage_is_ready() for SD-card access. No background task or
 /// extra persistent transfer buffer is introduced.
 /// @param session Zero-initialised, caller-owned session.
 /// @param mount_sdcard True to mount the card selected by the board YAML.
 esp_err_t kct_device_session_initialize(kct_device_session *session, bool mount_sdcard);
 
 /// @brief Read up to capacity touch points through the configured controller.
-esp_err_t kct_device_session_get_touch_points(kct_device_session *session,
+esp_err_t kct_device_session_read_touch_points(kct_device_session *session,
     kct_touch_controllers_point *points, size_t capacity, size_t *count);
 
 /// @brief Fill the selected display without needing its dimensions.
 esp_err_t kct_device_session_set_background(kct_device_session *session, uint16_t rgb565_colour);
 
 /// @brief Report whether the optional card has mounted successfully.
-bool kct_device_session_get_storage_ready(const kct_device_session *session);
+bool kct_device_session_storage_is_ready(const kct_device_session *session);
 
 /// @brief Read the last meaningful result, including its original error.
 /// @details If an optional SD-card mount fails, initialise() can still succeed. This report

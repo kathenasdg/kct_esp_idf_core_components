@@ -130,45 +130,46 @@ esp_err_t kct_display_with_mcu_devices_serial_common_async_queue(kct_display_wit
 
 esp_err_t kct_display_with_mcu_devices_serial_common_initialize_pins(kct_display_with_mcu_devices *display)
 {
-    esp_err_t operation_result;
+    esp_err_t result;
     if(display->configuration.reset_gpio_number != GPIO_NUM_NC)
     {
-        operation_result = gpio_set_direction(display->configuration.reset_gpio_number,
+        result = gpio_set_direction(display->configuration.reset_gpio_number,
             GPIO_MODE_OUTPUT);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
-        operation_result = gpio_set_level(display->configuration.reset_gpio_number, 1);
-        if(operation_result != ESP_OK)
+        result = gpio_set_level(display->configuration.reset_gpio_number, 1);
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
     }
 
     if(display->configuration.backlight_gpio_configured)
     {
-        operation_result = gpio_set_direction(display->configuration.backlight_gpio_number,
+        result = gpio_set_direction(display->configuration.backlight_gpio_number,
             GPIO_MODE_OUTPUT);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
         // Startup leaves the backlight inactive until explicitly enabled.
-        operation_result = gpio_set_level(display->configuration.backlight_gpio_number,
+        result = gpio_set_level(display->configuration.backlight_gpio_number,
             1u - display->configuration.backlight_active_level);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
     }
 
     return ESP_OK;
 }
 
-static spi_host_device_t select_host(const kct_display_with_mcu_devices *display)
+static spi_host_device_t kct_display_with_mcu_devices_serial_common_select_host(
+    const kct_display_with_mcu_devices *display)
 {
     return display->configuration.qspi_host == 2u ? SPI3_HOST : SPI2_HOST;
 }
@@ -199,7 +200,7 @@ esp_err_t kct_display_with_mcu_devices_serial_common_open_bus(
         .flags = SPI_DEVICE_HALFDUPLEX
     };
 
-    const spi_host_device_t host = select_host(display);
+    const spi_host_device_t host = kct_display_with_mcu_devices_serial_common_select_host(display);
     esp_err_t result = spi_bus_initialize(host, &bus, SPI_DMA_CH_AUTO);
     if(result != ESP_OK)
     {
@@ -236,7 +237,7 @@ esp_err_t kct_display_with_mcu_devices_serial_common_close_bus(kct_display_with_
 
     if(display->qspi_bus_owned)
     {
-        esp_err_t result = spi_bus_free(select_host(display));
+        esp_err_t result = spi_bus_free(kct_display_with_mcu_devices_serial_common_select_host(display));
         if(result != ESP_OK)
         {
             return result;

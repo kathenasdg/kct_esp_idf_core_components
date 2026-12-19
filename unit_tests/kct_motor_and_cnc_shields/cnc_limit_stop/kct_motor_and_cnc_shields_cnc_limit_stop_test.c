@@ -124,7 +124,7 @@ static void test_cnc_limit_stop(void)
     maximum_limit_active = true;
     kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_cnc_motion_pulse(&motion, KCT_CNC_AXIS_X),
         __FILE__, __LINE__);
-    kct_unit_test_check(kct_cnc_motion_get_fault(&motion), __FILE__, __LINE__);
+    kct_unit_test_check(kct_cnc_motion_fault_is_latched(&motion), __FILE__, __LINE__);
     kct_unit_test_check(!motors_enabled, __FILE__, __LINE__);
     kct_unit_test_check(3u == pulse_count, __FILE__, __LINE__);
     kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_cnc_motion_clear_fault(&motion),
@@ -133,21 +133,21 @@ static void test_cnc_limit_stop(void)
     // Allow fault clearance only after the limit is released.
     maximum_limit_active = false;
     kct_unit_test_check(ESP_OK == kct_cnc_motion_clear_fault(&motion), __FILE__, __LINE__);
-    kct_unit_test_check(!kct_cnc_motion_get_fault(&motion), __FILE__, __LINE__);
+    kct_unit_test_check(!kct_cnc_motion_fault_is_latched(&motion), __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_cnc_motion_set_direction(&motion, KCT_CNC_AXIS_X, true), __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_cnc_motion_arm(&motion), __FILE__, __LINE__);
     unsigned calls = 0u;
     kct_unit_test_check(ESP_ERR_TIMEOUT == kct_cnc_motion_run_steps_paced(&motion,
         KCT_CNC_AXIS_X, 3, 10, paced_delay, &calls), __FILE__, __LINE__);
     kct_unit_test_check(calls == 1u && pulse_count == 4u && !motors_enabled &&
-        kct_cnc_motion_get_fault(&motion), __FILE__, __LINE__);
+        kct_cnc_motion_fault_is_latched(&motion), __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_cnc_motion_clear_fault(&motion), __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_cnc_motion_set_direction(&motion, KCT_CNC_AXIS_X, true), __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_cnc_motion_arm(&motion), __FILE__, __LINE__);
     kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_cnc_motion_run_line_xy_paced(&motion,
         3, 0, 10, 10, 0, limit_during_wait, NULL), __FILE__, __LINE__);
     kct_unit_test_check(pulse_count == 5u && !motors_enabled &&
-        kct_cnc_motion_get_fault(&motion), __FILE__, __LINE__);
+        kct_cnc_motion_fault_is_latched(&motion), __FILE__, __LINE__);
 }
 
 /// @brief Run the native component test scenarios.

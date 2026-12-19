@@ -19,7 +19,7 @@
 /// @details Each entry lists three progressively narrower interface sets: what the driver
 /// implements, what the YAML schema can describe and what can be initialised without additional
 /// panel-specific information.
-static const kct_device_configuration_display_capability display_capabilities[] =
+static const kct_device_configuration_display_capability kct_device_configuration_display_capabilities[] =
 {
     {"NV3041A", KCT_DEVICE_CONFIGURATION_INTERFACE_SPI | KCT_DEVICE_CONFIGURATION_INTERFACE_QSPI,
         KCT_DEVICE_CONFIGURATION_INTERFACE_SPI | KCT_DEVICE_CONFIGURATION_INTERFACE_QSPI,
@@ -34,7 +34,7 @@ static const kct_device_configuration_display_capability display_capabilities[] 
 
 /// @details Touch addresses use seven-bit notation. A negative fixed address means the controller
 /// has no single prescribed address in this table.
-static const kct_device_configuration_touch_capability touch_capabilities[] =
+static const kct_device_configuration_touch_capability kct_device_configuration_touch_capabilities[] =
 {
     {"GT911", "gt911", -1},
     {"FT6336U", "ft6336u", 0x38},
@@ -56,12 +56,12 @@ const kct_device_configuration_display_capability *
         return NULL;
     }
 
-    for(size_t index = 0u; index < sizeof(display_capabilities) /
-        sizeof(display_capabilities[0]); index++)
+    for(size_t index = 0u; index < sizeof(kct_device_configuration_display_capabilities) /
+        sizeof(kct_device_configuration_display_capabilities[0]); index++)
     {
-        if(strcmp(controller_name, display_capabilities[index].controller_name) == 0)
+        if(strcmp(controller_name, kct_device_configuration_display_capabilities[index].controller_name) == 0)
         {
-            return &display_capabilities[index];
+            return &kct_device_configuration_display_capabilities[index];
         }
     }
 
@@ -180,12 +180,12 @@ const kct_device_configuration_touch_capability *
         return NULL;
     }
 
-    for(size_t index = 0u; index < sizeof(touch_capabilities) /
-        sizeof(touch_capabilities[0]); index++)
+    for(size_t index = 0u; index < sizeof(kct_device_configuration_touch_capabilities) /
+        sizeof(kct_device_configuration_touch_capabilities[0]); index++)
     {
-        if(strcmp(controller_name, touch_capabilities[index].controller_name) == 0)
+        if(strcmp(controller_name, kct_device_configuration_touch_capabilities[index].controller_name) == 0)
         {
-            return &touch_capabilities[index];
+            return &kct_device_configuration_touch_capabilities[index];
         }
     }
 
@@ -247,4 +247,5 @@ bool kct_device_configuration_touch_selection_matches(const char *selection_name
     return strcmp(selection_name, capability->selection_name) == 0;
 }
 
-// End of file
+
+// End of file.

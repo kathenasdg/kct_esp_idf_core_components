@@ -1,5 +1,5 @@
 ///
-/// @file kct_motion_control_system.c
+/// @file kct_motion_control.c
 ///
 /// @brief Fixed-memory joint planning, timed updates and safe stop requests.
 ///

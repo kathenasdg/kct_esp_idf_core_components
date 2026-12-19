@@ -36,17 +36,17 @@ esp_err_t kct_storage_controllers_initialize_with_configuration(kct_storage_cont
 esp_err_t kct_storage_controllers_deinitialize(kct_storage_controllers *storage);
 
 /// @brief Write or replace up to 64 KiB of text on the mounted device.
-esp_err_t kct_storage_controllers_set(const kct_storage_controllers *storage, const char *filename,
+esp_err_t kct_storage_controllers_write_text(const kct_storage_controllers *storage, const char *filename,
     const char *contents);
 
 /// @brief Stage and synchronise a file before best-effort publication.
 /// @warning FAT media cannot guarantee power-loss atomicity, and replacing an existing file depends
 /// on the ESP-IDF FAT rename setting.
-esp_err_t kct_storage_controllers_set_durable(const kct_storage_controllers *storage,
+esp_err_t kct_storage_controllers_write_text_durable(const kct_storage_controllers *storage,
     const char *filename, const char *contents);
 
 /// @brief Read up to 64 KiB of text, without silent truncation.
-esp_err_t kct_storage_controllers_get(const kct_storage_controllers *storage, const char *filename,
+esp_err_t kct_storage_controllers_read_text(const kct_storage_controllers *storage, const char *filename,
     char *contents, size_t capacity);
 
 /// @brief Return the mounted filesystem path, or NULL when unmounted.

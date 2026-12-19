@@ -20,7 +20,7 @@
 #include "kct_storage_controllers_sdcard.h"
 #include "kct_storage_controllers_transfer_limits.h"
 #include "kct_storage_controllers_file_common.h"
-#include "kct_device_configuration_mcu_based_development_devices.h"
+#include "kct_device_configuration_mcu_development_devices.h"
 
 // The board schema stores ESP-IDF's SPI host indices without importing the SPI driver into every
 // component that reads the generated MCU profile. Catch accidental ABI drift at compile time rather
@@ -72,7 +72,7 @@ static esp_err_t kct_storage_controllers_sdcard_make_path(
         return ESP_ERR_INVALID_ARG;
     }
 
-    esp_err_t result = kct_storage_file_make_path(storage->mount_point, filename, path, capacity);
+    esp_err_t result = kct_storage_controllers_file_make_path(storage->mount_point, filename, path, capacity);
 
     return result == ESP_FAIL ? ESP_ERR_INVALID_SIZE : result;
 }
@@ -81,7 +81,7 @@ static esp_err_t kct_storage_controllers_sdcard_make_path(
 /// @details This guard closes the race between fopen() and unmounting. The const APIs still modify
 /// the caller-owned instance's internal counters; the object itself must therefore be created as
 /// mutable storage.
-static esp_err_t kct_sdcard_begin_operation(const kct_storage_controllers_sdcard *storage)
+static esp_err_t kct_storage_controllers_sdcard_begin_operation(const kct_storage_controllers_sdcard *storage)
 {
     if(storage == NULL)
     {
@@ -109,7 +109,7 @@ static esp_err_t kct_sdcard_begin_operation(const kct_storage_controllers_sdcard
 }
 
 /// @brief End the operation only after every FILE and mount access is done.
-static void kct_sdcard_end_operation(const kct_storage_controllers_sdcard *storage)
+static void kct_storage_controllers_sdcard_end_operation(const kct_storage_controllers_sdcard *storage)
 {
     kct_storage_controllers_sdcard *instance = (kct_storage_controllers_sdcard *)storage;
     atomic_fetch_sub(&instance->active_operations, 1u);
@@ -366,7 +366,7 @@ esp_err_t kct_storage_controllers_sdcard_deinitialize(
 }
 
 /// @brief Write a text file, checking the write result and close status.
-esp_err_t kct_storage_controllers_sdcard_set(const kct_storage_controllers_sdcard *storage,
+esp_err_t kct_storage_controllers_sdcard_write_text(const kct_storage_controllers_sdcard *storage,
     const char *filename, const char *contents)
 {
     // Reject an oversized write before opening or replacing the file.
@@ -377,7 +377,7 @@ esp_err_t kct_storage_controllers_sdcard_set(const kct_storage_controllers_sdcar
         return result;
     }
 
-    result = kct_sdcard_begin_operation(storage);
+    result = kct_storage_controllers_sdcard_begin_operation(storage);
     if(result != ESP_OK)
     {
         return result;
@@ -395,10 +395,10 @@ esp_err_t kct_storage_controllers_sdcard_set(const kct_storage_controllers_sdcar
         }
         else
         {
-            result = kct_storage_file_write_text(file, contents, length, false);
+            result = kct_storage_controllers_file_write_text(file, contents, length, false);
         }
     }
-    kct_sdcard_end_operation(storage);
+    kct_storage_controllers_sdcard_end_operation(storage);
 
     return result;
 }
@@ -409,7 +409,7 @@ esp_err_t kct_storage_controllers_sdcard_set(const kct_storage_controllers_sdcar
 /// @note FAT rename semantics depend on ESP-IDF configuration. Replacing an existing filename may
 /// return ESP_FAIL rather than being atomic. Power-loss durability is not guaranteed by FAT or by
 /// the SD card hardware.
-esp_err_t kct_storage_controllers_sdcard_set_durable(const kct_storage_controllers_sdcard *storage,
+esp_err_t kct_storage_controllers_sdcard_write_text_durable(const kct_storage_controllers_sdcard *storage,
     const char *filename, const char *contents)
 {
     // Reject an oversized write before opening or replacing the file.
@@ -420,7 +420,7 @@ esp_err_t kct_storage_controllers_sdcard_set_durable(const kct_storage_controlle
         return result;
     }
 
-    result = kct_sdcard_begin_operation(storage);
+    result = kct_storage_controllers_sdcard_begin_operation(storage);
     if(result != ESP_OK)
     {
         return result;
@@ -482,13 +482,13 @@ esp_err_t kct_storage_controllers_sdcard_set_durable(const kct_storage_controlle
             }
         }
     }
-    kct_sdcard_end_operation(storage);
+    kct_storage_controllers_sdcard_end_operation(storage);
 
     return result;
 }
 
 /// @brief Read an entire text file and explicitly reject truncation.
-esp_err_t kct_storage_controllers_sdcard_get(const kct_storage_controllers_sdcard *storage,
+esp_err_t kct_storage_controllers_sdcard_read_text(const kct_storage_controllers_sdcard *storage,
     const char *filename, char *contents, size_t capacity)
 {
     esp_err_t size_result = kct_storage_controllers_check_text_capacity(contents, capacity);
@@ -498,7 +498,7 @@ esp_err_t kct_storage_controllers_sdcard_get(const kct_storage_controllers_sdcar
     }
     contents[0] = '\0';
 
-    esp_err_t result = kct_sdcard_begin_operation(storage);
+    esp_err_t result = kct_storage_controllers_sdcard_begin_operation(storage);
     if(result != ESP_OK)
     {
         return result;
@@ -516,10 +516,10 @@ esp_err_t kct_storage_controllers_sdcard_get(const kct_storage_controllers_sdcar
         }
         else
         {
-            result = kct_storage_file_read_text(file, contents, capacity, true);
+            result = kct_storage_controllers_file_read_text(file, contents, capacity, true);
         }
     }
-    kct_sdcard_end_operation(storage);
+    kct_storage_controllers_sdcard_end_operation(storage);
 
     return result;
 }
@@ -528,13 +528,13 @@ esp_err_t kct_storage_controllers_sdcard_get(const kct_storage_controllers_sdcar
 const char *kct_storage_controllers_sdcard_get_mount_point(
     const kct_storage_controllers_sdcard *storage)
 {
-    if(kct_sdcard_begin_operation(storage) != ESP_OK)
+    if(kct_storage_controllers_sdcard_begin_operation(storage) != ESP_OK)
     {
         return NULL;
     }
 
     const char *path = storage->mount_point;
-    kct_sdcard_end_operation(storage);
+    kct_storage_controllers_sdcard_end_operation(storage);
 
     return path;
 }
@@ -543,11 +543,11 @@ const char *kct_storage_controllers_sdcard_get_mount_point(
 kct_storage_controllers_sdcard_status
 kct_storage_controllers_sdcard_get_status(const kct_storage_controllers_sdcard *storage)
 {
-    if(kct_sdcard_begin_operation(storage) != ESP_OK)
+    if(kct_storage_controllers_sdcard_begin_operation(storage) != ESP_OK)
     {
         return KCT_STORAGE_CONTROLLERS_SDCARD_UNMOUNTED;
     }
-    kct_sdcard_end_operation(storage);
+    kct_storage_controllers_sdcard_end_operation(storage);
 
     return KCT_STORAGE_CONTROLLERS_SDCARD_MOUNTED;
 }
@@ -563,7 +563,7 @@ esp_err_t kct_storage_controllers_sdcard_stream_open(kct_storage_controllers_sdc
         return ESP_ERR_INVALID_ARG;
     }
 
-    esp_err_t result = kct_sdcard_begin_operation(storage);
+    esp_err_t result = kct_storage_controllers_sdcard_begin_operation(storage);
     if(result != ESP_OK)
     {
         return result;
@@ -600,7 +600,7 @@ esp_err_t kct_storage_controllers_sdcard_stream_open(kct_storage_controllers_sdc
             stream->writable = mode != KCT_STORAGE_CONTROLLERS_SDCARD_STREAM_READ;
         }
     }
-    kct_sdcard_end_operation(storage);
+    kct_storage_controllers_sdcard_end_operation(storage);
 
     return result;
 }

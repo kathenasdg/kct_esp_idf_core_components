@@ -42,7 +42,7 @@ static void test_co5300_configuration(void)
         __FILE__, __LINE__);
 
     // Reject unsupported inversion.
-    configuration.color_inversion_enabled = true;
+    configuration.colour_inversion_enabled = true;
     kct_unit_test_check(ESP_ERR_NOT_SUPPORTED == kct_display_with_mcu_devices_co5300_validate_configuration(&configuration),
         __FILE__, __LINE__);
 

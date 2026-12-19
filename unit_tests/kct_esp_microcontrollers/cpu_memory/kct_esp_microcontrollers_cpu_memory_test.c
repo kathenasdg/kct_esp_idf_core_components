@@ -101,3 +101,5 @@ int main(void)
     kct_unit_test_check(calls == 0u, __FILE__, __LINE__);
     return 0;
 }
+
+// End of file.

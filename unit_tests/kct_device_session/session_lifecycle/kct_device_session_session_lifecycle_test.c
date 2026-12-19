@@ -39,18 +39,18 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
     return KCT_DEVICE_CONFIGURATION_VALID;
 }
 
-/// @brief Test double for kct_display_with_touch_and_mcu_devices_initialize_from_build_profile().
-esp_err_t kct_display_with_touch_and_mcu_devices_initialize_from_build_profile(
-    kct_display_with_touch_and_mcu_devices *display)
+/// @brief Test double for kct_touch_display_and_mcu_development_devices_initialize_from_build_profile().
+esp_err_t kct_touch_display_and_mcu_development_devices_initialize_from_build_profile(
+    kct_touch_display_and_mcu_development_devices *display)
 {
     display->initialized = !display_failure;
     display->display_initialization_attempted = true;
     return display_failure ? ESP_FAIL : ESP_OK;
 }
 
-/// @brief Test double for kct_display_with_touch_and_mcu_devices_deinitialize().
-esp_err_t kct_display_with_touch_and_mcu_devices_deinitialize(
-    kct_display_with_touch_and_mcu_devices *display)
+/// @brief Test double for kct_touch_display_and_mcu_development_devices_deinitialize().
+esp_err_t kct_touch_display_and_mcu_development_devices_deinitialize(
+    kct_touch_display_and_mcu_development_devices *display)
 {
     ++display_stop_count;
     display->initialized = false;
@@ -74,9 +74,9 @@ esp_err_t kct_storage_controllers_deinitialize(kct_storage_controllers *storage)
     return storage_stop_failure ? ESP_FAIL : ESP_OK;
 }
 
-/// @brief Test double for kct_display_with_touch_and_mcu_devices_read_touch_points().
-esp_err_t kct_display_with_touch_and_mcu_devices_read_touch_points(
-    kct_display_with_touch_and_mcu_devices *display, kct_touch_controllers_point *points,
+/// @brief Test double for kct_touch_display_and_mcu_development_devices_read_touch_points().
+esp_err_t kct_touch_display_and_mcu_development_devices_read_touch_points(
+    kct_touch_display_and_mcu_development_devices *display, kct_touch_controllers_point *points,
     size_t capacity, size_t *point_count)
 {
     (void)display;
@@ -86,9 +86,9 @@ esp_err_t kct_display_with_touch_and_mcu_devices_read_touch_points(
     return ESP_OK;
 }
 
-/// @brief Test double for kct_display_with_touch_and_mcu_devices_get_dimensions().
-esp_err_t kct_display_with_touch_and_mcu_devices_get_dimensions(
-    const kct_display_with_touch_and_mcu_devices *display, uint16_t *width, uint16_t *height)
+/// @brief Test double for kct_touch_display_and_mcu_development_devices_get_dimensions().
+esp_err_t kct_touch_display_and_mcu_development_devices_get_dimensions(
+    const kct_touch_display_and_mcu_development_devices *display, uint16_t *width, uint16_t *height)
 {
     kct_unit_test_check(display->initialized, __FILE__, __LINE__);
     *width = 320;
@@ -96,9 +96,9 @@ esp_err_t kct_display_with_touch_and_mcu_devices_get_dimensions(
     return ESP_OK;
 }
 
-/// @brief Test double for kct_display_with_touch_and_mcu_devices_fill_rectangle().
-esp_err_t kct_display_with_touch_and_mcu_devices_fill_rectangle(
-    kct_display_with_touch_and_mcu_devices *display, uint16_t start_x, uint16_t start_y,
+/// @brief Test double for kct_touch_display_and_mcu_development_devices_fill_rectangle().
+esp_err_t kct_touch_display_and_mcu_development_devices_fill_rectangle(
+    kct_touch_display_and_mcu_development_devices *display, uint16_t start_x, uint16_t start_y,
     uint16_t end_x, uint16_t end_y, uint16_t colour)
 {
     kct_unit_test_check(display->initialized, __FILE__, __LINE__);
@@ -123,7 +123,7 @@ static void test_session_lifecycle(void)
     storage_failure = true;
     kct_unit_test_check(ESP_OK == kct_device_session_initialize(&session, true), __FILE__, __LINE__);
     kct_unit_test_check(session.display_ready, __FILE__, __LINE__);
-    kct_unit_test_check(!kct_device_session_get_storage_ready(&session), __FILE__, __LINE__);
+    kct_unit_test_check(!kct_device_session_storage_is_ready(&session), __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_device_session_get_last_error(&session, &error),
         __FILE__, __LINE__);
     kct_unit_test_check(KCT_DEVICE_SESSION_OPERATION_STORAGE_MOUNT == error.operation,
@@ -143,7 +143,7 @@ static void test_session_lifecycle(void)
     // Retry with storage available and verify both resources are released.
     storage_failure = false;
     kct_unit_test_check(ESP_OK == kct_device_session_initialize(&session, true), __FILE__, __LINE__);
-    kct_unit_test_check(kct_device_session_get_storage_ready(&session), __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_session_storage_is_ready(&session), __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_device_session_deinitialize(&session), __FILE__, __LINE__);
     kct_unit_test_check(1u == unmount_count, __FILE__, __LINE__);
     kct_unit_test_check(2u == display_stop_count, __FILE__, __LINE__);

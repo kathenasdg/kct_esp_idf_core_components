@@ -36,31 +36,31 @@ esp_err_t kct_display_with_mcu_devices_st7262_write_command(kct_display_with_mcu
 
     const kct_display_with_mcu_devices_configuration *configuration = &display->configuration;
     const uint16_t register_frame = (register_address << 8u) | data_bytes[0];
-    esp_err_t operation_result = gpio_set_level(configuration->chip_select_gpio_number, 0u);
+    esp_err_t result = gpio_set_level(configuration->chip_select_gpio_number, 0u);
 
     // The first clock carries the register read/write bit (always zero).
-    for(uint8_t bit_position = 0u; bit_position < 16u && operation_result == ESP_OK; bit_position++)
+    for(uint8_t bit_position = 0u; bit_position < 16u && result == ESP_OK; bit_position++)
     {
         const uint32_t signal_level = (register_frame & (0x8000u >> bit_position)) != 0u ? 1u : 0u;
-        operation_result = gpio_set_level(configuration->clock_gpio_number,
+        result = gpio_set_level(configuration->clock_gpio_number,
             configuration->st7701s_spi_falling_edge ? 1u : 0u);
-        if(operation_result == ESP_OK)
+        if(result == ESP_OK)
         {
-            operation_result = gpio_set_level(configuration->data_gpio_number, signal_level);
+            result = gpio_set_level(configuration->data_gpio_number, signal_level);
         }
 
-        if(operation_result == ESP_OK && configuration->clock_half_period_microseconds != 0u)
+        if(result == ESP_OK && configuration->clock_half_period_microseconds != 0u)
         {
             esp_rom_delay_us(configuration->clock_half_period_microseconds);
         }
 
-        if(operation_result == ESP_OK)
+        if(result == ESP_OK)
         {
-            operation_result = gpio_set_level(configuration->clock_gpio_number,
+            result = gpio_set_level(configuration->clock_gpio_number,
                 configuration->st7701s_spi_falling_edge ? 0u : 1u);
         }
 
-        if(operation_result == ESP_OK && configuration->clock_half_period_microseconds != 0u)
+        if(result == ESP_OK && configuration->clock_half_period_microseconds != 0u)
         {
             esp_rom_delay_us(configuration->clock_half_period_microseconds);
         }
@@ -69,7 +69,7 @@ esp_err_t kct_display_with_mcu_devices_st7262_write_command(kct_display_with_mcu
     // Always deassert chip select after a started transfer.
     const esp_err_t release_result = gpio_set_level(configuration->chip_select_gpio_number, 1u);
 
-    return operation_result == ESP_OK ? release_result : operation_result;
+    return result == ESP_OK ? release_result : result;
 }
 
 /// @brief Run the ST7262 panel-provided register startup commands.
@@ -88,7 +88,7 @@ esp_err_t kct_display_with_mcu_devices_st7262_validate_configuration(
     }
 
     if(configuration->bus != KCT_DISPLAY_WITH_MCU_DEVICES_BUS_RGB ||
-        configuration->color_inversion_enabled ||
+        configuration->colour_inversion_enabled ||
         configuration->initialization_command_count == 0u ||
         configuration->rotation != KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_ZERO)
     {

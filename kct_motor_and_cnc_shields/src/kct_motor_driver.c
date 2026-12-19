@@ -37,7 +37,7 @@ static esp_err_t kct_motor_driver_validate_configuration(
 {
     gpio_num_t configured_gpio_numbers[KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT];
     size_t configured_gpio_count = 0u;
-    esp_err_t operation_result;
+    esp_err_t result;
 
     if(configuration->driver_model == KCT_MOTOR_DRIVER_TB6612FNG)
     {
@@ -71,12 +71,12 @@ static esp_err_t kct_motor_driver_validate_configuration(
 
         for(size_t pin_index = 0u; pin_index < 7u; pin_index++)
         {
-            operation_result = kct_motor_gpio_add_unique(tb6612_gpio_numbers[pin_index],
+            result = kct_motor_gpio_add_unique(tb6612_gpio_numbers[pin_index],
                 configured_gpio_numbers, &configured_gpio_count, KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT);
 
-            if(operation_result != ESP_OK)
+            if(result != ESP_OK)
             {
-                return operation_result;
+                return result;
             }
         }
     
@@ -102,51 +102,51 @@ static esp_err_t kct_motor_driver_validate_configuration(
         return ESP_ERR_INVALID_ARG;
     }
 
-    operation_result = kct_motor_gpio_add_unique(configuration->step_gpio_number,
+    result = kct_motor_gpio_add_unique(configuration->step_gpio_number,
         configured_gpio_numbers, &configured_gpio_count, KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_motor_gpio_add_unique(configuration->direction_gpio_number,
+    result = kct_motor_gpio_add_unique(configuration->direction_gpio_number,
         configured_gpio_numbers, &configured_gpio_count, KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_motor_gpio_add_unique(configuration->enable_gpio_number,
+    result = kct_motor_gpio_add_unique(configuration->enable_gpio_number,
         configured_gpio_numbers, &configured_gpio_count, KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     if(configuration->microstep_one_gpio_number >= 0)
     {
-        operation_result = kct_motor_gpio_add_unique(
+        result = kct_motor_gpio_add_unique(
             configuration->microstep_one_gpio_number, configured_gpio_numbers,
             &configured_gpio_count, KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
-        operation_result = kct_motor_gpio_add_unique(
+        result = kct_motor_gpio_add_unique(
             configuration->microstep_two_gpio_number, configured_gpio_numbers,
             &configured_gpio_count, KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
-        operation_result = kct_motor_gpio_add_unique(
+        result = kct_motor_gpio_add_unique(
             configuration->microstep_three_gpio_number, configured_gpio_numbers,
             &configured_gpio_count, KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
     }
 
@@ -193,61 +193,61 @@ static esp_err_t kct_motor_driver_initialize_stepper(kct_motor_driver *motor_dri
         return ESP_ERR_INVALID_ARG;
     }
 
-    esp_err_t operation_result = kct_motor_gpio_configure_output(configuration->step_gpio_number);
-    if(operation_result != ESP_OK)
+    esp_err_t result = kct_motor_gpio_configure_output(configuration->step_gpio_number);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_motor_gpio_configure_output(configuration->direction_gpio_number);
-    if(operation_result != ESP_OK)
+    result = kct_motor_gpio_configure_output(configuration->direction_gpio_number);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_motor_gpio_configure_output(configuration->enable_gpio_number);
-    if(operation_result != ESP_OK)
+    result = kct_motor_gpio_configure_output(configuration->enable_gpio_number);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(configuration->enable_gpio_number,
+    result = gpio_set_level(configuration->enable_gpio_number,
         configuration->enable_active_high ? 0 : 1);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_motor_gpio_configure_output(configuration->microstep_one_gpio_number);
-    if(operation_result != ESP_OK)
+    result = kct_motor_gpio_configure_output(configuration->microstep_one_gpio_number);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_motor_gpio_configure_output(configuration->microstep_two_gpio_number);
-    if(operation_result != ESP_OK)
+    result = kct_motor_gpio_configure_output(configuration->microstep_two_gpio_number);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_motor_gpio_configure_output(configuration->microstep_three_gpio_number);
-    if(operation_result != ESP_OK)
+    result = kct_motor_gpio_configure_output(configuration->microstep_three_gpio_number);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(configuration->step_gpio_number,
+    result = gpio_set_level(configuration->step_gpio_number,
         configuration->step_active_high ? 0 : 1);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(configuration->direction_gpio_number,
+    result = gpio_set_level(configuration->direction_gpio_number,
         configuration->direction_inverted ? 1 : 0);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     return gpio_set_level(configuration->enable_gpio_number,
@@ -273,91 +273,91 @@ static esp_err_t kct_motor_driver_initialize_tb6612(kct_motor_driver *motor_driv
         return ESP_ERR_INVALID_ARG;
     }
 
-    esp_err_t operation_result = kct_motor_gpio_configure_output(
+    esp_err_t result = kct_motor_gpio_configure_output(
         configuration->standby_gpio_number);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(configuration->standby_gpio_number, 0);
-    if(operation_result != ESP_OK)
+    result = gpio_set_level(configuration->standby_gpio_number, 0);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_motor_gpio_configure_output(
+    result = kct_motor_gpio_configure_output(
         configuration->motor_one_input_one_gpio_number);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_motor_gpio_configure_output(
+    result = kct_motor_gpio_configure_output(
         configuration->motor_one_input_two_gpio_number);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_motor_gpio_configure_output(
+    result = kct_motor_gpio_configure_output(
         configuration->motor_two_input_one_gpio_number);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_motor_gpio_configure_output(
+    result = kct_motor_gpio_configure_output(
         configuration->motor_two_input_two_gpio_number);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(configuration->motor_one_input_one_gpio_number, 0);
-    if(operation_result != ESP_OK)
+    result = gpio_set_level(configuration->motor_one_input_one_gpio_number, 0);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(configuration->motor_one_input_two_gpio_number, 0);
-    if(operation_result != ESP_OK)
+    result = gpio_set_level(configuration->motor_one_input_two_gpio_number, 0);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(configuration->motor_two_input_one_gpio_number, 0);
-    if(operation_result != ESP_OK)
+    result = gpio_set_level(configuration->motor_two_input_one_gpio_number, 0);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(configuration->motor_two_input_two_gpio_number, 0);
-    if(operation_result != ESP_OK)
+    result = gpio_set_level(configuration->motor_two_input_two_gpio_number, 0);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = ledc_timer_config(&motor_driver->configuration.pwm_timer_configuration);
-    if(operation_result != ESP_OK)
+    result = ledc_timer_config(&motor_driver->configuration.pwm_timer_configuration);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     motor_driver->pwm_timer_configured = true;
-    operation_result = ledc_channel_config(
+    result = ledc_channel_config(
         &motor_driver->configuration.pwm_channel_one_configuration);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     motor_driver->pwm_channel_one_configured = true;
-    operation_result = ledc_channel_config(
+    result = ledc_channel_config(
         &motor_driver->configuration.pwm_channel_two_configuration);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     motor_driver->pwm_channel_two_configured = true;
@@ -388,10 +388,10 @@ esp_err_t kct_motor_driver_initialize(kct_motor_driver *motor_driver,
         return ESP_ERR_INVALID_ARG;
     }
 
-    esp_err_t operation_result = kct_motor_driver_validate_configuration(configuration);
-    if(operation_result != ESP_OK)
+    esp_err_t result = kct_motor_driver_validate_configuration(configuration);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     memset(motor_driver, 0, sizeof(*motor_driver));
@@ -400,14 +400,14 @@ esp_err_t kct_motor_driver_initialize(kct_motor_driver *motor_driver,
 
     if(configuration->driver_model == KCT_MOTOR_DRIVER_TB6612FNG)
     {
-        operation_result = kct_motor_driver_initialize_tb6612(motor_driver);
+        result = kct_motor_driver_initialize_tb6612(motor_driver);
     }
     else
     {
-        operation_result = kct_motor_driver_initialize_stepper(motor_driver);
+        result = kct_motor_driver_initialize_stepper(motor_driver);
     }
 
-    if(operation_result == ESP_OK)
+    if(result == ESP_OK)
     {
         motor_driver->initialized = true;
         return ESP_OK;
@@ -415,7 +415,7 @@ esp_err_t kct_motor_driver_initialize(kct_motor_driver *motor_driver,
 
     kct_motor_driver_deinitialize(motor_driver);
 
-    return operation_result;
+    return result;
 }
 
 /// @brief Stop PWM channels and release non-enable GPIOs, retaining ENABLE/STBY inactive.
@@ -438,14 +438,14 @@ esp_err_t kct_motor_driver_deinitialize(kct_motor_driver *motor_driver)
     gpio_num_t gpio_numbers[KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT];
     size_t gpio_count = 0u;
     esp_err_t first_error = ESP_OK;
-    esp_err_t operation_result;
+    esp_err_t result;
     if(motor_driver->configuration.driver_model == KCT_MOTOR_DRIVER_TB6612FNG)
     {
         // Keep STBY driven LOW even after other resources are released.
-        operation_result = gpio_set_level(motor_driver->configuration.standby_gpio_number, 0);
-        if(operation_result != ESP_OK)
+        result = gpio_set_level(motor_driver->configuration.standby_gpio_number, 0);
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
         if(motor_driver->pwm_channel_two_configured)
@@ -453,14 +453,14 @@ esp_err_t kct_motor_driver_deinitialize(kct_motor_driver *motor_driver)
             const ledc_channel_config_t *channel =
                 &motor_driver->configuration.pwm_channel_two_configuration;
 
-            operation_result = ledc_stop(channel->speed_mode, channel->channel, 0u);
-            if(operation_result == ESP_OK)
+            result = ledc_stop(channel->speed_mode, channel->channel, 0u);
+            if(result == ESP_OK)
             {
                 motor_driver->pwm_channel_two_configured = false;
             }
             else if(first_error == ESP_OK)
             {
-                first_error = operation_result;
+                first_error = result;
             }
         }
 
@@ -469,14 +469,14 @@ esp_err_t kct_motor_driver_deinitialize(kct_motor_driver *motor_driver)
             const ledc_channel_config_t *channel =
                 &motor_driver->configuration.pwm_channel_one_configuration;
 
-            operation_result = ledc_stop(channel->speed_mode, channel->channel, 0u);
-            if(operation_result == ESP_OK)
+            result = ledc_stop(channel->speed_mode, channel->channel, 0u);
+            if(result == ESP_OK)
             {
                 motor_driver->pwm_channel_one_configured = false;
             }
             else if(first_error == ESP_OK)
             {
-                first_error = operation_result;
+                first_error = result;
             }
         }
 
@@ -490,17 +490,17 @@ esp_err_t kct_motor_driver_deinitialize(kct_motor_driver *motor_driver)
     else
     {
         // Keep ENABLE driven inactive after teardown, even if STEP/DIR are released.
-        operation_result = gpio_set_level(motor_driver->configuration.enable_gpio_number,
+        result = gpio_set_level(motor_driver->configuration.enable_gpio_number,
             motor_driver->configuration.enable_active_high ? 0 : 1);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result; // Keep resources captured for a retry.
+            return result; // Keep resources captured for a retry.
         }
-        operation_result = gpio_set_level(motor_driver->configuration.step_gpio_number,
+        result = gpio_set_level(motor_driver->configuration.step_gpio_number,
             motor_driver->configuration.step_active_high ? 0 : 1);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
         gpio_numbers[gpio_count++] = motor_driver->configuration.step_gpio_number;
         gpio_numbers[gpio_count++] = motor_driver->configuration.direction_gpio_number;
@@ -514,10 +514,10 @@ esp_err_t kct_motor_driver_deinitialize(kct_motor_driver *motor_driver)
 
     for(size_t pin_index = 0u; pin_index < gpio_count; pin_index++)
     {
-        operation_result = gpio_reset_pin(gpio_numbers[pin_index]);
-        if(operation_result != ESP_OK && first_error == ESP_OK)
+        result = gpio_reset_pin(gpio_numbers[pin_index]);
+        if(result != ESP_OK && first_error == ESP_OK)
         {
-            first_error = operation_result;
+            first_error = result;
         }
     }
 
@@ -583,11 +583,11 @@ esp_err_t kct_motor_driver_step(kct_motor_driver *motor_driver,
 
     bool active_level = motor_driver->configuration.step_active_high;
     {
-        esp_err_t operation_result = gpio_set_level(motor_driver->configuration.step_gpio_number,
+        esp_err_t result = gpio_set_level(motor_driver->configuration.step_gpio_number,
             active_level ? 1 : 0);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
     }
     esp_rom_delay_us(step_pulse_high_microseconds);
@@ -670,49 +670,49 @@ esp_err_t kct_motor_driver_set_tb6612_motor_speed(kct_motor_driver *motor_driver
     // Break before make on every update, including forward-to-reverse changes. If any PWM/GPIO
     // transition fails, STBY is forced low so stale duty cannot drive either motor unexpectedly.
     // The caller must explicitly re-enable.
-    esp_err_t operation_result = ledc_set_duty(speed_mode, pwm_channel, 0u);
-    if(operation_result == ESP_OK)
+    esp_err_t result = ledc_set_duty(speed_mode, pwm_channel, 0u);
+    if(result == ESP_OK)
     {
-        operation_result = ledc_update_duty(speed_mode, pwm_channel);
+        result = ledc_update_duty(speed_mode, pwm_channel);
     }
 
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
         gpio_set_level(motor_driver->configuration.standby_gpio_number, 0);
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(input_one_gpio_number, 0);
-    if(operation_result == ESP_OK)
+    result = gpio_set_level(input_one_gpio_number, 0);
+    if(result == ESP_OK)
     {
-        operation_result = gpio_set_level(input_two_gpio_number, 0);
+        result = gpio_set_level(input_two_gpio_number, 0);
     }
 
-    if(operation_result == ESP_OK && speed_per_thousand > 0)
+    if(result == ESP_OK && speed_per_thousand > 0)
     {
-        operation_result = gpio_set_level(input_one_gpio_number, 1);
+        result = gpio_set_level(input_one_gpio_number, 1);
     }
-    else if(operation_result == ESP_OK && speed_per_thousand < 0)
+    else if(result == ESP_OK && speed_per_thousand < 0)
     {
-        operation_result = gpio_set_level(input_two_gpio_number, 1);
+        result = gpio_set_level(input_two_gpio_number, 1);
     }
 
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
         gpio_set_level(motor_driver->configuration.standby_gpio_number, 0);
-        return operation_result;
+        return result;
     }
 
     uint64_t maximum_pwm_duty = (1ULL << resolution_bits) - 1ULL;
     uint32_t requested_magnitude = (speed_per_thousand < 0 ? -speed_per_thousand : speed_per_thousand);
     uint32_t pwm_duty = ((maximum_pwm_duty * requested_magnitude) / 1000ULL);
-    operation_result = ledc_set_duty(speed_mode, pwm_channel, pwm_duty);
-    if(operation_result == ESP_OK)
+    result = ledc_set_duty(speed_mode, pwm_channel, pwm_duty);
+    if(result == ESP_OK)
     {
-        operation_result = ledc_update_duty(speed_mode, pwm_channel);
+        result = ledc_update_duty(speed_mode, pwm_channel);
     }
 
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
         gpio_set_level(motor_driver->configuration.standby_gpio_number, 0);
         // Best effort: PWM remains at zero from the first successful update. Continue after
@@ -721,7 +721,7 @@ esp_err_t kct_motor_driver_set_tb6612_motor_speed(kct_motor_driver *motor_driver
         ledc_update_duty(speed_mode, pwm_channel);
     }
 
-    return operation_result;
+    return result;
 }
 
 /// @brief Builds an eight-byte TMC2208 register-write frame including its CRC.
@@ -759,12 +759,12 @@ esp_err_t kct_motor_driver_tmc2208_write_register(uart_port_t uart_port, uint8_t
     uint32_t register_value)
 {
     uint8_t frame_bytes[8];
-    esp_err_t operation_result = kct_motor_driver_tmc2208_create_write_frame(
+    esp_err_t result = kct_motor_driver_tmc2208_create_write_frame(
         register_address, register_value, frame_bytes);
 
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     int bytes_written = uart_write_bytes(uart_port, frame_bytes, sizeof(frame_bytes));

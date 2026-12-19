@@ -64,7 +64,7 @@ typedef enum
     FIELD_BLUETOOTH_CLASSIC_SUPPORT,
     FIELD_BLUETOOTH_BLE_SUPPORT,
     FIELD_COUNT
-} config_field;
+} kct_mcu_profile_field;
 
 typedef struct
 {
@@ -96,62 +96,66 @@ typedef struct
     int onboard_led;
     int fixed_gpio[8];
     uint64_t seen_fields;
-} board_config;
+} kct_mcu_profile_configuration;
 
 /// @brief Map supported YAML entries directly onto typed configuration members.
-static const kct_device_configuration_yaml_field field_descriptors[] =
+static const kct_device_configuration_yaml_field kct_mcu_profile_field_descriptors[] =
 {
-    KCT_YAML_STRING_FIELD(board_config, device_id, "device", "id", FIELD_DEVICE_ID),
-    KCT_YAML_STRING_FIELD(board_config, device_name, "device", "name", FIELD_DEVICE_NAME),
-    KCT_YAML_STRING_FIELD(board_config, manufacturer, "device", "manufacturer", FIELD_MANUFACTURER),
-    KCT_YAML_STRING_FIELD(board_config, device_model, "device", "model", FIELD_DEVICE_MODEL),
-    KCT_YAML_STRING_FIELD(board_config, revision, "device", "revision", FIELD_REVISION),
-    KCT_YAML_STRING_FIELD(board_config, chip, "device", "chip", FIELD_CHIP),
-    KCT_YAML_STRING_FIELD(board_config, module, "device", "module", FIELD_MODULE),
-    KCT_YAML_STRING_FIELD(board_config, profile, "device", "profile", FIELD_PROFILE),
-    KCT_YAML_STRING_FIELD(board_config, esp_now_support, "wireless", "esp_now", FIELD_ESP_NOW_SUPPORT),
-    KCT_YAML_STRING_FIELD(board_config, wifi_support, "wireless", "wifi", FIELD_WIFI_SUPPORT),
-    KCT_YAML_STRING_FIELD(board_config, bluetooth_classic_support, "wireless", "bluetooth_classic",
+    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, device_id, "device", "id", FIELD_DEVICE_ID),
+    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, device_name, "device", "name", FIELD_DEVICE_NAME),
+    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, manufacturer, "device", "manufacturer", FIELD_MANUFACTURER),
+    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, device_model, "device", "model", FIELD_DEVICE_MODEL),
+    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, revision, "device", "revision", FIELD_REVISION),
+    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, chip, "device", "chip", FIELD_CHIP),
+    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, module, "device", "module", FIELD_MODULE),
+    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, profile, "device", "profile", FIELD_PROFILE),
+    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, esp_now_support, "wireless", "esp_now", FIELD_ESP_NOW_SUPPORT),
+    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, wifi_support, "wireless", "wifi", FIELD_WIFI_SUPPORT),
+    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, bluetooth_classic_support, "wireless", "bluetooth_classic",
         FIELD_BLUETOOTH_CLASSIC_SUPPORT),
-    KCT_YAML_STRING_FIELD(board_config, bluetooth_ble_support, "wireless", "bluetooth_ble",
+    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, bluetooth_ble_support, "wireless", "bluetooth_ble",
         FIELD_BLUETOOTH_BLE_SUPPORT),
-    KCT_YAML_INTEGER_FIELD(board_config, minimum_flash_bytes, "requirements", "minimum_flash_bytes",
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, minimum_flash_bytes, "requirements", "minimum_flash_bytes",
         FIELD_MINIMUM_FLASH_BYTES, 0L, 1073741824L),
-    KCT_YAML_INTEGER_FIELD(board_config, minimum_accessible_psram_bytes, "requirements", "minimum_accessible_psram_bytes",
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, minimum_accessible_psram_bytes,
+        "requirements", "minimum_accessible_psram_bytes",
         FIELD_MINIMUM_ACCESSIBLE_PSRAM_BYTES, 0L, 1073741824L),
-    KCT_YAML_INTEGER_FIELD(board_config, i2c_sda, "pins", "i2c_sda", FIELD_I2C_SDA, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(board_config, i2c_scl, "pins", "i2c_scl", FIELD_I2C_SCL, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(board_config, spi_cs, "pins", "spi_cs", FIELD_SPI_CS, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(board_config, spi_sck, "pins", "spi_sck", FIELD_SPI_SCK, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(board_config, spi_mosi, "pins", "spi_mosi", FIELD_SPI_MOSI, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(board_config, spi_miso, "pins", "spi_miso", FIELD_SPI_MISO, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(board_config, uart_tx, "pins", "uart_tx", FIELD_UART_TX, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(board_config, uart_rx, "pins", "uart_rx", FIELD_UART_RX, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(board_config, onboard_led, "pins", "onboard_led", FIELD_ONBOARD_LED, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[0], "fixed_gpio", "rgb_led_data", FIELD_RGB_LED_DATA, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[1], "fixed_gpio", "current_sense_output",
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, i2c_sda, "pins", "i2c_sda", FIELD_I2C_SDA, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, i2c_scl, "pins", "i2c_scl", FIELD_I2C_SCL, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, spi_cs, "pins", "spi_cs", FIELD_SPI_CS, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, spi_sck, "pins", "spi_sck", FIELD_SPI_SCK, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, spi_mosi, "pins", "spi_mosi", FIELD_SPI_MOSI, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, spi_miso, "pins", "spi_miso", FIELD_SPI_MISO, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, uart_tx, "pins", "uart_tx", FIELD_UART_TX, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, uart_rx, "pins", "uart_rx", FIELD_UART_RX, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, onboard_led,
+        "pins", "onboard_led", FIELD_ONBOARD_LED, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[0],
+        "fixed_gpio", "rgb_led_data", FIELD_RGB_LED_DATA, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[1], "fixed_gpio", "current_sense_output",
         FIELD_CURRENT_SENSE_OUTPUT, -1L, 63L),
-    KCT_YAML_STRING_FIELD(board_config, sd_card_spi_host, "storage", "sd_card_spi_host", FIELD_SD_CARD_SPI_HOST),
-    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[2], "fixed_gpio", "sd_card_chip_select",
+    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, sd_card_spi_host,
+        "storage", "sd_card_spi_host", FIELD_SD_CARD_SPI_HOST),
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[2], "fixed_gpio", "sd_card_chip_select",
         FIELD_SD_CARD_CHIP_SELECT, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[3], "fixed_gpio", "sd_card_command",
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[3], "fixed_gpio", "sd_card_command",
         FIELD_SD_CARD_COMMAND, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[4], "fixed_gpio", "sd_card_clock",
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[4], "fixed_gpio", "sd_card_clock",
         FIELD_SD_CARD_CLOCK, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[5], "fixed_gpio", "sd_card_data_zero",
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[5], "fixed_gpio", "sd_card_data_zero",
         FIELD_SD_CARD_DATA_ZERO, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[6], "fixed_gpio", "usb_data_plus",
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[6], "fixed_gpio", "usb_data_plus",
         FIELD_USB_DATA_PLUS, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[7], "fixed_gpio", "usb_data_minus",
+    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[7], "fixed_gpio", "usb_data_minus",
         FIELD_USB_DATA_MINUS, -1L, 63L),
-    KCT_YAML_LIST_FIELD(board_config, digital, "pins", "digital", FIELD_DIGITAL, -1L, 63L),
-    KCT_YAML_LIST_FIELD(board_config, analog, "pins", "analog", FIELD_ANALOG, -1L, 63L),
+    KCT_YAML_LIST_FIELD(kct_mcu_profile_configuration, digital, "pins", "digital", FIELD_DIGITAL, -1L, 63L),
+    KCT_YAML_LIST_FIELD(kct_mcu_profile_configuration, analog, "pins", "analog", FIELD_ANALOG, -1L, 63L),
 };
 
 _Static_assert(FIELD_COUNT < 64, "YAML field mask must fit uint64_t");
 
 /// @brief Convert one validated wireless entry to its generated C name.
-static const char *wireless_support_enum(const char *value)
+static const char *kct_mcu_profile_generator_wireless_support_enum(const char *value)
 {
     if(strcmp(value, "supported") == 0)
     {
@@ -167,12 +171,13 @@ static const char *wireless_support_enum(const char *value)
 }
 
 /// @brief Parse one field using the shared typed schema.
-static bool assign_field(void *configuration, const char *section, const char *key,
+static bool kct_mcu_profile_generator_assign_field(void *context, const char *section, const char *key,
     const char *value)
 {
-    board_config *config = configuration;
-    return kct_device_configuration_yaml_assign_field(config, &config->seen_fields,
-        field_descriptors, sizeof(field_descriptors) / sizeof(field_descriptors[0]),
+    kct_mcu_profile_configuration *configuration = context;
+    return kct_device_configuration_yaml_assign_field(configuration, &configuration->seen_fields,
+        kct_mcu_profile_field_descriptors,
+            sizeof(kct_mcu_profile_field_descriptors) / sizeof(kct_mcu_profile_field_descriptors[0]),
         section, key, value, false);
 }
 
@@ -180,9 +185,10 @@ static bool assign_field(void *configuration, const char *section, const char *k
 /// @details Require every documented field, a recognised profile name and a supported chip
 /// declaration; named boards must request ESP32-S3.
 /// @param path Selected YAML file.
-/// @param config Receives parsed board values.
+/// @param configuration Receives parsed board values.
 /// @return true for a complete profile matching the schema.
-static bool parse_config(const char *path, board_config *config)
+static bool kct_mcu_profile_generator_parse_configuration(
+    const char *path, kct_mcu_profile_configuration *configuration)
 {
     kct_device_configuration_yaml_reader reader;
     if(!kct_device_configuration_yaml_open(&reader, path, TEXT_CAPACITY))
@@ -190,20 +196,21 @@ static bool parse_config(const char *path, board_config *config)
         return false;
     }
 
-    memset(config, 0, sizeof(*config));
+    memset(configuration, 0, sizeof(*configuration));
     // Every field in the MCU schema is mandatory, even if its pin is -1.
     const uint64_t required_fields = (UINT64_C(1) << FIELD_COUNT) - UINT64_C(1);
-    bool success = kct_device_configuration_yaml_read_fields(&reader, config, assign_field);
-    if(success && config->seen_fields != required_fields)
+    bool success = kct_device_configuration_yaml_read_fields(
+        &reader, configuration, kct_mcu_profile_generator_assign_field);
+    if(success && configuration->seen_fields != required_fields)
     {
         fprintf(stderr, "YAML configuration is incomplete (seen 0x%" PRIx64
-            ", required 0x%" PRIx64 ")\n", config->seen_fields, required_fields);
+            ", required 0x%" PRIx64 ")\n", configuration->seen_fields, required_fields);
         success = false;
     }
 
-    if(success && strcmp(config->esp_now_support, "auto") != 0 &&
-        strcmp(config->esp_now_support, "supported") != 0 &&
-        strcmp(config->esp_now_support, "not_supported") != 0)
+    if(success && strcmp(configuration->esp_now_support, "auto") != 0 &&
+        strcmp(configuration->esp_now_support, "supported") != 0 &&
+        strcmp(configuration->esp_now_support, "not_supported") != 0)
     {
         fprintf(stderr, "wireless.esp_now must be auto, supported "
             "or not_supported\n");
@@ -212,22 +219,22 @@ static bool parse_config(const char *path, board_config *config)
 
     // All three radio types have the same simple capability vocabulary.
     const char *names[] = {"wifi", "bluetooth_classic", "bluetooth_ble"};
-    const char *values[] = {config->wifi_support,
-        config->bluetooth_classic_support, config->bluetooth_ble_support};
-    for(size_t i = 0u; success && i < 3u; ++i)
+    const char *values[] = {configuration->wifi_support,
+        configuration->bluetooth_classic_support, configuration->bluetooth_ble_support};
+    for(size_t index = 0u; success && index < 3u; ++index)
     {
-        if(strcmp(values[i], "auto") != 0 && strcmp(values[i], "supported") != 0 &&
-            strcmp(values[i], "not_supported") != 0)
+        if(strcmp(values[index], "auto") != 0 && strcmp(values[index], "supported") != 0 &&
+            strcmp(values[index], "not_supported") != 0)
         {
             fprintf(stderr, "wireless.%s must be auto, supported "
-                "or not_supported\n", names[i]);
+                "or not_supported\n", names[index]);
             success = false;
         }
     }
 
     // Some ESP32-S3 chips have BLE but cannot run Bluetooth Classic.
-    if(success && strcmp(config->chip, "ESP32-S3") == 0 &&
-        strcmp(config->bluetooth_classic_support, "supported") == 0)
+    if(success && strcmp(configuration->chip, "ESP32-S3") == 0 &&
+        strcmp(configuration->bluetooth_classic_support, "supported") == 0)
     {
         fprintf(stderr, "ESP32-S3 does not support Bluetooth Classic\n");
         success = false;
@@ -235,9 +242,9 @@ static bool parse_config(const char *path, board_config *config)
 
     // An SPI host must be declared, never inferred from peripheral counts. A board without an SD
     // card must explicitly use none.
-    const bool host_none = strcmp(config->sd_card_spi_host, "none") == 0;
-    const bool host_spi2 = strcmp(config->sd_card_spi_host, "spi2") == 0;
-    const bool host_spi3 = strcmp(config->sd_card_spi_host, "spi3") == 0;
+    const bool host_none = strcmp(configuration->sd_card_spi_host, "none") == 0;
+    const bool host_spi2 = strcmp(configuration->sd_card_spi_host, "spi2") == 0;
+    const bool host_spi3 = strcmp(configuration->sd_card_spi_host, "spi3") == 0;
     if(success && !host_none && !host_spi2 && !host_spi3)
     {
         fprintf(stderr, "storage.sd_card_spi_host must be "
@@ -249,10 +256,10 @@ static bool parse_config(const char *path, board_config *config)
     // Indices 2..5 are CS, MOSI, SCK and MISO in the fixed GPIO list.
     bool any_sd_gpio = false;
     bool all_sd_gpio = true;
-    for(size_t i = 2u; i <= 5u; i++)
+    for(size_t index = 2u; index <= 5u; index++)
     {
-        any_sd_gpio = any_sd_gpio || config->fixed_gpio[i] >= 0;
-        all_sd_gpio = all_sd_gpio && config->fixed_gpio[i] >= 0;
+        any_sd_gpio = any_sd_gpio || configuration->fixed_gpio[index] >= 0;
+        all_sd_gpio = all_sd_gpio && configuration->fixed_gpio[index] >= 0;
     }
 
     if(success && (any_sd_gpio != all_sd_gpio || (host_none && any_sd_gpio) ||
@@ -263,31 +270,31 @@ static bool parse_config(const char *path, board_config *config)
         success = false;
     }
 
-    if(success && strcmp(config->device_id, "") == 0)
+    if(success && strcmp(configuration->device_id, "") == 0)
     {
         fprintf(stderr, "device.id must not be empty\n");
         success = false;
     }
 
-    if(success && strcmp(config->profile, "generic") != 0 &&
-        strcmp(config->profile, "espduino_s3") != 0 &&
-        strcmp(config->profile, "keyestudio_esp32_s3_pro") != 0 &&
-        strcmp(config->profile, "guition_jc4827w543c") != 0 &&
-        strcmp(config->profile, "waveshare_esp32_s3_touch_lcd_4b") != 0)
+    if(success && strcmp(configuration->profile, "generic") != 0 &&
+        strcmp(configuration->profile, "espduino_s3") != 0 &&
+        strcmp(configuration->profile, "keyestudio_esp32_s3_pro") != 0 &&
+        strcmp(configuration->profile, "guition_jc4827w543c") != 0 &&
+        strcmp(configuration->profile, "waveshare_esp32_s3_touch_lcd_4b") != 0)
     {
-        fprintf(stderr, "Unsupported device.profile '%s'\n", config->profile);
+        fprintf(stderr, "Unsupported device.profile '%s'\n", configuration->profile);
         success = false;
     }
 
-    if(success && strcmp(config->chip, "any") != 0 && strcmp(config->chip, "ESP32-S3") != 0)
+    if(success && strcmp(configuration->chip, "any") != 0 && strcmp(configuration->chip, "ESP32-S3") != 0)
     {
         fprintf(stderr,
-            "Unsupported device.chip '%s' (supported: any, ESP32-S3)\n", config->chip);
+            "Unsupported device.chip '%s' (supported: any, ESP32-S3)\n", configuration->chip);
         success = false;
     }
 
-    if(success && strcmp(config->profile, "generic") != 0 &&
-        strcmp(config->chip, "ESP32-S3") != 0)
+    if(success && strcmp(configuration->profile, "generic") != 0 &&
+        strcmp(configuration->chip, "ESP32-S3") != 0)
     {
         fprintf(stderr, "Named profiles must use device.chip: ESP32-S3\n");
         success = false;
@@ -303,7 +310,7 @@ static bool parse_config(const char *path, board_config *config)
 /// @param values Array of GPIO numbers.
 /// @param count Number of entries to emit.
 /// @return true if the entire array is written.
-static bool emit_integer_array(FILE *output, const int *values, size_t count)
+static bool kct_mcu_profile_generator_emit_integer_array(FILE *output, const int *values, size_t count)
 {
     if(fputc('{', output) == EOF)
     {
@@ -332,9 +339,10 @@ static bool emit_integer_array(FILE *output, const int *values, size_t count)
 /// @details Convert the YAML board identifier to a public enum, emit immutable metadata and pin
 /// arrays, and delete partial output after write errors.
 /// @param output_path Generated C source filename.
-/// @param config Validated board values.
+/// @param configuration Validated board values.
 /// @return true if the file was successfully generated.
-static bool generate_source(const char *output_path, const board_config *config)
+static bool kct_mcu_profile_generator_generate_source(
+    const char *output_path, const kct_mcu_profile_configuration *configuration)
 {
     FILE *output = fopen(output_path, "w");
     if(output == NULL)
@@ -345,40 +353,40 @@ static bool generate_source(const char *output_path, const board_config *config)
 
     // Convert the validated YAML profile id into its stable public C enum.
     const char *profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GENERIC";
-    if(strcmp(config->profile, "espduino_s3") == 0)
+    if(strcmp(configuration->profile, "espduino_s3") == 0)
     {
         profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_ESPDUINO_S3";
     }
-    else if(strcmp(config->profile, "keyestudio_esp32_s3_pro") == 0)
+    else if(strcmp(configuration->profile, "keyestudio_esp32_s3_pro") == 0)
     {
         profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_KEYESTUDIO_ESP32_S3_PRO";
     }
-    else if(strcmp(config->profile, "guition_jc4827w543c") == 0)
+    else if(strcmp(configuration->profile, "guition_jc4827w543c") == 0)
     {
         profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GUITION_JC4827W543C";
     }
-    else if(strcmp(config->profile,
+    else if(strcmp(configuration->profile,
         "waveshare_esp32_s3_touch_lcd_4b") == 0)
     {
         profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_WAVESHARE_ESP32_S3_TOUCH_LCD_4B";
     }
 
     const char *esp_now_enum = "KCT_MCU_DEVELOPMENT_DEVICES_ESP_NOW_AUTO";
-    if(strcmp(config->esp_now_support, "supported") == 0)
+    if(strcmp(configuration->esp_now_support, "supported") == 0)
     {
         esp_now_enum = "KCT_MCU_DEVELOPMENT_DEVICES_ESP_NOW_SUPPORTED";
     }
-    else if(strcmp(config->esp_now_support, "not_supported") == 0)
+    else if(strcmp(configuration->esp_now_support, "not_supported") == 0)
     {
         esp_now_enum = "KCT_MCU_DEVELOPMENT_DEVICES_ESP_NOW_NOT_SUPPORTED";
     }
 
     const char *sd_spi_enum = "KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_NONE";
-    if(strcmp(config->sd_card_spi_host, "spi2") == 0)
+    if(strcmp(configuration->sd_card_spi_host, "spi2") == 0)
     {
         sd_spi_enum = "KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI2";
     }
-    else if(strcmp(config->sd_card_spi_host, "spi3") == 0)
+    else if(strcmp(configuration->sd_card_spi_host, "spi3") == 0)
     {
         sd_spi_enum = "KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI3";
     }
@@ -389,33 +397,33 @@ static bool generate_source(const char *output_path, const board_config *config)
     success = success && fprintf(output,
         "// Generated from a device YAML file. Do not edit this "
         "file directly.\n"
-        "#include \"kct_device_configuration_mcu_based_development_devices.h\"\n\n"
+        "#include \"kct_device_configuration_mcu_development_devices.h\"\n\n"
         "const %s\n    %s = {\n",
         "kct_device_configuration_mcu_development_devices_build_configuration",
         "kct_device_configuration_mcu_development_devices_build_config") >= 0;
     success = success && fprintf(output, "    .device_id = ") >= 0 &&
-        kct_device_configuration_yaml_emit_c_string(output, config->device_id);
+        kct_device_configuration_yaml_emit_c_string(output, configuration->device_id);
     success = success && fprintf(output, ",\n    .device_name = ") >= 0 &&
         kct_device_configuration_yaml_emit_c_string(output,
-            config->device_name);
+            configuration->device_name);
     success = success && fprintf(output, ",\n    .manufacturer = ") >= 0 &&
         kct_device_configuration_yaml_emit_c_string(output,
-            config->manufacturer);
+            configuration->manufacturer);
     success = success && fprintf(output, ",\n    .device_model = ") >= 0 &&
         kct_device_configuration_yaml_emit_c_string(output,
-            config->device_model);
+            configuration->device_model);
     success = success && fprintf(output, ",\n    .hardware_revision = ") >=
         0 && kct_device_configuration_yaml_emit_c_string(output,
-            config->revision);
+            configuration->revision);
     success = success && fprintf(output, ",\n    .microcontroller_chip = ") >=
-        0 && kct_device_configuration_yaml_emit_c_string(output, config->chip);
+        0 && kct_device_configuration_yaml_emit_c_string(output, configuration->chip);
     success = success && fprintf(output, ",\n    .microcontroller_module = ")
         >= 0 && kct_device_configuration_yaml_emit_c_string(output,
-            config->module);
+            configuration->module);
     success = success && fprintf(output,
         ",\n    .minimum_flash_bytes = %du,\n    "
             ".minimum_accessible_psram_bytes = %du",
-        config->minimum_flash_bytes, config->minimum_accessible_psram_bytes) >=
+        configuration->minimum_flash_bytes, configuration->minimum_accessible_psram_bytes) >=
             0;
     success = success && fprintf(output,
         ",\n    .esp_now_support = %s,\n"
@@ -425,14 +433,14 @@ static bool generate_source(const char *output_path, const board_config *config)
         "    .sd_card_spi_host = %s,\n"
         "    .board_model = %s,\n    .pin_mapping = {\n"
         "        .digital_gpio_numbers = ", esp_now_enum,
-        wireless_support_enum(config->wifi_support),
-        wireless_support_enum(config->bluetooth_classic_support),
-        wireless_support_enum(config->bluetooth_ble_support),
+        kct_mcu_profile_generator_wireless_support_enum(configuration->wifi_support),
+        kct_mcu_profile_generator_wireless_support_enum(configuration->bluetooth_classic_support),
+        kct_mcu_profile_generator_wireless_support_enum(configuration->bluetooth_ble_support),
         sd_spi_enum, profile_enum) >= 0;
-    success = success && emit_integer_array(output, config->digital, 14u);
+    success = success && kct_mcu_profile_generator_emit_integer_array(output, configuration->digital, 14u);
     success = success && fprintf(output, ",\n        .analog_gpio_numbers = ")
         >= 0;
-    success = success && emit_integer_array(output, config->analog, 6u);
+    success = success && kct_mcu_profile_generator_emit_integer_array(output, configuration->analog, 6u);
     success = success && fprintf(output,
         ",\n        .i2c_data_gpio_number = %d,\n"
         "        .i2c_clock_gpio_number = %d,\n"
@@ -444,10 +452,10 @@ static bool generate_source(const char *output_path, const board_config *config)
         "        .uart_receive_gpio_number = %d,\n"
         "        .onboard_led_gpio_number = %d\n"
         "    },\n    .fixed_gpio_numbers = ",
-        config->i2c_sda, config->i2c_scl, config->spi_cs, config->spi_sck,
-        config->spi_mosi, config->spi_miso, config->uart_tx, config->uart_rx,
-        config->onboard_led) >= 0;
-    success = success && emit_integer_array(output, config->fixed_gpio, 8u);
+        configuration->i2c_sda, configuration->i2c_scl, configuration->spi_cs, configuration->spi_sck,
+        configuration->spi_mosi, configuration->spi_miso, configuration->uart_tx, configuration->uart_rx,
+        configuration->onboard_led) >= 0;
+    success = success && kct_mcu_profile_generator_emit_integer_array(output, configuration->fixed_gpio, 8u);
     success = success && fprintf(output, "\n};\n") >= 0;
 
     return kct_device_configuration_yaml_finish_output(output, output_path, success);
@@ -467,21 +475,21 @@ int main(int argument_count, char **arguments)
         return EXIT_FAILURE;
     }
 
-    board_config config = {0};
-    if(!parse_config(arguments[1], &config))
+    kct_mcu_profile_configuration configuration = {0};
+    if(!kct_mcu_profile_generator_parse_configuration(arguments[1], &configuration))
     {
         return EXIT_FAILURE;
     }
 
     // The MCU-board schema uses the same identifier for device.id and device.profile.
-    if(strcmp(config.device_id, config.profile) != 0)
+    if(strcmp(configuration.device_id, configuration.profile) != 0)
     {
         fprintf(stderr, "YAML device.id must match device.profile\n");
 
         return EXIT_FAILURE;
     }
 
-    if(!generate_source(arguments[2], &config))
+    if(!kct_mcu_profile_generator_generate_source(arguments[2], &configuration))
     {
         return EXIT_FAILURE;
     }

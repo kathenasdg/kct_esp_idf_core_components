@@ -289,7 +289,7 @@ esp_err_t kct_cnc_motion_clear_fault(kct_cnc_motion *motion)
     return ESP_OK;
 }
 
-bool kct_cnc_motion_get_fault(const kct_cnc_motion *motion)
+bool kct_cnc_motion_fault_is_latched(const kct_cnc_motion *motion)
 {
     return motion != NULL && motion->fault_latched;
 }

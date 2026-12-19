@@ -28,7 +28,7 @@ idf_component_register(
         freertos
         lvgl
         kct_display_with_mcu_devices
-        kct_touch_display_controller
+        kct_touch_display_and_mcu_development_devices
 )
 
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/kct_build_configuration.cmake")

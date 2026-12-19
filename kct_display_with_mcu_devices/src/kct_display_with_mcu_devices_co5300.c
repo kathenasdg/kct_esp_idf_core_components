@@ -22,7 +22,7 @@ esp_err_t kct_display_with_mcu_devices_co5300_validate_configuration(
     }
 
     if(configuration->bus != KCT_DISPLAY_WITH_MCU_DEVICES_BUS_QSPI ||
-        configuration->color_inversion_enabled ||
+        configuration->colour_inversion_enabled ||
         configuration->initialization_command_count == 0u ||
         configuration->rotation != KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_ZERO)
     {

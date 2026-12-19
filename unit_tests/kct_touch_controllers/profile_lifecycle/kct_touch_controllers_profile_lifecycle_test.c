@@ -44,14 +44,14 @@ esp_err_t i2c_del_master_bus(i2c_master_bus_handle_t handle)
     return delete_result;
 }
 
-esp_err_t kct_touch_controllers_probe_build_configured(i2c_master_bus_handle_t handle, uint8_t *address)
+esp_err_t kct_touch_controllers_probe_from_build_profile(i2c_master_bus_handle_t handle, uint8_t *address)
 {
     CHECK(handle == &bus);
     *address = 0x38;
     return probe_result;
 }
 
-esp_err_t kct_touch_controllers_add_build_configured_i2c_device(i2c_master_bus_handle_t handle,
+esp_err_t kct_touch_controllers_add_i2c_device_from_build_profile(i2c_master_bus_handle_t handle,
     i2c_master_dev_handle_t *output)
 {
     CHECK(handle == &bus);
@@ -59,7 +59,7 @@ esp_err_t kct_touch_controllers_add_build_configured_i2c_device(i2c_master_bus_h
     return ESP_OK;
 }
 
-esp_err_t kct_touch_controllers_initialize_from_build_config(kct_touch_controllers_device *touch,
+esp_err_t kct_touch_controllers_initialize_from_build_profile(kct_touch_controllers_device *touch,
     i2c_master_dev_handle_t handle)
 {
     CHECK(handle == &device);

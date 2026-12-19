@@ -42,7 +42,7 @@ esp_err_t kct_device_session_initialize(kct_device_session *session, bool mount_
     session->last_error.result = ESP_OK;
 
     esp_err_t result =
-        kct_display_with_touch_and_mcu_devices_initialize_from_build_profile(&session->touch_display);
+        kct_touch_display_and_mcu_development_devices_initialize_from_build_profile(&session->touch_display);
 
     // Successful startup is not the same as owning a resource. An I2C bus may remain owned after
     // a failed initialisation/cleanup attempt.
@@ -83,7 +83,7 @@ esp_err_t kct_device_session_initialize(kct_device_session *session, bool mount_
 }
 
 /// @brief Keep touch reads behind a single, familiar get interface.
-esp_err_t kct_device_session_get_touch_points(kct_device_session *session,
+esp_err_t kct_device_session_read_touch_points(kct_device_session *session,
     kct_touch_controllers_point *points, size_t capacity, size_t *count)
 {
     if(session == NULL || !session->display_ready)
@@ -91,7 +91,7 @@ esp_err_t kct_device_session_get_touch_points(kct_device_session *session,
         return ESP_ERR_INVALID_STATE;
     }
 
-    return kct_display_with_touch_and_mcu_devices_read_touch_points(&session->touch_display,
+    return kct_touch_display_and_mcu_development_devices_read_touch_points(&session->touch_display,
         points, capacity, count);
 }
 
@@ -105,7 +105,7 @@ esp_err_t kct_device_session_set_background(kct_device_session *session, uint16_
 
     uint16_t width = 0u;
     uint16_t height = 0u;
-    esp_err_t result = kct_display_with_touch_and_mcu_devices_get_dimensions(
+    esp_err_t result = kct_touch_display_and_mcu_development_devices_get_dimensions(
         &session->touch_display, &width, &height);
 
     if(result != ESP_OK)
@@ -118,12 +118,12 @@ esp_err_t kct_device_session_set_background(kct_device_session *session, uint16_
         return ESP_ERR_INVALID_SIZE;
     }
 
-    return kct_display_with_touch_and_mcu_devices_fill_rectangle(
+    return kct_touch_display_and_mcu_development_devices_fill_rectangle(
         &session->touch_display, 0u, 0u, width - 1u, height - 1u, rgb565_colour);
 }
 
 /// @brief Read the current storage state without probing the SPI bus.
-bool kct_device_session_get_storage_ready(const kct_device_session *session)
+bool kct_device_session_storage_is_ready(const kct_device_session *session)
 {
     return session != NULL && session->storage_ready;
 }
@@ -181,7 +181,7 @@ esp_err_t kct_device_session_deinitialize(kct_device_session *session)
         // The combined shutdown can release one peripheral and fail on another.
         // Stop forwarding operations as soon as teardown begins; retain cleanup ownership.
         session->display_ready = false;
-        result = kct_display_with_touch_and_mcu_devices_deinitialize(&session->touch_display);
+        result = kct_touch_display_and_mcu_development_devices_deinitialize(&session->touch_display);
         session->last_error.operation = KCT_DEVICE_SESSION_OPERATION_DISPLAY_STOP;
         session->last_error.result = result;
 

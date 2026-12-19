@@ -64,7 +64,7 @@ esp_err_t kct_cnc_motion_emergency_stop(kct_cnc_motion *motion);
 esp_err_t kct_cnc_motion_clear_fault(kct_cnc_motion *motion);
 
 /// @brief Query whether the software stop is latched.
-bool kct_cnc_motion_get_fault(const kct_cnc_motion *motion);
+bool kct_cnc_motion_fault_is_latched(const kct_cnc_motion *motion);
 
 /// @brief Run a bounded series of individually checked guarded pulses.
 /// @details No allocation or worker task. The interval is a best-effort software delay, not

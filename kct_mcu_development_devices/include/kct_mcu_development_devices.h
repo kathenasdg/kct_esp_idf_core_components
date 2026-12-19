@@ -1,5 +1,5 @@
 ///
-/// @file kct_mcu_based_development_devices.h
+/// @file kct_mcu_development_devices.h
 ///
 /// @brief Public controller-board data, build-time device selection, and GPIO
 /// lookup APIs.
@@ -18,12 +18,12 @@
 #include "esp_err.h"
 
 #include "kct_esp_microcontrollers.h"
-#include "kct_device_configuration_mcu_based_development_devices.h"
+#include "kct_device_configuration_mcu_development_devices.h"
 #include "kct_device_configuration.h"
 
 /// @brief Report the board declaration alongside current ESP-NOW readiness.
 /// @details The board selection cannot start Wi-Fi or ESP-NOW.
-typedef struct 
+typedef struct
 {
     /// @brief Declared support in the selected board YAML file.
     kct_mcu_development_devices_esp_now_support configured_support;
@@ -43,14 +43,15 @@ const char *kct_mcu_development_devices_describe_esp_now_support(
     kct_mcu_development_devices_esp_now_support support);
 
 /// @brief Pair one board wireless declaration with a live chip check.
-typedef struct 
+typedef struct
 {
     kct_mcu_development_devices_wireless_support configured_support;
     kct_esp_microcontrollers_wireless_information runtime;
 } kct_mcu_development_devices_wireless_report;
 
 /// @brief Inspect Wi-Fi using the selected board's expected capability.
-esp_err_t kct_mcu_development_devices_check_wifi(kct_mcu_development_devices_wireless_report *report);
+esp_err_t kct_mcu_development_devices_check_wifi(
+    kct_mcu_development_devices_wireless_report *report);
 
 /// @brief Inspect Bluetooth Classic using the selected board profile.
 esp_err_t kct_mcu_development_devices_check_bluetooth_classic(
@@ -178,7 +179,8 @@ esp_err_t kct_mcu_development_devices_initialize(kct_mcu_development_devices
 /// memory when companion details are not needed. No heap allocation is performed. The normal
 /// initialise function is equivalent to passing NULL.
 esp_err_t kct_mcu_development_devices_initialize_with_companion_storage(
-    kct_mcu_development_devices *board, kct_esp_microcontrollers_device_snapshot *companion_storage);
+    kct_mcu_development_devices *board,
+    kct_esp_microcontrollers_device_snapshot *companion_storage);
 
 /// @brief Resolves a configured UNO-style digital pin to its ESP-IDF GPIO number.
 /// @param board Initialised board instance populated from the selected YAML.

@@ -8,7 +8,7 @@
 
 idf_component_register(
     SRCS
-        "src/kct_touch_display_controller.c"
+        "src/kct_touch_display_and_mcu_development_devices.c"
     INCLUDE_DIRS
         "include"
     REQUIRES

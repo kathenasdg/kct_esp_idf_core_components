@@ -132,12 +132,12 @@ static esp_err_t kct_display_with_mcu_devices_spi_send_locked(kct_display_with_m
         if(chunk <= sizeof(transaction.tx_data))
         {
             transaction.flags |= SPI_TRANS_USE_TXDATA;
-            for(size_t i = 0u; i < chunk; i++)
+            for(size_t byte_index = 0u; byte_index < chunk; byte_index++)
             {
-                transaction.tx_data[i] = fill ?
-                    ((offset + i) & 1u ? (uint8_t)colour : (uint8_t)(colour >> 8u)) : pixels != NULL
-                        ? (uint8_t)(pixels[(offset + i) / 2u] >> (((offset + i) & 1u) ? 0u : 8u)) :
-                        bytes[offset + i];
+                transaction.tx_data[byte_index] = fill ?
+                    ((offset + byte_index) & 1u ? (uint8_t)colour : (uint8_t)(colour >> 8u)) : pixels != NULL
+                        ? (uint8_t)(pixels[(offset + byte_index) / 2u] >> (((offset + byte_index) & 1u) ? 0u : 8u)) :
+                        bytes[offset + byte_index];
             }
         }
         else
@@ -225,7 +225,7 @@ esp_err_t kct_display_with_mcu_devices_spi_write_command(kct_display_with_mcu_de
 }
 
 /// @brief Write raw data or pixels after a previous display command.
-static esp_err_t kct_spi_data_or_fill(kct_display_with_mcu_devices *display,
+static esp_err_t kct_display_with_mcu_devices_spi_data_or_fill(kct_display_with_mcu_devices *display,
     const uint8_t *data, size_t length, bool fill, uint16_t colour, const uint16_t *pixels)
 {
     if(display == NULL || display->qspi_device == NULL ||
@@ -271,7 +271,7 @@ static esp_err_t kct_spi_data_or_fill(kct_display_with_mcu_devices *display,
 esp_err_t kct_display_with_mcu_devices_spi_write_data(kct_display_with_mcu_devices *display,
     const uint8_t *data, size_t length)
 {
-    return kct_spi_data_or_fill(display, data, length, false, 0u, NULL);
+    return kct_display_with_mcu_devices_spi_data_or_fill(display, data, length, false, 0u, NULL);
 }
 
 esp_err_t kct_display_with_mcu_devices_spi_fill_pixels(kct_display_with_mcu_devices *display,
@@ -282,7 +282,7 @@ esp_err_t kct_display_with_mcu_devices_spi_fill_pixels(kct_display_with_mcu_devi
         return ESP_ERR_INVALID_ARG;
     }
 
-    return kct_spi_data_or_fill(display, NULL, (size_t)pixels * 2u, true, colour, NULL);
+    return kct_display_with_mcu_devices_spi_data_or_fill(display, NULL, (size_t)pixels * 2u, true, colour, NULL);
 }
 
 esp_err_t kct_display_with_mcu_devices_spi_write_rgb565(kct_display_with_mcu_devices *display,
@@ -293,30 +293,30 @@ esp_err_t kct_display_with_mcu_devices_spi_write_rgb565(kct_display_with_mcu_dev
         return ESP_ERR_INVALID_ARG;
     }
 
-    return kct_spi_data_or_fill(display, NULL, count * 2u, false, 0u, pixels);
+    return kct_display_with_mcu_devices_spi_data_or_fill(display, NULL, count * 2u, false, 0u, pixels);
 }
 
 /// @brief Acquire this transport's GPIO lines and optional bus resources.
 esp_err_t kct_display_with_mcu_devices_spi_initialize(kct_display_with_mcu_devices *display)
 {
     // The D/C line must start in data mode before attaching the SPI device.
-    esp_err_t operation_result = gpio_set_direction(
+    esp_err_t result = gpio_set_direction(
         display->configuration.data_command_gpio_number, GPIO_MODE_OUTPUT);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(display->configuration.data_command_gpio_number, 1);
-    if(operation_result != ESP_OK)
+    result = gpio_set_level(display->configuration.data_command_gpio_number, 1);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_display_with_mcu_devices_serial_common_initialize_pins(display);
-    if(operation_result != ESP_OK)
+    result = kct_display_with_mcu_devices_serial_common_initialize_pins(display);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     return kct_display_with_mcu_devices_serial_common_open_bus(display, false);
@@ -329,10 +329,10 @@ esp_err_t kct_display_with_mcu_devices_spi_deinitialize(kct_display_with_mcu_dev
 
     // Release the SPI device and bus before returning serial-control GPIOs to their reset state.
     // A bus error is a fatal cleanup failure.
-    esp_err_t operation_result = kct_display_with_mcu_devices_serial_common_close_bus(display);
-    if(operation_result != ESP_OK)
+    esp_err_t result = kct_display_with_mcu_devices_serial_common_close_bus(display);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     if(display->qspi_dma_buffers[0] != NULL)
@@ -358,10 +358,10 @@ esp_err_t kct_display_with_mcu_devices_spi_deinitialize(kct_display_with_mcu_dev
             continue;
         }
 
-        operation_result = gpio_reset_pin(owned_gpio_numbers[pin_index]);
-        if(operation_result != ESP_OK && first_error == ESP_OK)
+        result = gpio_reset_pin(owned_gpio_numbers[pin_index]);
+        if(result != ESP_OK && first_error == ESP_OK)
         {
-            first_error = operation_result;
+            first_error = result;
         }
     }
 

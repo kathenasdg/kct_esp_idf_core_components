@@ -13,7 +13,7 @@
 #include <stddef.h>
 
 #include "kct_device_configuration_display_with_mcu_devices.h"
-#include "kct_device_configuration_mcu_based_development_devices.h"
+#include "kct_device_configuration_mcu_development_devices.h"
 #include "kct_device_configuration_capabilities.h"
 
 /// @brief Common identity view without changing the existing generated structures.

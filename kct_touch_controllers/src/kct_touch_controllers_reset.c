@@ -34,23 +34,23 @@ static esp_err_t kct_touch_controllers_reset_active_low(gpio_num_t reset_gpio_nu
         .intr_type = GPIO_INTR_DISABLE
     };
 
-    esp_err_t operation_result = gpio_config(&configuration);
-    if(operation_result != ESP_OK)
+    esp_err_t result = gpio_config(&configuration);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(reset_gpio_number, 0u);
-    if(operation_result != ESP_OK)
+    result = gpio_set_level(reset_gpio_number, 0u);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     vTaskDelay(pdMS_TO_TICKS(10u));
-    operation_result = gpio_set_level(reset_gpio_number, 1u);
-    if(operation_result != ESP_OK)
+    result = gpio_set_level(reset_gpio_number, 1u);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     vTaskDelay(pdMS_TO_TICKS(ready_delay_milliseconds));

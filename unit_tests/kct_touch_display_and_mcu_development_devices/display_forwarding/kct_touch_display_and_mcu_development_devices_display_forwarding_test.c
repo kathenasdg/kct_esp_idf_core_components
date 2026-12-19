@@ -1,5 +1,5 @@
 ///
-/// @file kct_touch_display_controller_display_forwarding_test.c
+/// @file kct_touch_display_and_mcu_development_devices_display_forwarding_test.c
 ///
 /// @brief Verify display delegation and touch-display lifetime management.
 ///
@@ -11,7 +11,7 @@
 #include <string.h>
 
 #include "kct_unit_test_check.h"
-#include "kct_touch_display_controller.h"
+#include "kct_touch_display_and_mcu_development_devices.h"
 
 static unsigned forwarded_call_count;
 static unsigned removed_device_count;
@@ -177,8 +177,8 @@ esp_err_t kct_display_with_mcu_devices_draw_rgb565(kct_display_with_mcu_devices 
     unexpected_dependency_call(__func__);
 }
 
-/// @brief Test double for kct_display_with_mcu_devices_invert_color().
-esp_err_t kct_display_with_mcu_devices_invert_color(kct_display_with_mcu_devices *display,
+/// @brief Test double for kct_display_with_mcu_devices_invert_colour().
+esp_err_t kct_display_with_mcu_devices_invert_colour(kct_display_with_mcu_devices *display,
     bool enabled)
 {
     (void)display;
@@ -298,31 +298,31 @@ esp_err_t kct_display_with_mcu_devices_fill_rectangle(kct_display_with_mcu_devic
 /// @brief Verify display delegation and touch-display lifetime management.
 static void test_display_forwarding_and_lifecycle(void)
 {
-    kct_display_with_touch_and_mcu_devices controller = {0};
+    kct_touch_display_and_mcu_development_devices controller = {0};
     uint16_t width = 0;
     uint16_t height = 0;
 
     // Reject delegation before the combined controller is ready.
-    kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_display_with_touch_and_mcu_devices_get_dimensions(&controller, &width, &height),
+    kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_touch_display_and_mcu_development_devices_get_dimensions(&controller, &width, &height),
         __FILE__, __LINE__);
-    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_display_with_touch_and_mcu_devices_fill_rectangle(&controller, 1, 2, 3, 4, 0xf800),
+    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_touch_display_and_mcu_development_devices_fill_rectangle(&controller, 1, 2, 3, 4, 0xf800),
         __FILE__, __LINE__);
     kct_unit_test_check(0u == forwarded_call_count, __FILE__, __LINE__);
 
     // Forward display operations and preserve the underlying failure result.
     controller.initialized = true;
-    kct_unit_test_check(ESP_OK == kct_display_with_touch_and_mcu_devices_get_dimensions(&controller,
+    kct_unit_test_check(ESP_OK == kct_touch_display_and_mcu_development_devices_get_dimensions(&controller,
         &width, &height), __FILE__, __LINE__);
     kct_unit_test_check(480 == width, __FILE__, __LINE__);
     kct_unit_test_check(272 == height, __FILE__, __LINE__);
-    kct_unit_test_check(ESP_ERR_TIMEOUT == kct_display_with_touch_and_mcu_devices_fill_rectangle(&controller, 1, 2, 3, 4, 0xf800),
+    kct_unit_test_check(ESP_ERR_TIMEOUT == kct_touch_display_and_mcu_development_devices_fill_rectangle(&controller, 1, 2, 3, 4, 0xf800),
         __FILE__, __LINE__);
     kct_unit_test_check(2u == forwarded_call_count, __FILE__, __LINE__);
 
     // Configure the borrowed I2C bus and touch controller.
     controller.initialized = false;
-    kct_display_with_touch_and_mcu_devices_configuration configuration = {0};
-    kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_display_with_touch_and_mcu_devices_initialize(&controller, &configuration),
+    kct_touch_display_and_mcu_development_devices_configuration configuration = {0};
+    kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_touch_display_and_mcu_development_devices_initialize(&controller, &configuration),
         __FILE__, __LINE__);
     configuration.touch_i2c_bus_handle = &bus_token;
     configuration.touch_i2c_clock_frequency_hertz = 100000;
@@ -332,7 +332,7 @@ static void test_display_forwarding_and_lifecycle(void)
 
     // A failed touch startup removes the device without starting or stopping the display.
     touch_failure = true;
-    kct_unit_test_check(ESP_FAIL == kct_display_with_touch_and_mcu_devices_initialize(&controller,
+    kct_unit_test_check(ESP_FAIL == kct_touch_display_and_mcu_development_devices_initialize(&controller,
         &configuration), __FILE__, __LINE__);
     kct_unit_test_check(!controller.initialized && !controller.touch_i2c_device_registered &&
         !controller.display_initialization_attempted, __FILE__, __LINE__);
@@ -343,7 +343,7 @@ static void test_display_forwarding_and_lifecycle(void)
 
     // Release the registered touch device if display initialisation fails.
     display_failure = true;
-    kct_unit_test_check(ESP_ERR_TIMEOUT == kct_display_with_touch_and_mcu_devices_initialize(&controller, &configuration),
+    kct_unit_test_check(ESP_ERR_TIMEOUT == kct_touch_display_and_mcu_development_devices_initialize(&controller, &configuration),
         __FILE__, __LINE__);
     kct_unit_test_check(!controller.initialized && !controller.touch_i2c_device_registered &&
         !controller.display_initialization_attempted, __FILE__, __LINE__);
@@ -352,11 +352,11 @@ static void test_display_forwarding_and_lifecycle(void)
 
     // Retry initialisation, then release the owned resources.
     display_failure = false;
-    kct_unit_test_check(ESP_OK == kct_display_with_touch_and_mcu_devices_initialize(&controller,
+    kct_unit_test_check(ESP_OK == kct_touch_display_and_mcu_development_devices_initialize(&controller,
         &configuration), __FILE__, __LINE__);
     kct_unit_test_check(controller.initialized && controller.touch_i2c_device_registered,
         __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_display_with_touch_and_mcu_devices_deinitialize(&controller),
+    kct_unit_test_check(ESP_OK == kct_touch_display_and_mcu_development_devices_deinitialize(&controller),
         __FILE__, __LINE__);
     kct_unit_test_check(2u == removed_device_count, __FILE__, __LINE__);
     kct_unit_test_check(2u == display_stop_count, __FILE__, __LINE__);

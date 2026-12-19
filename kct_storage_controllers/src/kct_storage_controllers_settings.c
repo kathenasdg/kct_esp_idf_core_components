@@ -31,19 +31,19 @@ typedef struct
     uint8_t payload[KCT_SETTINGS_BYTES];
     uint8_t reserved[2];
     uint32_t checksum;
-} kct_settings_record;
+} kct_storage_controllers_settings_record;
 
-_Static_assert(sizeof(kct_settings_record) == 140u,
+_Static_assert(sizeof(kct_storage_controllers_settings_record) == 140u,
     "Unexpected settings record size");
-_Static_assert(offsetof(kct_settings_record, payload) == 6u,
+_Static_assert(offsetof(kct_storage_controllers_settings_record, payload) == 6u,
     "Unexpected settings payload offset");
-_Static_assert(offsetof(kct_settings_record, reserved) == 134u,
+_Static_assert(offsetof(kct_storage_controllers_settings_record, reserved) == 134u,
     "Unexpected settings reserved offset");
-_Static_assert(offsetof(kct_settings_record, checksum) == 136u,
+_Static_assert(offsetof(kct_storage_controllers_settings_record, checksum) == 136u,
     "Unexpected settings checksum offset");
 
 /// @brief Update a CRC one byte at a time; no lookup table or heap memory.
-static uint32_t kct_settings_crc_byte(uint32_t crc, uint8_t value)
+static uint32_t kct_storage_controllers_settings_crc_byte(uint32_t crc, uint8_t value)
 {
     // Toggle mask bits in crc using value.
     crc ^= value;
@@ -56,35 +56,34 @@ static uint32_t kct_settings_crc_byte(uint32_t crc, uint8_t value)
 }
 
 /// @brief Cover all meaningful fields but not reserved bytes.
-static uint32_t kct_settings_checksum(const kct_settings_record *record)
+static uint32_t kct_storage_controllers_settings_checksum(const kct_storage_controllers_settings_record *record)
 {
-    size_t index;
     uint32_t crc = UINT32_MAX;
-    for(index = 0u; index < 4u; index++)
+    for(size_t index = 0u; index < 4u; index++)
     {
-        crc = kct_settings_crc_byte(crc,
+        crc = kct_storage_controllers_settings_crc_byte(crc,
             (uint8_t)(record->sequence >> (index * 8u)));
     }
 
-    crc = kct_settings_crc_byte(crc, (uint8_t)record->payload_length_bytes);
-    crc = kct_settings_crc_byte(crc, (uint8_t)(record->payload_length_bytes >> 8u));
+    crc = kct_storage_controllers_settings_crc_byte(crc, (uint8_t)record->payload_length_bytes);
+    crc = kct_storage_controllers_settings_crc_byte(crc, (uint8_t)(record->payload_length_bytes >> 8u));
 
-    for(index = 0u; index < record->payload_length_bytes; index++)
+    for(size_t index = 0u; index < record->payload_length_bytes; index++)
     {
-        crc = kct_settings_crc_byte(crc, record->payload[index]);
+        crc = kct_storage_controllers_settings_crc_byte(crc, record->payload[index]);
     }
 
     return crc ^ UINT32_MAX;
 }
 
-static bool kct_settings_valid(const kct_settings_record *record)
+static bool kct_storage_controllers_settings_valid(const kct_storage_controllers_settings_record *record)
 {
     return record->payload_length_bytes <= KCT_SETTINGS_BYTES &&
-        record->checksum == kct_settings_checksum(record);
+        record->checksum == kct_storage_controllers_settings_checksum(record);
 }
 
 /// @brief Compare wrapped generation counters without signed overflow.
-static bool kct_settings_newer(uint32_t first, uint32_t second)
+static bool kct_storage_controllers_settings_newer(uint32_t first, uint32_t second)
 {
     const uint32_t difference = first - second;
 
@@ -92,15 +91,15 @@ static bool kct_settings_newer(uint32_t first, uint32_t second)
 }
 
 /// @brief Distinguish an absent or malformed slot from an NVS read failure.
-static esp_err_t kct_settings_read_slot(nvs_handle_t handle, const char *key,
-    kct_settings_record *record, bool *valid)
+static esp_err_t kct_storage_controllers_settings_read_slot(nvs_handle_t handle, const char *key,
+    kct_storage_controllers_settings_record *record, bool *valid)
 {
     size_t size = sizeof(*record);
     *valid = false;
     esp_err_t result = nvs_get_blob(handle, key, (uint8_t *)record, &size);
     if(result == ESP_OK)
     {
-        *valid = size == sizeof(*record) && kct_settings_valid(record);
+        *valid = size == sizeof(*record) && kct_storage_controllers_settings_valid(record);
 
         return ESP_OK;
     }
@@ -114,17 +113,18 @@ static esp_err_t kct_settings_read_slot(nvs_handle_t handle, const char *key,
     return result;
 }
 
-static esp_err_t kct_settings_read_slots(nvs_handle_t handle,
-    kct_settings_record *first, bool *has_first, kct_settings_record *second, bool *has_second)
+static esp_err_t kct_storage_controllers_settings_read_slots(nvs_handle_t handle,
+    kct_storage_controllers_settings_record *first, bool *has_first,
+        kct_storage_controllers_settings_record *second, bool *has_second)
 {
-    esp_err_t result = kct_settings_read_slot(handle, "slot_a", first, has_first);
+    esp_err_t result = kct_storage_controllers_settings_read_slot(handle, "slot_a", first, has_first);
 
     return result == ESP_OK ?
-        kct_settings_read_slot(handle, "slot_b", second, has_second) : result;
+        kct_storage_controllers_settings_read_slot(handle, "slot_b", second, has_second) : result;
 }
 
 /// @brief The caller supplies a namespace, not an arbitrary NVS key.
-static esp_err_t kct_settings_open(const char *name, nvs_open_mode_t mode, nvs_handle_t *handle)
+static esp_err_t kct_storage_controllers_settings_open(const char *name, nvs_open_mode_t mode, nvs_handle_t *handle)
 {
     if(name == NULL || name[0] == '\0' || strlen(name) > 15u)
     {
@@ -154,17 +154,17 @@ esp_err_t kct_storage_controllers_settings_save(
     }
 
     nvs_handle_t handle = 0;
-    esp_err_t result = kct_settings_open(namespace_name, NVS_READWRITE, &handle);
+    esp_err_t result = kct_storage_controllers_settings_open(namespace_name, NVS_READWRITE, &handle);
     if(result != ESP_OK)
     {
         return result;
     }
 
-    kct_settings_record first = {0};
-    kct_settings_record second = {0};
+    kct_storage_controllers_settings_record first = {0};
+    kct_storage_controllers_settings_record second = {0};
     bool has_first = false;
     bool has_second = false;
-    result = kct_settings_read_slots(handle, &first, &has_first, &second, &has_second);
+    result = kct_storage_controllers_settings_read_slots(handle, &first, &has_first, &second, &has_second);
     if(result != ESP_OK)
     {
         // An unreadable slot may be the last good copy. Do not choose a write target.
@@ -173,7 +173,7 @@ esp_err_t kct_storage_controllers_settings_save(
     }
 
     const bool first_is_newer = has_first && (!has_second ||
-        kct_settings_newer(first.sequence, second.sequence));
+        kct_storage_controllers_settings_newer(first.sequence, second.sequence));
     const uint32_t next_sequence = first_is_newer ? first.sequence + 1u :
         has_second ? second.sequence + 1u : 1u;
     const char *target = first_is_newer ? "slot_b" : "slot_a";
@@ -187,7 +187,7 @@ esp_err_t kct_storage_controllers_settings_save(
         memcpy(first.payload, data, length);
     }
 
-    first.checksum = kct_settings_checksum(&first);
+    first.checksum = kct_storage_controllers_settings_checksum(&first);
     result = nvs_set_blob(handle, target, (const uint8_t *)&first, sizeof(first));
     if(result == ESP_OK)
     {
@@ -208,7 +208,7 @@ esp_err_t kct_storage_controllers_settings_load(const char *namespace_name, uint
     *length = 0u;
 
     nvs_handle_t handle = 0;
-    esp_err_t result = kct_settings_open(namespace_name, NVS_READONLY, &handle);
+    esp_err_t result = kct_storage_controllers_settings_open(namespace_name, NVS_READONLY, &handle);
     if(result == ESP_ERR_NVS_NOT_FOUND)
     {
         // Loading a new namespace means no settings have been saved yet.
@@ -220,11 +220,11 @@ esp_err_t kct_storage_controllers_settings_load(const char *namespace_name, uint
         return result;
     }
 
-    kct_settings_record first = {0};
-    kct_settings_record second = {0};
+    kct_storage_controllers_settings_record first = {0};
+    kct_storage_controllers_settings_record second = {0};
     bool has_first = false;
     bool has_second = false;
-    result = kct_settings_read_slots(handle, &first, &has_first, &second, &has_second);
+    result = kct_storage_controllers_settings_read_slots(handle, &first, &has_first, &second, &has_second);
     nvs_close(handle);
     if(result != ESP_OK)
     {
@@ -236,8 +236,8 @@ esp_err_t kct_storage_controllers_settings_load(const char *namespace_name, uint
         return ESP_ERR_NOT_FOUND;
     }
 
-    const kct_settings_record *newest = has_first && (!has_second ||
-        kct_settings_newer(first.sequence, second.sequence)) ? &first : &second;
+    const kct_storage_controllers_settings_record *newest = has_first && (!has_second ||
+        kct_storage_controllers_settings_newer(first.sequence, second.sequence)) ? &first : &second;
     *length = newest->payload_length_bytes;
     if(newest->payload_length_bytes > capacity)
     {

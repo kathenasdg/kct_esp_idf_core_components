@@ -35,7 +35,7 @@ set_property(CACHE KCT_MCU_DEVELOPMENT_DEVICES_DEVICE PROPERTY STRINGS
 set(_kct_display_with_mcu_devices_yaml
     "${CMAKE_CURRENT_LIST_DIR}/devices/display_with_mcu_devices/${KCT_DISPLAY_WITH_MCU_CONFIGURATION_DEVICE}.yaml")
 set(_kct_mcu_development_devices_yaml
-    "${CMAKE_CURRENT_LIST_DIR}/devices/mcu_based_development_devices/${KCT_MCU_DEVELOPMENT_DEVICES_DEVICE}.yaml")
+    "${CMAKE_CURRENT_LIST_DIR}/devices/mcu_development_devices/${KCT_MCU_DEVELOPMENT_DEVICES_DEVICE}.yaml")
 # Fail at configure time if either requested profile has no matching YAML. This avoids compiling
 # with silently substituted default wiring.
 if(NOT EXISTS "${_kct_display_with_mcu_devices_yaml}")
@@ -72,9 +72,9 @@ set(_kct_display_with_mcu_devices_source
 set(_kct_mcu_development_devices_source
     "${CMAKE_CURRENT_BINARY_DIR}/kct_device_configuration_mcu_development_devices_build_config_${KCT_MCU_DEVELOPMENT_DEVICES_DEVICE}.c")
 set(_kct_display_with_mcu_devices_generator_source
-    "${CMAKE_CURRENT_LIST_DIR}/tools/kct_device_configuration_display_controller_boards_config_generator.c")
+    "${CMAKE_CURRENT_LIST_DIR}/tools/kct_device_configuration_display_with_mcu_devices_config_generator.c")
 set(_kct_mcu_development_devices_generator_source
-    "${CMAKE_CURRENT_LIST_DIR}/tools/kct_device_configuration_mcu_based_development_devices_config_generator.c")
+    "${CMAKE_CURRENT_LIST_DIR}/tools/kct_device_configuration_mcu_development_devices_config_generator.c")
 
 # Register before custom commands because ESP-IDF initially loads the component in CMake script mode
 # to discover dependencies.

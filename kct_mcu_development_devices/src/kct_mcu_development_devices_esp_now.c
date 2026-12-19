@@ -10,7 +10,7 @@
 
 #include <string.h>
 
-#include "kct_mcu_based_development_devices.h"
+#include "kct_mcu_development_devices.h"
 
 /// @brief Keep configuration and runtime information separate.
 esp_err_t kct_mcu_development_devices_inspect_esp_now(

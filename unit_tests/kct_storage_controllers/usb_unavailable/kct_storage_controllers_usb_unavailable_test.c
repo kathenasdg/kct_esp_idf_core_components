@@ -38,12 +38,12 @@ static void test_usb_unavailable(void)
         __FILE__, __LINE__);
     kct_unit_test_check(ESP_ERR_NOT_SUPPORTED == kct_storage_controllers_usb_get_cleanup_error(&storage),
         __FILE__, __LINE__);
-    kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_storage_controllers_usb_get(&storage,
+    kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_storage_controllers_usb_read_text(&storage,
         "test.txt", contents, 0u), __FILE__, __LINE__);
-    kct_unit_test_check(ESP_ERR_NOT_SUPPORTED == kct_storage_controllers_usb_get(&storage,
+    kct_unit_test_check(ESP_ERR_NOT_SUPPORTED == kct_storage_controllers_usb_read_text(&storage,
         "test.txt", contents, sizeof(contents)), __FILE__, __LINE__);
     kct_unit_test_check(strcmp(contents, "unchanged") == 0, __FILE__, __LINE__);
-    kct_unit_test_check(ESP_ERR_NOT_SUPPORTED == kct_storage_controllers_usb_set(&storage,
+    kct_unit_test_check(ESP_ERR_NOT_SUPPORTED == kct_storage_controllers_usb_write_text(&storage,
         "test.txt", contents), __FILE__, __LINE__);
     kct_unit_test_check(ESP_ERR_NOT_SUPPORTED == kct_storage_controllers_usb_deinitialize(&storage),
         __FILE__, __LINE__);

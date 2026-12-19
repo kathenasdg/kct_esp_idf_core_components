@@ -18,7 +18,7 @@
 #include "kct_esp_microcontrollers_cpu_diagnostics.h"
 
 // Calculate floor(1000 * busy / elapsed) without overflowing uint64_t.
-static uint16_t busy_per_millisecond(uint64_t busy, uint64_t elapsed)
+static uint16_t kct_esp_microcontrollers_cpu_busy_per_millisecond(uint64_t busy, uint64_t elapsed)
 {
     if(busy <= UINT64_MAX / 1000u)
     {
@@ -124,7 +124,7 @@ esp_err_t kct_esp_microcontrollers_sample_cpu_diagnostics(
             valid = false;
             break;
         }
-        busy[core] = busy_per_millisecond(elapsed - idle_delta, elapsed);
+        busy[core] = kct_esp_microcontrollers_cpu_busy_per_millisecond(elapsed - idle_delta, elapsed);
     }
     diagnostics->total_runtime = total;
     diagnostics->core_count = (uint8_t)cores;

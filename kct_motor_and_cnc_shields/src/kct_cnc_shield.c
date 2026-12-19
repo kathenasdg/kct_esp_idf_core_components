@@ -89,10 +89,10 @@ static esp_err_t kct_cnc_shield_configure_input(gpio_num_t gpio_number)
         return ESP_OK;
     }
 
-    esp_err_t operation_result = gpio_set_direction(gpio_number, GPIO_MODE_INPUT);
-    if(operation_result != ESP_OK)
+    esp_err_t result = gpio_set_direction(gpio_number, GPIO_MODE_INPUT);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     return gpio_set_pull_mode(gpio_number, GPIO_PULLUP_ONLY);
@@ -155,12 +155,12 @@ static esp_err_t kct_cnc_shield_validate_gpio_assignments(
 {
     gpio_num_t configured_gpio_numbers[KCT_CNC_SHIELD_MAXIMUM_CONFIGURED_GPIO_COUNT];
     size_t configured_gpio_count = 0u;
-    esp_err_t operation_result = kct_motor_gpio_add_unique(configuration->shared_enable_gpio_number,
+    esp_err_t result = kct_motor_gpio_add_unique(configuration->shared_enable_gpio_number,
         configured_gpio_numbers, &configured_gpio_count, KCT_CNC_SHIELD_MAXIMUM_CONFIGURED_GPIO_COUNT);
 
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     const kct_cnc_axis_configuration *axis_configurations[4];
@@ -189,14 +189,14 @@ static esp_err_t kct_cnc_shield_validate_gpio_assignments(
 
         for(size_t pin_index = 0u; pin_index < 7u; pin_index++)
         {
-            operation_result = kct_cnc_shield_add_optional_gpio(
+            result = kct_cnc_shield_add_optional_gpio(
                 axis_gpio_numbers[pin_index],
                 configured_gpio_numbers,
                 &configured_gpio_count);
 
-            if(operation_result != ESP_OK)
+            if(result != ESP_OK)
             {
-                return operation_result;
+                return result;
             }
         }
     }
@@ -214,83 +214,83 @@ static esp_err_t kct_cnc_shield_configure_axis(const kct_cnc_axis_configuration 
         return ESP_OK;
     }
 
-    esp_err_t operation_result = kct_motor_gpio_configure_output(axis_configuration->step_gpio_number);
-    if(operation_result != ESP_OK)
+    esp_err_t result = kct_motor_gpio_configure_output(axis_configuration->step_gpio_number);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_motor_gpio_configure_output(axis_configuration->direction_gpio_number);
-    if(operation_result != ESP_OK)
+    result = kct_motor_gpio_configure_output(axis_configuration->direction_gpio_number);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_motor_gpio_configure_output(
+    result = kct_motor_gpio_configure_output(
         axis_configuration->microstep_one_gpio_number);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_motor_gpio_configure_output(
+    result = kct_motor_gpio_configure_output(
         axis_configuration->microstep_two_gpio_number);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_motor_gpio_configure_output(
+    result = kct_motor_gpio_configure_output(
         axis_configuration->microstep_three_gpio_number);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_cnc_shield_configure_input(
+    result = kct_cnc_shield_configure_input(
         axis_configuration->minimum_limit_gpio_number);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_cnc_shield_configure_input(
+    result = kct_cnc_shield_configure_input(
             axis_configuration->maximum_limit_gpio_number);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(axis_configuration->step_gpio_number, 0);
-    if(operation_result != ESP_OK)
+    result = gpio_set_level(axis_configuration->step_gpio_number, 0);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(axis_configuration->direction_gpio_number, 0);
-    if(operation_result != ESP_OK)
+    result = gpio_set_level(axis_configuration->direction_gpio_number, 0);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     if(axis_configuration->microstep_one_gpio_number >= 0)
     {
-        operation_result = gpio_set_level(axis_configuration->microstep_one_gpio_number, 0);
-        if(operation_result != ESP_OK)
+        result = gpio_set_level(axis_configuration->microstep_one_gpio_number, 0);
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
-        operation_result = gpio_set_level(axis_configuration->microstep_two_gpio_number, 0);
-        if(operation_result != ESP_OK)
+        result = gpio_set_level(axis_configuration->microstep_two_gpio_number, 0);
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
-        operation_result = gpio_set_level(axis_configuration->microstep_three_gpio_number, 0);
-        if(operation_result != ESP_OK)
+        result = gpio_set_level(axis_configuration->microstep_three_gpio_number, 0);
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
     }
 
@@ -333,75 +333,75 @@ esp_err_t kct_cnc_shield_initialize(kct_cnc_shield *shield,
         return ESP_ERR_INVALID_ARG;
     }
 
-    esp_err_t operation_result = kct_cnc_shield_validate_axis(&configuration->x_axis);
-    if(operation_result != ESP_OK)
+    esp_err_t result = kct_cnc_shield_validate_axis(&configuration->x_axis);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_cnc_shield_validate_axis(&configuration->y_axis);
-    if(operation_result != ESP_OK)
+    result = kct_cnc_shield_validate_axis(&configuration->y_axis);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_cnc_shield_validate_axis(&configuration->z_axis);
-    if(operation_result != ESP_OK)
+    result = kct_cnc_shield_validate_axis(&configuration->z_axis);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_cnc_shield_validate_axis(&configuration->a_axis);
-    if(operation_result != ESP_OK)
+    result = kct_cnc_shield_validate_axis(&configuration->a_axis);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_cnc_shield_validate_gpio_assignments(configuration);
-    if(operation_result != ESP_OK)
+    result = kct_cnc_shield_validate_gpio_assignments(configuration);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     memset(shield, 0, sizeof(*shield));
     shield->configuration = *configuration;
     shield->configuration_captured = true;
 
-    operation_result = gpio_set_direction(configuration->shared_enable_gpio_number, GPIO_MODE_OUTPUT);
-    if(operation_result != ESP_OK)
+    result = gpio_set_direction(configuration->shared_enable_gpio_number, GPIO_MODE_OUTPUT);
+    if(result != ESP_OK)
     {
         kct_cnc_shield_deinitialize(shield);
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(configuration->shared_enable_gpio_number,
+    result = gpio_set_level(configuration->shared_enable_gpio_number,
         configuration->enable_active_high ? 0 : 1);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
         kct_cnc_shield_deinitialize(shield);
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_cnc_shield_configure_axis(&configuration->x_axis);
-    if(operation_result == ESP_OK)
+    result = kct_cnc_shield_configure_axis(&configuration->x_axis);
+    if(result == ESP_OK)
     {
-        operation_result = kct_cnc_shield_configure_axis(&configuration->y_axis);
+        result = kct_cnc_shield_configure_axis(&configuration->y_axis);
     }
 
-    if(operation_result == ESP_OK)
+    if(result == ESP_OK)
     {
-        operation_result = kct_cnc_shield_configure_axis(&configuration->z_axis);
+        result = kct_cnc_shield_configure_axis(&configuration->z_axis);
     }
 
-    if(operation_result == ESP_OK)
+    if(result == ESP_OK)
     {
-        operation_result = kct_cnc_shield_configure_axis(&configuration->a_axis);
+        result = kct_cnc_shield_configure_axis(&configuration->a_axis);
     }
 
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
         kct_cnc_shield_deinitialize(shield);
-        return operation_result;
+        return result;
     }
 
     shield->initialized = true;
@@ -427,12 +427,12 @@ esp_err_t kct_cnc_shield_deinitialize(kct_cnc_shield *shield)
 
     // Fail closed: leave ENABLE driven inactive throughout and after teardown. Never reset this
     // pin to an uncontrolled input state.
-    esp_err_t operation_result = gpio_set_level(
+    esp_err_t result = gpio_set_level(
         shield->configuration.shared_enable_gpio_number,
         shield->configuration.enable_active_high ? 0 : 1);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result; // Retain ownership so cleanup can be retried.
+        return result; // Retain ownership so cleanup can be retried.
     }
 
     const kct_cnc_axis_configuration *axis_configurations[4];
@@ -474,10 +474,10 @@ esp_err_t kct_cnc_shield_deinitialize(kct_cnc_shield *shield)
     esp_err_t first_error = ESP_OK;
     for(pin_index = 0u; pin_index < gpio_count; pin_index++)
     {
-        operation_result = gpio_reset_pin(gpio_numbers[pin_index]);
-        if(operation_result != ESP_OK && first_error == ESP_OK)
+        result = gpio_reset_pin(gpio_numbers[pin_index]);
+        if(result != ESP_OK && first_error == ESP_OK)
         {
-            first_error = operation_result;
+            first_error = result;
         }
     }
 
@@ -558,10 +558,10 @@ esp_err_t kct_cnc_shield_pulse_axis(kct_cnc_shield *shield, kct_cnc_axis axis)
         return ESP_ERR_INVALID_STATE;
     }
 
-    esp_err_t operation_result = gpio_set_level(axis_configuration->step_gpio_number, 1);
-    if(operation_result != ESP_OK)
+    esp_err_t result = gpio_set_level(axis_configuration->step_gpio_number, 1);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
     esp_rom_delay_us(shield->configuration.step_pulse_high_microseconds);
 

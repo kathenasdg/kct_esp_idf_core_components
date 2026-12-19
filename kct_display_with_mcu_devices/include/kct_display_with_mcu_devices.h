@@ -107,7 +107,7 @@ typedef struct
 } kct_display_with_mcu_devices_rgb_configuration;
 
 /// @brief Describes the panel, GPIO bus, orientation, and optional initialisation sequence.
-/// @note Set color_inversion_enabled to apply device's preferred initial colour state after
+/// @note Set colour_inversion_enabled to apply device's preferred initial colour state after
 /// panel setup.
 typedef struct
 {
@@ -151,7 +151,7 @@ typedef struct
     /// @brief True if the backlight output is present.
     bool backlight_gpio_configured;
     /// @brief Enable colour inversion during initialisation.
-    bool color_inversion_enabled;
+    bool colour_inversion_enabled;
     /// @brief SPI host: 0/default or 1=SPI2, 2=SPI3.
     uint8_t qspi_host;
 } kct_display_with_mcu_devices_configuration;
@@ -303,12 +303,12 @@ esp_err_t kct_display_with_mcu_devices_set_backlight(kct_display_with_mcu_device
 
 /// @brief Enables or disables display colour inversion on supported controllers.
 /// @param display Initialised display object.
-/// @param invert_color_data True to enable colour inversion; false to disable it.
+/// @param invert_colour_data True to enable colour inversion; false to disable it.
 /// @return ESP_OK on success, ESP_ERR_NOT_SUPPORTED for controllers without an implemented
 /// inversion command, or another ESP-IDF error.
 /// @note NV3041A and ST7796S use MIPI DCS INVON (0x21) / INVOFF (0x20).
-esp_err_t kct_display_with_mcu_devices_invert_color(kct_display_with_mcu_devices *display,
-    bool invert_color_data);
+esp_err_t kct_display_with_mcu_devices_invert_colour(kct_display_with_mcu_devices *display,
+    bool invert_colour_data);
 
 /// @brief Transmits one command byte to the selected display controller.
 /// @note ST7701S uses 3-wire SPI only during initialisation; runtime commands return

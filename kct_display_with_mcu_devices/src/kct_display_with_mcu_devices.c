@@ -272,28 +272,28 @@ esp_err_t kct_display_with_mcu_devices_initialize(
         display->active_height_pixels = configuration->panel_width_pixels;
     }
 
-    esp_err_t operation_result =
+    esp_err_t result =
         kct_display_with_mcu_devices_protocol_initialize(display);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
         kct_display_with_mcu_devices_deinitialize(display);
 
-        return operation_result;
+        return result;
     }
 
     if(configuration->reset_gpio_number >= 0)
     {
-        operation_result = gpio_set_level(configuration->reset_gpio_number, 0);
-        if(operation_result == ESP_OK)
+        result = gpio_set_level(configuration->reset_gpio_number, 0);
+        if(result == ESP_OK)
         {
             kct_display_with_mcu_devices_protocol_delay(20u);
-            operation_result = gpio_set_level(configuration->reset_gpio_number, 1);
+            result = gpio_set_level(configuration->reset_gpio_number, 1);
         }
 
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
             kct_display_with_mcu_devices_deinitialize(display);
-            return operation_result;
+            return result;
         }
         kct_display_with_mcu_devices_protocol_delay(120u);
     }
@@ -309,35 +309,35 @@ esp_err_t kct_display_with_mcu_devices_initialize(
     // The bus is ready. Only now may chip startup commands access it.
     // A failed chip setup still follows the common teardown path below.
     display->initialized = true;
-    operation_result = kct_display_with_mcu_devices_chip_initialize(display);
+    result = kct_display_with_mcu_devices_chip_initialize(display);
 
     /// The caller owns these borrowed pointers; retain no copy after
     /// initialisation.
     display->configuration.initialization_commands = NULL;
     display->configuration.initialization_command_count = 0u;
 
-    if(operation_result == ESP_OK && configuration->color_inversion_enabled)
+    if(result == ESP_OK && configuration->colour_inversion_enabled)
     {
-        operation_result = kct_display_with_mcu_devices_invert_color(display, true);
+        result = kct_display_with_mcu_devices_invert_colour(display, true);
     }
 
     // RGB pixel scanout starts only after the serial control sequence.
-    if(operation_result == ESP_OK && configuration->bus ==
+    if(result == ESP_OK && configuration->bus ==
         KCT_DISPLAY_WITH_MCU_DEVICES_BUS_RGB)
     {
-        operation_result = kct_display_with_mcu_devices_rgb_start(display);
+        result = kct_display_with_mcu_devices_rgb_start(display);
     }
 
     // The panel driver has copied the RGB signals and timings it needs.
     // Do not retain a pointer to the caller's temporary configuration.
     display->configuration.rgb = NULL;
 
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
         kct_display_with_mcu_devices_deinitialize(display);
     }
 
-    return operation_result;
+    return result;
 }
 
 /// @brief Drives the configured backlight to its active or inactive level.
@@ -362,30 +362,30 @@ esp_err_t kct_display_with_mcu_devices_set_backlight(kct_display_with_mcu_device
         return ESP_ERR_NOT_SUPPORTED;
     }
 
-    esp_err_t operation_result = kct_display_with_mcu_devices_lock(display);
-    if(operation_result != ESP_OK)
+    esp_err_t result = kct_display_with_mcu_devices_lock(display);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     uint32_t output_level = enabled ? display->configuration.backlight_active_level
         : (1u - display->configuration.backlight_active_level);
-    operation_result = gpio_set_level(display->configuration.backlight_gpio_number, output_level);
-    if(operation_result == ESP_OK)
+    result = gpio_set_level(display->configuration.backlight_gpio_number, output_level);
+    if(result == ESP_OK)
     {
         display->backlight_enabled = enabled;
     }
 
-    return kct_display_with_mcu_devices_unlock(display, operation_result);
+    return kct_display_with_mcu_devices_unlock(display, result);
 }
 
 /// @brief Controls NV3041A display colour inversion using MIPI DCS commands.
 /// @param display Initialised display instance.
-/// @param invert_color_data True to send INVON; false to send INVOFF.
+/// @param invert_colour_data True to send INVON; false to send INVOFF.
 /// @return ESP_OK on success, ESP_ERR_NOT_SUPPORTED for an unimplemented
 /// controller, or a GPIO error.
-esp_err_t kct_display_with_mcu_devices_invert_color(kct_display_with_mcu_devices *display,
-    bool invert_color_data)
+esp_err_t kct_display_with_mcu_devices_invert_colour(kct_display_with_mcu_devices *display,
+    bool invert_colour_data)
 {
     uint8_t command;
 
@@ -415,18 +415,18 @@ esp_err_t kct_display_with_mcu_devices_invert_color(kct_display_with_mcu_devices
     }
 
     {
-        esp_err_t operation_result = kct_display_with_mcu_devices_lock(display);
-        if(operation_result != ESP_OK)
+        esp_err_t result = kct_display_with_mcu_devices_lock(display);
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
         // NV3041A implements MIPI DCS INVON/INVOFF.
-        command = invert_color_data ? 0x21u : 0x20u;
-        operation_result = kct_display_with_mcu_devices_protocol_write_command(display, command,
+        command = invert_colour_data ? 0x21u : 0x20u;
+        result = kct_display_with_mcu_devices_protocol_write_command(display, command,
             NULL, 0u);
 
-        return kct_display_with_mcu_devices_unlock(display, operation_result);
+        return kct_display_with_mcu_devices_unlock(display, result);
     }
 }
 
@@ -524,10 +524,10 @@ esp_err_t kct_display_with_mcu_devices_deinitialize(kct_display_with_mcu_devices
         return ESP_OK;
     }
 
-    esp_err_t operation_result = kct_display_with_mcu_devices_lock(display);
-    if(operation_result != ESP_OK)
+    esp_err_t result = kct_display_with_mcu_devices_lock(display);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     if(display->rgb_framebuffer_leased)
@@ -536,8 +536,8 @@ esp_err_t kct_display_with_mcu_devices_deinitialize(kct_display_with_mcu_devices
     }
     display->initialized = false;
 
-    operation_result = kct_display_with_mcu_devices_protocol_deinitialize(display);
-    if(operation_result == ESP_OK)
+    result = kct_display_with_mcu_devices_protocol_deinitialize(display);
+    if(result == ESP_OK)
     {
         display->configuration.initialization_commands = NULL;
         display->configuration.initialization_command_count = 0u;
@@ -553,14 +553,14 @@ esp_err_t kct_display_with_mcu_devices_deinitialize(kct_display_with_mcu_devices
         display->backlight_enabled = false;
     }
 
-    operation_result = kct_display_with_mcu_devices_unlock(display, operation_result);
-    if(operation_result == ESP_OK)
+    result = kct_display_with_mcu_devices_unlock(display, result);
+    if(result == ESP_OK)
     {
         vSemaphoreDelete(display->transaction_mutex);
         display->transaction_mutex = NULL;
     }
 
-    return operation_result;
+    return result;
 }
 
 /// @brief Send a command byte to an initialised display.
@@ -614,15 +614,15 @@ esp_err_t kct_display_with_mcu_devices_write_data(kct_display_with_mcu_devices *
         return ESP_ERR_INVALID_ARG;
     }
 
-    esp_err_t operation_result = kct_display_with_mcu_devices_lock(display);
-    if(operation_result != ESP_OK)
+    esp_err_t result = kct_display_with_mcu_devices_lock(display);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_display_with_mcu_devices_protocol_write_data(display,
+    result = kct_display_with_mcu_devices_protocol_write_data(display,
         data_bytes, data_size);
-    return kct_display_with_mcu_devices_unlock(display, operation_result);
+    return kct_display_with_mcu_devices_unlock(display, result);
 }
 
 /// @brief Set the inclusive column and row address window.
@@ -637,27 +637,27 @@ static esp_err_t kct_display_with_mcu_devices_set_address_window_locked(
     uint16_t y_end)
 {
     uint8_t address_bytes[4];
-    esp_err_t operation_result;
+    esp_err_t result;
     address_bytes[0] = (x_start >> 8u);
     address_bytes[1] = x_start;
     address_bytes[2] = (x_end >> 8u);
     address_bytes[3] = x_end;
-    operation_result = kct_display_with_mcu_devices_protocol_write_command(
+    result = kct_display_with_mcu_devices_protocol_write_command(
         display, 0x2Au, address_bytes, sizeof(address_bytes));
 
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     address_bytes[0] = (y_start >> 8u);
     address_bytes[1] = y_start;
     address_bytes[2] = (y_end >> 8u);
     address_bytes[3] = y_end;
-    operation_result = kct_display_with_mcu_devices_protocol_write_command(display, 0x2Bu,
+    result = kct_display_with_mcu_devices_protocol_write_command(display, 0x2Bu,
         address_bytes, sizeof(address_bytes));
 
-    return operation_result;
+    return result;
 }
 
 esp_err_t kct_display_with_mcu_devices_set_address_window(kct_display_with_mcu_devices *display,
@@ -674,15 +674,15 @@ esp_err_t kct_display_with_mcu_devices_set_address_window(kct_display_with_mcu_d
         return ESP_ERR_NOT_SUPPORTED;
     }
 
-    esp_err_t operation_result = kct_display_with_mcu_devices_lock(display);
-    if(operation_result != ESP_OK)
+    esp_err_t result = kct_display_with_mcu_devices_lock(display);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
-    operation_result = kct_display_with_mcu_devices_set_address_window_locked(
+    result = kct_display_with_mcu_devices_set_address_window_locked(
         display, x_start, y_start, x_end, y_end);
 
-    return kct_display_with_mcu_devices_unlock(display, operation_result);
+    return kct_display_with_mcu_devices_unlock(display, result);
 }
 
 /// @brief Write one RGB565 pixel to the display.
@@ -701,10 +701,10 @@ esp_err_t kct_display_with_mcu_devices_write_pixel(kct_display_with_mcu_devices 
         return ESP_ERR_INVALID_STATE;
     }
 
-    esp_err_t operation_result = kct_display_with_mcu_devices_lock(display);
-    if(operation_result != ESP_OK)
+    esp_err_t result = kct_display_with_mcu_devices_lock(display);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     if(display->rgb_framebuffer_leased)
@@ -714,10 +714,10 @@ esp_err_t kct_display_with_mcu_devices_write_pixel(kct_display_with_mcu_devices 
 
     if(display->configuration.bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_RGB)
     {
-        operation_result = kct_display_with_mcu_devices_rgb_write_pixel(display, x_position,
+        result = kct_display_with_mcu_devices_rgb_write_pixel(display, x_position,
             y_position, rgb565_colour);
 
-        return kct_display_with_mcu_devices_unlock(display, operation_result);
+        return kct_display_with_mcu_devices_unlock(display, result);
     }
 
     if(x_position >= display->active_width_pixels || y_position >= display->active_height_pixels)
@@ -725,22 +725,22 @@ esp_err_t kct_display_with_mcu_devices_write_pixel(kct_display_with_mcu_devices 
         return kct_display_with_mcu_devices_unlock(display, ESP_ERR_INVALID_ARG);
     }
 
-    operation_result = kct_display_with_mcu_devices_set_address_window_locked(display, x_position,
+    result = kct_display_with_mcu_devices_set_address_window_locked(display, x_position,
         y_position, x_position, y_position);
-    if(operation_result == ESP_OK)
+    if(result == ESP_OK)
     {
-        operation_result = kct_display_with_mcu_devices_write_command_locked(display, 0x2Cu);
+        result = kct_display_with_mcu_devices_write_command_locked(display, 0x2Cu);
     }
 
-    if(operation_result == ESP_OK)
+    if(result == ESP_OK)
     {
         colour_bytes[0] = (rgb565_colour >> 8u);
         colour_bytes[1] = rgb565_colour;
-        operation_result = kct_display_with_mcu_devices_protocol_write_data(display,
+        result = kct_display_with_mcu_devices_protocol_write_data(display,
             colour_bytes, sizeof(colour_bytes));
     }
 
-    return kct_display_with_mcu_devices_unlock(display, operation_result);
+    return kct_display_with_mcu_devices_unlock(display, result);
 }
 
 /// @brief Fill an inclusive rectangle using a single address-window transaction.
@@ -759,10 +759,10 @@ esp_err_t kct_display_with_mcu_devices_fill_rectangle(kct_display_with_mcu_devic
         return ESP_ERR_INVALID_STATE;
     }
 
-    esp_err_t operation_result = kct_display_with_mcu_devices_lock(display);
-    if(operation_result != ESP_OK)
+    esp_err_t result = kct_display_with_mcu_devices_lock(display);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     if(display->rgb_framebuffer_leased)
@@ -772,10 +772,10 @@ esp_err_t kct_display_with_mcu_devices_fill_rectangle(kct_display_with_mcu_devic
 
     if(display->configuration.bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_RGB)
     {
-        operation_result = kct_display_with_mcu_devices_rgb_fill_rectangle(display, x_start, y_start,
+        result = kct_display_with_mcu_devices_rgb_fill_rectangle(display, x_start, y_start,
             x_end, y_end, rgb565_colour);
 
-        return kct_display_with_mcu_devices_unlock(display, operation_result);
+        return kct_display_with_mcu_devices_unlock(display, result);
     }
 
     if(x_start > x_end || y_start > y_end || x_end >= display->active_width_pixels ||
@@ -784,21 +784,21 @@ esp_err_t kct_display_with_mcu_devices_fill_rectangle(kct_display_with_mcu_devic
         return kct_display_with_mcu_devices_unlock(display, ESP_ERR_INVALID_ARG);
     }
 
-    operation_result = kct_display_with_mcu_devices_set_address_window_locked(
+    result = kct_display_with_mcu_devices_set_address_window_locked(
         display, x_start, y_start, x_end, y_end);
-    if(operation_result == ESP_OK)
+    if(result == ESP_OK)
     {
-        operation_result = kct_display_with_mcu_devices_write_command_locked(display, 0x2Cu);
+        result = kct_display_with_mcu_devices_write_command_locked(display, 0x2Cu);
     }
 
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return kct_display_with_mcu_devices_unlock(display, operation_result);
+        return kct_display_with_mcu_devices_unlock(display, result);
     }
     uint32_t pixel_count = (x_end - x_start + 1u) * (y_end - y_start + 1u);
-    operation_result = kct_display_with_mcu_devices_protocol_fill(display, rgb565_colour, pixel_count);
+    result = kct_display_with_mcu_devices_protocol_fill(display, rgb565_colour, pixel_count);
 
-    return kct_display_with_mcu_devices_unlock(display, operation_result);
+    return kct_display_with_mcu_devices_unlock(display, result);
 }
 
 /// @brief Change display rotation and update the active logical dimensions.
@@ -815,10 +815,10 @@ esp_err_t kct_display_with_mcu_devices_set_rotation(kct_display_with_mcu_devices
         return ESP_ERR_INVALID_ARG;
     }
 
-    esp_err_t operation_result = kct_display_with_mcu_devices_lock(display);
-    if(operation_result != ESP_OK)
+    esp_err_t result = kct_display_with_mcu_devices_lock(display);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     if(display->rgb_framebuffer_leased)
@@ -826,10 +826,10 @@ esp_err_t kct_display_with_mcu_devices_set_rotation(kct_display_with_mcu_devices
         return kct_display_with_mcu_devices_unlock(display, ESP_ERR_INVALID_STATE);
     }
 
-    operation_result = kct_display_with_mcu_devices_chip_set_rotation(display, rotation);
-    if(operation_result != ESP_OK)
+    result = kct_display_with_mcu_devices_chip_set_rotation(display, rotation);
+    if(result != ESP_OK)
     {
-        return kct_display_with_mcu_devices_unlock(display, operation_result);
+        return kct_display_with_mcu_devices_unlock(display, result);
     }
 
     display->configuration.rotation = rotation;
@@ -960,11 +960,11 @@ esp_err_t kct_display_with_mcu_devices_draw_rgb565(
                 chunk = sizeof(wire_pixels) / 2u;
             }
 
-            for(size_t i = 0u; i < chunk; i++)
+            for(size_t pixel_index = 0u; pixel_index < chunk; pixel_index++)
             {
-                const uint16_t colour = pixels[offset + i];
-                wire_pixels[2u * i] = (uint8_t)(colour >> 8u);
-                wire_pixels[2u * i + 1u] = (uint8_t)colour;
+                const uint16_t colour = pixels[offset + pixel_index];
+                wire_pixels[2u * pixel_index] = (uint8_t)(colour >> 8u);
+                wire_pixels[2u * pixel_index + 1u] = (uint8_t)colour;
             }
             result = kct_display_with_mcu_devices_protocol_write_data(display, wire_pixels, chunk * 2u);
             offset += chunk;

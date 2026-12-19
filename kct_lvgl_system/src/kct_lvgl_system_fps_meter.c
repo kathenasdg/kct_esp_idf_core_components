@@ -12,9 +12,9 @@
 
 #include <stddef.h>
 
-static const int64_t sample_interval_microseconds = 1000000;
+static const int64_t kct_lvgl_system_fps_meter_sample_interval_microseconds = 1000000;
 
-static void reset_window(kct_lvgl_system_fps_meter *meter, int64_t now_microseconds)
+static void kct_lvgl_system_fps_meter_reset_window(kct_lvgl_system_fps_meter *meter, int64_t now_microseconds)
 {
     meter->window_started_microseconds = now_microseconds;
     meter->last_microseconds = now_microseconds;
@@ -33,7 +33,7 @@ void kct_lvgl_system_fps_meter_begin(kct_lvgl_system_fps_meter *meter, int64_t n
 
     if(!meter->initialized || now_microseconds < meter->last_microseconds)
     {
-        reset_window(meter, now_microseconds);
+        kct_lvgl_system_fps_meter_reset_window(meter, now_microseconds);
     }
 
     meter->last_microseconds = now_microseconds;
@@ -69,7 +69,7 @@ bool kct_lvgl_system_fps_meter_finish(kct_lvgl_system_fps_meter *meter, int64_t 
 
     if(!meter->initialized || now_microseconds < meter->last_microseconds)
     {
-        reset_window(meter, now_microseconds);
+        kct_lvgl_system_fps_meter_reset_window(meter, now_microseconds);
 
         return false;
     }
@@ -81,7 +81,7 @@ bool kct_lvgl_system_fps_meter_finish(kct_lvgl_system_fps_meter *meter, int64_t 
     meter->pending_frames = 0u;
 
     uint64_t elapsed = (uint64_t)(now_microseconds - meter->window_started_microseconds);
-    if(elapsed < (uint64_t)sample_interval_microseconds)
+    if(elapsed < (uint64_t)kct_lvgl_system_fps_meter_sample_interval_microseconds)
     {
         return false;
     }

@@ -1,5 +1,5 @@
 ///
-/// @file kct_audio_controllers_es8311.h
+/// @file kct_audio_devices_es8311.h
 ///
 /// @brief Mono audio playback through the ES8311 codec using standard I2S PCM.
 ///
@@ -12,7 +12,7 @@
 
 #include "driver/i2c_master.h"
 
-#include "kct_audio_controllers.h"
+#include "kct_audio_devices.h"
 #include "kct_io_expanders_tca9554.h"
 
 /// @brief Owns the ES8311 I2C device and I2S playback channel.

@@ -23,7 +23,8 @@
 /// @param count Current array length, updated on success.
 /// @param capacity Maximum number of entries.
 /// @return true if the pin is unassigned or successfully recorded.
-static bool add_unique_gpio(gpio_num_t number, gpio_num_t *pins, size_t *count, size_t capacity)
+static bool kct_device_configuration_add_unique_gpio(
+    gpio_num_t number, gpio_num_t *pins, size_t *count, size_t capacity)
 {
     if(number < 0)
     {
@@ -49,8 +50,8 @@ static bool add_unique_gpio(gpio_num_t number, gpio_num_t *pins, size_t *count, 
 }
 
 /// @brief Validate in signal order, preserving the first invalid or conflicting assignment.
-static kct_device_configuration_validation_status validate_pin_list(
-    const kct_profile_pin_list *list, size_t required, size_t input_index, const char *chip,
+static kct_device_configuration_validation_status kct_device_configuration_validate_pin_list(
+    const kct_device_configuration_profile_pin_list *list, size_t required, size_t input_index, const char *chip,
     gpio_num_t *used, size_t *count, size_t capacity)
 {
     for(size_t index = 0u; index < list->count; index++)
@@ -62,7 +63,7 @@ static kct_device_configuration_validation_status validate_pin_list(
             return KCT_DEVICE_CONFIGURATION_INVALID_GPIO;
         }
 
-        if(!add_unique_gpio(pin, used, count, capacity))
+        if(!kct_device_configuration_add_unique_gpio(pin, used, count, capacity))
         {
             return KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO;
         }
@@ -138,11 +139,11 @@ kct_device_configuration_validation_status
         return KCT_DEVICE_CONFIGURATION_INCOMPLETE;
     }
 
-    const kct_profile_pin_list pins = kct_profile_audio_pins(audio);
+    const kct_device_configuration_profile_pin_list pins = kct_device_configuration_profile_audio_pins(audio);
     gpio_num_t used[6];
     size_t count = 0u;
 
-    return validate_pin_list(&pins, 2u, 3u, configured_chip, used, &count,
+    return kct_device_configuration_validate_pin_list(&pins, 2u, 3u, configured_chip, used, &count,
         sizeof(used) / sizeof(used[0]));
 }
 
@@ -226,7 +227,7 @@ kct_device_configuration_validation_status kct_device_configuration_validate_dis
             profile->display_reset_gpio_number != GPIO_NUM_NC ||
             profile->display_backlight_gpio_number != 4 ||
             profile->display_backlight_active_level != 0u ||
-            profile->display_color_inversion_enabled ||
+            profile->display_colour_inversion_enabled ||
             profile->touch_controller_name == NULL ||
             strcmp(profile->touch_controller_name, "GT911") != 0 ||
             profile->touch_interface == NULL ||
@@ -269,10 +270,10 @@ kct_device_configuration_validation_status kct_device_configuration_validate_dis
     // QSPI consumes four data lines; SPI uses its separate command/data pin.
     // The active bus pins are required and must all have distinct GPIOs.
     const bool quad = strcmp(profile->display_interface, "QSPI") == 0;
-    const kct_profile_pin_list pins = kct_profile_screen_pins(profile, quad);
+    const kct_device_configuration_profile_pin_list pins = kct_device_configuration_profile_screen_pins(profile, quad);
     gpio_num_t used[16];
     size_t count = 0u;
-    kct_device_configuration_validation_status pin_result = validate_pin_list(&pins,
+    kct_device_configuration_validation_status pin_result = kct_device_configuration_validate_pin_list(&pins,
         quad ? 6u : 4u, pins.count, profile->microcontroller_chip, used, &count,
         sizeof(used) / sizeof(used[0]));
     if(pin_result != KCT_DEVICE_CONFIGURATION_VALID)
@@ -336,8 +337,9 @@ kct_device_configuration_validation_status kct_device_configuration_validate_dis
             return KCT_DEVICE_CONFIGURATION_INCOMPLETE;
         }
 
-        const kct_profile_pin_list touch_pins = kct_profile_touch_pins(profile);
-        pin_result = validate_pin_list(&touch_pins, 2u, 3u, profile->microcontroller_chip,
+        const kct_device_configuration_profile_pin_list touch_pins =
+            kct_device_configuration_profile_touch_pins(profile);
+        pin_result = kct_device_configuration_validate_pin_list(&touch_pins, 2u, 3u, profile->microcontroller_chip,
             used, &count, sizeof(used) / sizeof(used[0]));
         if(pin_result != KCT_DEVICE_CONFIGURATION_VALID)
         {
@@ -358,7 +360,8 @@ kct_device_configuration_validation_status kct_device_configuration_validate_dis
             return audio_result;
         }
 
-        const kct_profile_pin_list audio_pins = kct_profile_audio_pins(&profile->audio);
+        const kct_device_configuration_profile_pin_list audio_pins =
+            kct_device_configuration_profile_audio_pins(&profile->audio);
 
         for(size_t a = 0u; a < audio_pins.count; a++)
         {
@@ -433,11 +436,11 @@ kct_device_configuration_validation_status kct_device_configuration_validate_mcu
         profile->bluetooth_ble_support
     };
 
-    for(size_t i = 0u; i < 3u; ++i)
+    for(size_t index = 0u; index < 3u; ++index)
     {
-        if(wireless[i] != KCT_MCU_DEVELOPMENT_DEVICES_WIRELESS_AUTO &&
-            wireless[i] != KCT_MCU_DEVELOPMENT_DEVICES_WIRELESS_SUPPORTED &&
-            wireless[i] != KCT_MCU_DEVELOPMENT_DEVICES_WIRELESS_NOT_SUPPORTED)
+        if(wireless[index] != KCT_MCU_DEVELOPMENT_DEVICES_WIRELESS_AUTO &&
+            wireless[index] != KCT_MCU_DEVELOPMENT_DEVICES_WIRELESS_SUPPORTED &&
+            wireless[index] != KCT_MCU_DEVELOPMENT_DEVICES_WIRELESS_NOT_SUPPORTED)
         {
             return KCT_DEVICE_CONFIGURATION_PROFILE_CONFLICT;
         }
@@ -467,12 +470,11 @@ kct_device_configuration_validation_status kct_device_configuration_validate_mcu
         return KCT_DEVICE_CONFIGURATION_PROFILE_CONFLICT;
     }
 
-    size_t index; ///< Iterator to be used in for loops that follow.
 
     // Header aliases may legitimately repeat a physical pin or share an onboard peripheral; this
     // routine checks ranges, not uniqueness.
     const kct_mcu_development_devices_pin_mapping *pins = &profile->pin_mapping;
-    for(index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_DIGITAL_PIN_COUNT; index++)
+    for(size_t index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_DIGITAL_PIN_COUNT; index++)
     {
         if(!kct_device_configuration_gpio_is_valid_for_chip(pins->digital_gpio_numbers[index],
             profile->microcontroller_chip, false))
@@ -481,7 +483,7 @@ kct_device_configuration_validation_status kct_device_configuration_validate_mcu
         }
     }
 
-    for(index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_ANALOG_PIN_COUNT; index++)
+    for(size_t index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_ANALOG_PIN_COUNT; index++)
     {
         if(!kct_device_configuration_gpio_is_valid_for_chip(pins->analog_gpio_numbers[index],
             profile->microcontroller_chip, false))
@@ -503,7 +505,7 @@ kct_device_configuration_validation_status kct_device_configuration_validate_mcu
         pins->onboard_led_gpio_number
     };
 
-    for(index = 0u; index < sizeof(optional_pins) / sizeof(optional_pins[0]); index++)
+    for(size_t index = 0u; index < sizeof(optional_pins) / sizeof(optional_pins[0]); index++)
     {
         if(!kct_device_configuration_gpio_is_valid_for_chip(optional_pins[index],
             profile->microcontroller_chip, true))
@@ -512,7 +514,7 @@ kct_device_configuration_validation_status kct_device_configuration_validate_mcu
         }
     }
 
-    for(index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_COUNT; index++)
+    for(size_t index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_COUNT; index++)
     {
         if(!kct_device_configuration_gpio_is_valid_for_chip(profile->fixed_gpio_numbers[index],
             profile->microcontroller_chip, false))
@@ -525,7 +527,7 @@ kct_device_configuration_validation_status kct_device_configuration_validate_mcu
     // hand-constructed profiles as well as YAML profiles, without relying on any SPI
     // peripheral-count macros.
     size_t sd_pins_present = 0u;
-    for(index = KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CHIP_SELECT;
+    for(size_t index = KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CHIP_SELECT;
         index <= KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_DATA_ZERO; index++)
     {
         if(profile->fixed_gpio_numbers[index] >= 0)
@@ -552,7 +554,7 @@ kct_device_configuration_validation_status kct_device_configuration_validate_mcu
 }
 
 /// @brief Check a single assigned peripheral pin against fixed-purpose board wiring.
-static bool pin_conflicts_with_board(gpio_num_t pin,
+static bool kct_device_configuration_pin_conflicts_with_board(gpio_num_t pin,
     const kct_device_configuration_mcu_development_devices_build_configuration *board)
 {
     if(pin < 0)
@@ -640,15 +642,15 @@ kct_device_configuration_validation_status kct_device_configuration_validate_pro
 
     const bool waveshare_expander_pins = display->device_model ==
         KCT_DEVICE_CONFIGURATION_MODEL_WAVESHARE_ESP32_S3_TOUCH_LCD_4B;
-    for(size_t i = 0u; i < sizeof(display_bus) / sizeof(display_bus[0]); i++)
+    for(size_t index = 0u; index < sizeof(display_bus) / sizeof(display_bus[0]); index++)
     {
         // The first three addresses belong to the TCA9554, not MCU GPIOs.
-        if(waveshare_expander_pins && i < 3u)
+        if(waveshare_expander_pins && index < 3u)
         {
             continue;
         }
 
-        if(pin_conflicts_with_board(display_bus[i], board))
+        if(kct_device_configuration_pin_conflicts_with_board(display_bus[index], board))
         {
             return KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO;
         }
@@ -656,11 +658,12 @@ kct_device_configuration_validation_status kct_device_configuration_validate_pro
 
     if(display->audio.output_enabled || display->audio.input_enabled)
     {
-        const kct_profile_pin_list audio_pins = kct_profile_audio_pins(&display->audio);
+        const kct_device_configuration_profile_pin_list audio_pins =
+            kct_device_configuration_profile_audio_pins(&display->audio);
 
         for(size_t a = 0u; a < audio_pins.count; a++)
         {
-            if(pin_conflicts_with_board(audio_pins.values[a], board))
+            if(kct_device_configuration_pin_conflicts_with_board(audio_pins.values[a], board))
             {
                 return KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO;
             }

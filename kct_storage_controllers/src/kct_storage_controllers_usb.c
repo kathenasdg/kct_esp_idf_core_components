@@ -38,13 +38,13 @@ enum
 };
 
 /// @brief The default mount point remains valid for the whole application.
-static const char kct_usb_default_mount_point[] = "/usb";
+static const char kct_storage_controllers_usb_default_mount_point[] = "/usb";
 
 /// @brief Keep the worker mutex alive until every admitted call completes.
 /// @details A call may race with the first shutdown request. Count it before
 /// touching any other field, and recheck the stop flag afterwards. Calls
 /// arriving after shutdown only inspect atomics, even after mutex deletion.
-static bool kct_usb_begin_access(kct_storage_controllers_usb *storage)
+static bool kct_storage_controllers_usb_begin_access(kct_storage_controllers_usb *storage)
 {
     if(storage == NULL || atomic_load(&storage->stop_requested))
     {
@@ -69,7 +69,7 @@ static bool kct_usb_begin_access(kct_storage_controllers_usb *storage)
 }
 
 /// @brief Release the access reservation after the mutex is no longer used.
-static void kct_usb_end_access(kct_storage_controllers_usb *storage)
+static void kct_storage_controllers_usb_end_access(kct_storage_controllers_usb *storage)
 {
     atomic_fetch_sub(&storage->active_accesses, 1u);
 }
@@ -77,7 +77,7 @@ static void kct_usb_end_access(kct_storage_controllers_usb *storage)
 /// @brief Drop only framework-owned synchronisation after complete teardown.
 /// @details Do not memset the atomic stop flag. A late public call must be
 /// rejected before trying to use a semaphore that no longer exists.
-static void kct_usb_finish_shutdown(kct_storage_controllers_usb *storage)
+static void kct_storage_controllers_usb_finish_shutdown(kct_storage_controllers_usb *storage)
 {
     vSemaphoreDelete(storage->stopped);
     vSemaphoreDelete(storage->unmounted);
@@ -105,7 +105,7 @@ static void kct_usb_finish_shutdown(kct_storage_controllers_usb *storage)
 /// @brief Roll back startup when no worker was created successfully.
 /// @details Failed ESP-IDF uninstalls retain their ownership flags so the caller can retry using
 /// deinitialise() rather than losing the resources.
-static esp_err_t kct_usb_release_unstarted(kct_storage_controllers_usb *storage)
+static esp_err_t kct_storage_controllers_usb_release_unstarted(kct_storage_controllers_usb *storage)
 {
     if(storage->class_installed)
     {
@@ -133,7 +133,7 @@ static esp_err_t kct_usb_release_unstarted(kct_storage_controllers_usb *storage)
 /// @brief An MSC callback records events without mounting inside a callback.
 /// @details The callback runs in the same worker that handles MSC events.
 /// Its void argument is mandatory in the ESP-IDF callback interface.
-static void kct_usb_msc_event(const msc_host_event_t *event, void *argument)
+static void kct_storage_controllers_usb_msc_event(const msc_host_event_t *event, void *argument)
 {
     kct_storage_controllers_usb *storage = argument;
 
@@ -156,7 +156,7 @@ static void kct_usb_msc_event(const msc_host_event_t *event, void *argument)
 /// @brief Unregister the volume before releasing the MSC device handle.
 /// @details The caller already owns the lock. Keep handles on failure so a
 /// subsequent cleanup attempt cannot free an active filesystem by mistake.
-static esp_err_t kct_usb_unmount_locked(kct_storage_controllers_usb *storage)
+static esp_err_t kct_storage_controllers_usb_unmount_locked(kct_storage_controllers_usb *storage)
 {
     if(storage->vfs != NULL)
     {
@@ -188,7 +188,7 @@ static esp_err_t kct_usb_unmount_locked(kct_storage_controllers_usb *storage)
 
 /// @brief Install and mount a newly detected mass-storage device.
 /// @details A failed mount never attempts to format the attached drive.
-static esp_err_t kct_usb_mount_locked(kct_storage_controllers_usb *storage, uint8_t address)
+static esp_err_t kct_storage_controllers_usb_mount_locked(kct_storage_controllers_usb *storage, uint8_t address)
 {
     esp_err_t result = msc_host_install_device(address, &storage->device);
 
@@ -199,14 +199,14 @@ static esp_err_t kct_usb_mount_locked(kct_storage_controllers_usb *storage, uint
         return result;
     }
 
-    esp_vfs_fat_mount_config_t config =
+    esp_vfs_fat_mount_config_t configuration =
     {
         .format_if_mount_failed = false,
         .max_files = storage->maximum_open_files,
         .allocation_unit_size = 0
     };
 
-    result = msc_host_vfs_register(storage->device, storage->mount_point, &config, &storage->vfs);
+    result = msc_host_vfs_register(storage->device, storage->mount_point, &configuration, &storage->vfs);
 
     if(result != ESP_OK)
     {
@@ -230,7 +230,7 @@ static esp_err_t kct_usb_mount_locked(kct_storage_controllers_usb *storage, uint
 /// @brief Service USB host and MSC events with one small background task.
 /// @details The library and class-driver event pumps must both run. Keeping
 /// them on the same worker saves a second framework-managed task stack.
-static void kct_usb_worker(void *argument)
+static void kct_storage_controllers_usb_worker(void *argument)
 {
     kct_storage_controllers_usb *storage = argument;
 
@@ -247,7 +247,7 @@ static void kct_usb_worker(void *argument)
             if(storage->disconnection_pending)
             {
                 storage->disconnection_pending = false;
-                storage->last_error = kct_usb_unmount_locked(storage);
+                storage->last_error = kct_storage_controllers_usb_unmount_locked(storage);
             }
 
             if(storage->connection_pending)
@@ -258,7 +258,7 @@ static void kct_usb_worker(void *argument)
                 // Only one USB disk can be mounted by this instance.
                 if(storage->device == NULL)
                 {
-                    storage->last_error = kct_usb_mount_locked(
+                    storage->last_error = kct_storage_controllers_usb_mount_locked(
                         storage, address);
                 }
             }
@@ -277,7 +277,7 @@ static void kct_usb_worker(void *argument)
 
         if(xSemaphoreTake(storage->lock, portMAX_DELAY) == pdTRUE)
         {
-            result = kct_usb_unmount_locked(storage);
+            result = kct_storage_controllers_usb_unmount_locked(storage);
             atomic_store(&storage->shutdown_error, result);
             if(result != ESP_OK)
             {
@@ -372,7 +372,7 @@ esp_err_t kct_storage_controllers_usb_get_default_configuration(
         return ESP_ERR_INVALID_ARG;
     }
 
-    configuration->mount_point = kct_usb_default_mount_point;
+    configuration->mount_point = kct_storage_controllers_usb_default_mount_point;
     configuration->worker_stack_size_bytes = KCT_USB_WORKER_STACK;
     configuration->worker_priority = KCT_USB_WORKER_PRIORITY;
     configuration->maximum_open_files = KCT_USB_MAX_OPEN_FILES;
@@ -495,7 +495,7 @@ esp_err_t kct_storage_controllers_usb_initialize_with_configuration(
         .task_priority = configuration->worker_priority,
         .stack_size = configuration->worker_stack_size_bytes,
         .core_id = tskNO_AFFINITY,
-        .callback = kct_usb_msc_event,
+        .callback = kct_storage_controllers_usb_msc_event,
         .callback_arg = storage
     };
 
@@ -509,7 +509,7 @@ esp_err_t kct_storage_controllers_usb_initialize_with_configuration(
     // The scheduler may run the worker before xTaskCreate returns.
     // Clear the stop flag first so the worker cannot exit during startup.
     atomic_store(&storage->stop_requested, false);
-    BaseType_t created = xTaskCreate(kct_usb_worker, "kct_usb_host",
+    BaseType_t created = xTaskCreate(kct_storage_controllers_usb_worker, "kct_usb_host",
         configuration->worker_stack_size_bytes, storage,
         configuration->worker_priority, &storage->worker);
 
@@ -532,7 +532,7 @@ failed:
     // A C label must precede a statement before local declarations.
     // Preserve ownership and the semaphores if rollback itself fails.
     // Deinitialisation then has a safe path to retry the remaining steps.
-    esp_err_t release = kct_usb_release_unstarted(storage);
+    esp_err_t release = kct_storage_controllers_usb_release_unstarted(storage);
     if(release != ESP_OK)
     {
         storage->initialized = true;
@@ -542,7 +542,7 @@ failed:
         return release;
     }
 
-    kct_usb_finish_shutdown(storage);
+    kct_storage_controllers_usb_finish_shutdown(storage);
 
     return result;
 }
@@ -551,7 +551,7 @@ failed:
 kct_storage_controllers_usb_status kct_storage_controllers_usb_get_status(
     kct_storage_controllers_usb *storage)
 {
-    if(!kct_usb_begin_access(storage))
+    if(!kct_storage_controllers_usb_begin_access(storage))
     {
         return KCT_STORAGE_CONTROLLERS_USB_STOPPED;
     }
@@ -569,7 +569,7 @@ kct_storage_controllers_usb_status kct_storage_controllers_usb_get_status(
     }
 
     xSemaphoreGive(storage->lock);
-    kct_usb_end_access(storage);
+    kct_storage_controllers_usb_end_access(storage);
 
     return status;
 }
@@ -577,7 +577,7 @@ kct_storage_controllers_usb_status kct_storage_controllers_usb_get_status(
 /// @brief Return a recent mount or USB transport error.
 esp_err_t kct_storage_controllers_usb_get_last_error(kct_storage_controllers_usb *storage)
 {
-    if(!kct_usb_begin_access(storage))
+    if(!kct_storage_controllers_usb_begin_access(storage))
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -585,7 +585,7 @@ esp_err_t kct_storage_controllers_usb_get_last_error(kct_storage_controllers_usb
     xSemaphoreTake(storage->lock, portMAX_DELAY);
     esp_err_t result = storage->last_error;
     xSemaphoreGive(storage->lock);
-    kct_usb_end_access(storage);
+    kct_storage_controllers_usb_end_access(storage);
 
     return result;
 }
@@ -608,7 +608,7 @@ esp_err_t kct_storage_controllers_usb_get_cleanup_error(
 /// @brief Borrow the configured mount path only while FAT is available.
 const char *kct_storage_controllers_usb_get_mount_point(kct_storage_controllers_usb *storage)
 {
-    if(!kct_usb_begin_access(storage))
+    if(!kct_storage_controllers_usb_begin_access(storage))
     {
         return NULL;
     }
@@ -616,13 +616,13 @@ const char *kct_storage_controllers_usb_get_mount_point(kct_storage_controllers_
     xSemaphoreTake(storage->lock, portMAX_DELAY);
     const char *path = storage->mounted ? storage->mount_point : NULL;
     xSemaphoreGive(storage->lock);
-    kct_usb_end_access(storage);
+    kct_storage_controllers_usb_end_access(storage);
 
     return path;
 }
 
 /// @brief Write one text file while preventing concurrent drive removal.
-esp_err_t kct_storage_controllers_usb_set(kct_storage_controllers_usb *storage,
+esp_err_t kct_storage_controllers_usb_write_text(kct_storage_controllers_usb *storage,
     const char *filename, const char *contents)
 {
     if(storage == NULL)
@@ -639,7 +639,7 @@ esp_err_t kct_storage_controllers_usb_set(kct_storage_controllers_usb *storage,
         return result;
     }
 
-    if(!kct_usb_begin_access(storage))
+    if(!kct_storage_controllers_usb_begin_access(storage))
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -648,13 +648,13 @@ esp_err_t kct_storage_controllers_usb_set(kct_storage_controllers_usb *storage,
     if(!storage->mounted)
     {
         xSemaphoreGive(storage->lock);
-        kct_usb_end_access(storage);
+        kct_storage_controllers_usb_end_access(storage);
 
         return ESP_ERR_INVALID_STATE;
     }
 
     char path[KCT_USB_PATH_CAPACITY] = {0};
-    result = kct_storage_file_make_path(storage->mount_point, filename, path, sizeof(path));
+    result = kct_storage_controllers_file_make_path(storage->mount_point, filename, path, sizeof(path));
 
     if(result == ESP_OK)
     {
@@ -666,18 +666,18 @@ esp_err_t kct_storage_controllers_usb_set(kct_storage_controllers_usb *storage,
         }
         else
         {
-            result = kct_storage_file_write_text(file, contents, length, true);
+            result = kct_storage_controllers_file_write_text(file, contents, length, true);
         }
     }
 
     xSemaphoreGive(storage->lock);
-    kct_usb_end_access(storage);
+    kct_storage_controllers_usb_end_access(storage);
 
     return result;
 }
 
 /// @brief Read a complete text file without silent truncation.
-esp_err_t kct_storage_controllers_usb_get(kct_storage_controllers_usb *storage,
+esp_err_t kct_storage_controllers_usb_read_text(kct_storage_controllers_usb *storage,
     const char *filename, char *contents, size_t capacity)
 {
     if(storage == NULL)
@@ -691,7 +691,7 @@ esp_err_t kct_storage_controllers_usb_get(kct_storage_controllers_usb *storage,
         return size_result;
     }
 
-    if(!kct_usb_begin_access(storage))
+    if(!kct_storage_controllers_usb_begin_access(storage))
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -700,12 +700,12 @@ esp_err_t kct_storage_controllers_usb_get(kct_storage_controllers_usb *storage,
     if(!storage->mounted)
     {
         xSemaphoreGive(storage->lock);
-        kct_usb_end_access(storage);
+        kct_storage_controllers_usb_end_access(storage);
         return ESP_ERR_INVALID_STATE;
     }
 
     char path[KCT_USB_PATH_CAPACITY] = {0};
-    esp_err_t result = kct_storage_file_make_path(storage->mount_point, filename, path, sizeof(path));
+    esp_err_t result = kct_storage_controllers_file_make_path(storage->mount_point, filename, path, sizeof(path));
 
     if(result == ESP_OK)
     {
@@ -717,12 +717,12 @@ esp_err_t kct_storage_controllers_usb_get(kct_storage_controllers_usb *storage,
         }
         else
         {
-            result = kct_storage_file_read_text(file, contents, capacity, false);
+            result = kct_storage_controllers_file_read_text(file, contents, capacity, false);
         }
     }
 
     xSemaphoreGive(storage->lock);
-    kct_usb_end_access(storage);
+    kct_storage_controllers_usb_end_access(storage);
 
     return result;
 }
@@ -770,10 +770,10 @@ esp_err_t kct_storage_controllers_usb_deinitialize(kct_storage_controllers_usb *
     // retain ownership on a failed uninstall.
     if(storage->worker == NULL)
     {
-        esp_err_t result = kct_usb_release_unstarted(storage);
+        esp_err_t result = kct_storage_controllers_usb_release_unstarted(storage);
         if(result == ESP_OK)
         {
-            kct_usb_finish_shutdown(storage);
+            kct_storage_controllers_usb_finish_shutdown(storage);
         }
         else
         {
@@ -828,7 +828,7 @@ esp_err_t kct_storage_controllers_usb_deinitialize(kct_storage_controllers_usb *
             ESP_ERR_TIMEOUT : atomic_load(&storage->shutdown_error);
     }
 
-    kct_usb_finish_shutdown(storage);
+    kct_storage_controllers_usb_finish_shutdown(storage);
     atomic_store(&storage->shutdown_busy, false);
 
     return ESP_OK;

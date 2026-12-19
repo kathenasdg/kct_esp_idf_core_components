@@ -97,7 +97,7 @@ esp_err_t kct_storage_controllers_sdcard_deinitialize(kct_storage_controllers_sd
 /// @param filename Relative filename such as hello.txt.
 /// @param contents NUL-terminated text to write.
 /// @return ESP_OK on success or an error code.
-esp_err_t kct_storage_controllers_sdcard_set(const kct_storage_controllers_sdcard *storage,
+esp_err_t kct_storage_controllers_sdcard_write_text(const kct_storage_controllers_sdcard *storage,
     const char *filename, const char *contents);
 
 /// @brief Safely stage up to 64 KiB of text before publication.
@@ -108,7 +108,7 @@ esp_err_t kct_storage_controllers_sdcard_set(const kct_storage_controllers_sdcar
 /// @warning FAT/SD media cannot guarantee atomicity under sudden power loss. Concurrent calls
 /// using the same destination or its staging pathname are unsupported. The driver prevents
 /// unmounting while a write is active.
-esp_err_t kct_storage_controllers_sdcard_set_durable(const kct_storage_controllers_sdcard *storage,
+esp_err_t kct_storage_controllers_sdcard_write_text_durable(const kct_storage_controllers_sdcard *storage,
     const char *filename, const char *contents);
 
 /// @brief Read a text file into a caller-owned, NUL-terminated buffer.
@@ -119,7 +119,7 @@ esp_err_t kct_storage_controllers_sdcard_set_durable(const kct_storage_controlle
 /// @param contents Output buffer including room for the final NUL.
 /// @param capacity Size of contents in bytes.
 /// @return ESP_OK or an error code, including ESP_ERR_NOT_FOUND.
-esp_err_t kct_storage_controllers_sdcard_get(const kct_storage_controllers_sdcard *storage,
+esp_err_t kct_storage_controllers_sdcard_read_text(const kct_storage_controllers_sdcard *storage,
     const char *filename, char *contents, size_t capacity);
 
 /// @brief Obtain the borrowed path of a successfully mounted card.

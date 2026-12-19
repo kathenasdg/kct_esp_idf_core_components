@@ -10,10 +10,10 @@
 
 #include <string.h>
 
-#include "kct_mcu_based_development_devices.h"
+#include "kct_mcu_development_devices.h"
 
 /// @brief The board declaration is independent of the live driver state.
-static esp_err_t check_board_wireless(kct_mcu_development_devices_wireless_report *report,
+static esp_err_t kct_mcu_development_devices_check_board_wireless(kct_mcu_development_devices_wireless_report *report,
     kct_mcu_development_devices_wireless_support configured_support,
     esp_err_t (*check)(kct_esp_microcontrollers_wireless_information *))
 {
@@ -40,7 +40,8 @@ esp_err_t kct_mcu_development_devices_check_wifi(
         return ESP_ERR_INVALID_STATE;
     }
 
-    return check_board_wireless(report, profile->wifi_support, kct_esp_microcontrollers_check_wifi);
+    return kct_mcu_development_devices_check_board_wireless(
+        report, profile->wifi_support, kct_esp_microcontrollers_check_wifi);
 }
 
 /// @brief Check local Bluetooth Classic without changing the driver.
@@ -61,7 +62,7 @@ esp_err_t kct_mcu_development_devices_check_bluetooth_classic(
         return ESP_ERR_INVALID_STATE;
     }
 
-    return check_board_wireless(report, profile->bluetooth_classic_support,
+    return kct_mcu_development_devices_check_board_wireless(report, profile->bluetooth_classic_support,
         kct_esp_microcontrollers_check_bluetooth_classic);
 }
 
@@ -83,7 +84,7 @@ esp_err_t kct_mcu_development_devices_check_bluetooth_ble(
         return ESP_ERR_INVALID_STATE;
     }
 
-    return check_board_wireless(report, profile->bluetooth_ble_support,
+    return kct_mcu_development_devices_check_board_wireless(report, profile->bluetooth_ble_support,
         kct_esp_microcontrollers_check_bluetooth_ble);
 }
 

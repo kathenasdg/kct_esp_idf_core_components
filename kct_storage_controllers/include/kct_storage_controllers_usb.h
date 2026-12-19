@@ -129,12 +129,12 @@ const char *kct_storage_controllers_usb_get_mount_point(kct_storage_controllers_
 /// @details Oversized text cannot replace an existing file. Accepts one
 /// filename only, such as hello.txt, without slashes.
 /// Files are closed and flushed before this function returns.
-esp_err_t kct_storage_controllers_usb_set(kct_storage_controllers_usb *storage, const char *filename,
+esp_err_t kct_storage_controllers_usb_write_text(kct_storage_controllers_usb *storage, const char *filename,
     const char *contents);
 
 /// @brief Read up to 64 KiB of text into a caller-owned buffer.
 /// @details Returns ESP_ERR_INVALID_SIZE rather than truncating a file.
-esp_err_t kct_storage_controllers_usb_get(kct_storage_controllers_usb *storage, const char *filename,
+esp_err_t kct_storage_controllers_usb_read_text(kct_storage_controllers_usb *storage, const char *filename,
     char *contents, size_t capacity);
 
 /// @brief Unmount the drive and release the USB stack and worker resources.

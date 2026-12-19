@@ -12,8 +12,8 @@
 #include <string.h>
 #include <inttypes.h>
 
-#include "kct_mcu_based_development_devices.h"
-#include "kct_device_configuration_mcu_based_development_devices.h"
+#include "kct_mcu_development_devices.h"
+#include "kct_device_configuration_mcu_development_devices.h"
 #include "kct_device_configuration_gpio.h"
 #include "kct_device_configuration.h"
 
@@ -108,8 +108,7 @@ static bool kct_mcu_development_devices_runtime_gpio_is_valid(
 {
     const kct_mcu_development_devices_pin_mapping *pins = &profile->pin_mapping;
 
-    size_t index;
-    for(size_t index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_DIGITAL_PIN_COUNT;  index++)
+    for(size_t index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_DIGITAL_PIN_COUNT; index++)
     {
         if(pins->digital_gpio_numbers[index] >= 0 &&
             !kct_esp_microcontrollers_gpio_is_usable(
@@ -119,7 +118,7 @@ static bool kct_mcu_development_devices_runtime_gpio_is_valid(
         }
     }
 
-    for(index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_ANALOG_PIN_COUNT; index++)
+    for(size_t index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_ANALOG_PIN_COUNT; index++)
     {
         if(pins->analog_gpio_numbers[index] >= 0 && !kct_esp_microcontrollers_gpio_is_usable(
             pins->analog_gpio_numbers[index], false))
@@ -139,7 +138,7 @@ static bool kct_mcu_development_devices_runtime_gpio_is_valid(
         pins->onboard_led_gpio_number
     };
 
-    for(index = 0u; index < sizeof(output_pins) / sizeof(output_pins[0]); index++)
+    for(size_t index = 0u; index < sizeof(output_pins) / sizeof(output_pins[0]); index++)
     {
         if(output_pins[index] >= 0 &&
             !kct_esp_microcontrollers_gpio_is_usable(output_pins[index], true))
@@ -154,7 +153,7 @@ static bool kct_mcu_development_devices_runtime_gpio_is_valid(
         pins->uart_receive_gpio_number
     };
 
-    for(index = 0u; index < sizeof(input_pins) / sizeof(input_pins[0]); index++)
+    for(size_t index = 0u; index < sizeof(input_pins) / sizeof(input_pins[0]); index++)
     {
         if(input_pins[index] >= 0 && !kct_esp_microcontrollers_gpio_is_usable(input_pins[index],
             false))
@@ -163,7 +162,7 @@ static bool kct_mcu_development_devices_runtime_gpio_is_valid(
         }
     }
 
-    for(index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_COUNT; index++)
+    for(size_t index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_COUNT; index++)
     {
         if(profile->fixed_gpio_numbers[index] >= 0 && !kct_esp_microcontrollers_gpio_is_usable(
             profile->fixed_gpio_numbers[index], false))
@@ -536,7 +535,8 @@ esp_err_t kct_mcu_development_devices_get_fixed_gpio(const kct_mcu_development_d
     return ESP_OK;
 }
 
-/// @brief Reconstructs a microcontroller snapshot from retained primary and optional companion data.
+/// @brief Reconstructs a microcontroller snapshot from retained primary and optional companion
+/// data.
 /// @details Without an optional companion output record the returned snapshot contains only the 
 // primary processor, even if a companion was discovered.
 esp_err_t kct_mcu_development_devices_get_microcontroller_snapshot(

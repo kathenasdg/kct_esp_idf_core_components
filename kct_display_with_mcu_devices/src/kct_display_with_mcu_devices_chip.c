@@ -22,7 +22,7 @@
 /// @return The first command-transfer error, or ESP_OK.
 esp_err_t kct_display_with_mcu_devices_chip_run_initialization_table(kct_display_with_mcu_devices *display)
 {
-    esp_err_t operation_result;
+    esp_err_t result;
 
     // Caller-owned command buffers are borrowed for startup only; they are released by the caller
     // after the common initialise path returns.
@@ -32,12 +32,12 @@ esp_err_t kct_display_with_mcu_devices_chip_run_initialization_table(kct_display
             const kct_display_with_mcu_devices_initialization_command *initialization_command =
                 &display->configuration.initialization_commands[command_index];
 
-        operation_result = kct_display_with_mcu_devices_protocol_write_command(display,
+        result = kct_display_with_mcu_devices_protocol_write_command(display,
             initialization_command->command, initialization_command->data_bytes,
             initialization_command->data_size);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
         if(initialization_command->delay_after_milliseconds > 0u)

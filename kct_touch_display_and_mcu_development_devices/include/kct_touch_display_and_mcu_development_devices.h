@@ -1,5 +1,5 @@
 ///
-/// @file kct_touch_display_controller.h
+/// @file kct_touch_display_and_mcu_development_devices.h
 ///
 /// @brief Public coordinated touch, display, and microcontroller integration
 /// APIs.
@@ -58,7 +58,7 @@ typedef struct
     bool cst9220_hardware_reset_enabled; ///< Perform CST9220 hardware reset.
     /// @brief Seven-bit address of the generic touch device.
     uint8_t generic_i2c_address;
-} kct_display_with_touch_and_mcu_devices_configuration;
+} kct_touch_display_and_mcu_development_devices_configuration;
 
 /// @brief Tracks both devices and the resources owned by the integrated
 /// touch/display component.
@@ -95,20 +95,20 @@ typedef struct
     /// @brief True only while the component is ready to accept operational API
     /// calls.
     bool initialized;
-} kct_display_with_touch_and_mcu_devices;
+} kct_touch_display_and_mcu_development_devices;
 
 // The caller owns the I2C bus and must keep it alive while this component is
 // initialised. This component registers and owns only the touch I2C device.
 // The display GPIO pins and panel initialisation table are supplied by the
 // caller through display_configuration. Supply a zero-initialised controller
 // object and deinitialise it before reusing that object.
-/// @param display_with_touch_and_mcu_devices Caller-owned composite object; initialise it
+/// @param controller Caller-owned composite object; initialise it
 /// to all-zero before first use.
 /// @param configuration Configuration copied into the component; hardware pin
 /// ownership begins during initialisation.
-esp_err_t kct_display_with_touch_and_mcu_devices_initialize(
-    kct_display_with_touch_and_mcu_devices *display_with_touch_and_mcu_devices,
-    const kct_display_with_touch_and_mcu_devices_configuration *configuration);
+esp_err_t kct_touch_display_and_mcu_development_devices_initialize(
+    kct_touch_display_and_mcu_development_devices *controller,
+    const kct_touch_display_and_mcu_development_devices_configuration *configuration);
 
 /// @brief Initialise the complete touch/display device from the selected YAML profile.
 /// @details Creates the required I2C bus, configures the touch controller and
@@ -117,43 +117,43 @@ esp_err_t kct_display_with_touch_and_mcu_devices_initialize(
 /// No manual pin assignment, controller selection or bus configuration is needed.
 /// @note Only profiles providing supported runtime display and touch
 /// configuration can be initialised. The caller may still use the manual API for custom devices.
-/// @param display_with_touch_and_mcu_devices Zero-initialised caller-owned composite device.
+/// @param controller Zero-initialised caller-owned composite device.
 /// @return ESP_OK on success, or an error when the profile or hardware is unsuitable.
-esp_err_t kct_display_with_touch_and_mcu_devices_initialize_from_build_profile(
-    kct_display_with_touch_and_mcu_devices *display_with_touch_and_mcu_devices);
+esp_err_t kct_touch_display_and_mcu_development_devices_initialize_from_build_profile(
+    kct_touch_display_and_mcu_development_devices *controller);
 
 /// @brief Initialise from YAML using an existing caller-owned I2C bus.
 /// @details The bus and its lifetime remain the caller's responsibility;
 /// the component only owns the I2C touch-device registration.
-esp_err_t kct_display_with_touch_and_mcu_devices_initialize_from_profile_with_bus(
-    kct_display_with_touch_and_mcu_devices *display_with_touch_and_mcu_devices,
+esp_err_t kct_touch_display_and_mcu_development_devices_initialize_from_build_profile_with_bus(
+    kct_touch_display_and_mcu_development_devices *controller,
     i2c_master_bus_handle_t bus_handle);
 
 /// @brief Reads touch contacts using the integrated display geometry and touch controller.
-/// @param display_with_touch_and_mcu_devices Caller-owned composite object; initialise it to
+/// @param controller Caller-owned composite object; initialise it to
 /// all-zero before first use.
 /// @param touch_points Caller-owned array receiving no more than five touch points.
 /// @param touch_point_capacity Number of elements available in the touch-point array.
 /// @param touch_point_count Output set to the number of touch points actually returned.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
-esp_err_t kct_display_with_touch_and_mcu_devices_read_touch_points(
-    kct_display_with_touch_and_mcu_devices *display_with_touch_and_mcu_devices,
+esp_err_t kct_touch_display_and_mcu_development_devices_read_touch_points(
+    kct_touch_display_and_mcu_development_devices *controller,
     kct_touch_controllers_point *touch_points,
     size_t touch_point_capacity, size_t *touch_point_count);
 
 /// @brief Writes one RGB565 pixel through the integrated display instance.
-/// @param display_with_touch_and_mcu_devices Caller-owned composite object; initialise it
+/// @param controller Caller-owned composite object; initialise it
 /// to all-zero before first use.
 /// @param x_position Horizontal pixel coordinate in the active display orientation.
 /// @param y_position Vertical pixel coordinate in the active display orientation.
 /// @param rgb565_colour Pixel or fill colour encoded as a 16-bit RGB565 value.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
-esp_err_t kct_display_with_touch_and_mcu_devices_write_pixel(
-    kct_display_with_touch_and_mcu_devices *display_with_touch_and_mcu_devices,
+esp_err_t kct_touch_display_and_mcu_development_devices_write_pixel(
+    kct_touch_display_and_mcu_development_devices *controller,
     uint16_t x_position, uint16_t y_position, uint16_t rgb565_colour);
 
 /// @brief Fills a rectangular screen region through the integrated display instance.
-/// @param display_with_touch_and_mcu_devices Caller-owned composite object; initialise it
+/// @param controller Caller-owned composite object; initialise it
 /// to all-zero before first use.
 /// @param x_start Inclusive first horizontal pixel coordinate.
 /// @param y_start Inclusive first vertical pixel coordinate.
@@ -161,60 +161,60 @@ esp_err_t kct_display_with_touch_and_mcu_devices_write_pixel(
 /// @param y_end Inclusive final vertical pixel coordinate.
 /// @param rgb565_colour Pixel or fill colour encoded as a 16-bit RGB565 value.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
-esp_err_t kct_display_with_touch_and_mcu_devices_fill_rectangle(
-    kct_display_with_touch_and_mcu_devices *display_with_touch_and_mcu_devices,
+esp_err_t kct_touch_display_and_mcu_development_devices_fill_rectangle(
+    kct_touch_display_and_mcu_development_devices *controller,
     uint16_t x_start, uint16_t y_start, uint16_t x_end, uint16_t y_end, uint16_t rgb565_colour);
 
 /// @brief Enables or disables the backlight owned by the integrated display.
-/// @param display_with_touch_and_mcu_devices Caller-owned initialised touch/display object.
+/// @param controller Caller-owned initialised touch/display object.
 /// @param enabled True to enable the configured backlight; false to disable it.
 /// @return ESP_OK on success, ESP_ERR_NOT_SUPPORTED when no backlight is configured, or another
 /// ESP-IDF error.
-esp_err_t kct_display_with_touch_and_mcu_devices_set_backlight(
-    kct_display_with_touch_and_mcu_devices *display_with_touch_and_mcu_devices,
+esp_err_t kct_touch_display_and_mcu_development_devices_set_backlight(
+    kct_touch_display_and_mcu_development_devices *controller,
     bool enabled);
 
 /// @brief Enables or disables colour inversion on the integrated display.
-/// @param display_with_touch_and_mcu_devices Caller-owned initialised touch/display object.
-/// @param invert_color_data True to enable colour inversion; false to disable it.
+/// @param controller Caller-owned initialised touch/display object.
+/// @param invert_colour_data True to enable colour inversion; false to disable it.
 /// @return ESP_OK on success, ESP_ERR_NOT_SUPPORTED when the display controller does not implement
 /// inversion, or another ESP-IDF error.
-esp_err_t kct_display_with_touch_and_mcu_devices_invert_color(
-    kct_display_with_touch_and_mcu_devices *display_with_touch_and_mcu_devices,
-    bool invert_color_data);
+esp_err_t kct_touch_display_and_mcu_development_devices_invert_colour(
+    kct_touch_display_and_mcu_development_devices *controller,
+    bool invert_colour_data);
 
 /// @brief Changes display rotation; raw touch coordinates are not transformed.
 /// @note Touch coordinates remain in the sensor's original raw physical axis space (clamped to the
 /// pre-rotation panel bounds). Callers must apply a board-calibrated swap/mirror/rotation transform
 /// before hit-testing.
-/// @param display_with_touch_and_mcu_devices Caller-owned composite object; initialise it
+/// @param controller Caller-owned composite object; initialise it
 /// to all-zero before first use.
 /// @param rotation Requested logical display rotation.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
-esp_err_t kct_display_with_touch_and_mcu_devices_set_rotation(
-    kct_display_with_touch_and_mcu_devices *display_with_touch_and_mcu_devices,
+esp_err_t kct_touch_display_and_mcu_development_devices_set_rotation(
+    kct_touch_display_and_mcu_development_devices *controller,
     kct_display_with_mcu_devices_rotation rotation);
 
 /// @brief Removes the touch device, display resources and any profile-owned I2C bus.
-/// @param display_with_touch_and_mcu_devices Caller-owned composite object; initialise it
+/// @param controller Caller-owned composite object; initialise it
 /// to all-zero before first use.
-esp_err_t kct_display_with_touch_and_mcu_devices_deinitialize(
-    kct_display_with_touch_and_mcu_devices *display_with_touch_and_mcu_devices);
+esp_err_t kct_touch_display_and_mcu_development_devices_deinitialize(
+    kct_touch_display_and_mcu_development_devices *controller);
 
 /// @brief Read the current logical display dimensions of the integrated device.
-/// @param display_with_touch_and_mcu_devices Initialised combined touch/display instance.
+/// @param controller Initialised combined touch/display instance.
 /// @param width_pixels Receives the active display width.
 /// @param height_pixels Receives the active display height.
 /// @return ESP_OK or ESP_ERR_INVALID_ARG when state or outputs are invalid.
-esp_err_t kct_display_with_touch_and_mcu_devices_get_dimensions(
-    const kct_display_with_touch_and_mcu_devices *display_with_touch_and_mcu_devices,
+esp_err_t kct_touch_display_and_mcu_development_devices_get_dimensions(
+    const kct_touch_display_and_mcu_development_devices *controller,
     uint16_t *width_pixels,
     uint16_t *height_pixels);
 
 /// @brief Draw an RGB565 bitmap through this component's owned display.
 /// @details The pixel buffer is borrowed for the duration of the call.
-esp_err_t kct_display_with_touch_and_mcu_devices_draw_rgb565(
-    kct_display_with_touch_and_mcu_devices *controller, uint16_t x_start,
+esp_err_t kct_touch_display_and_mcu_development_devices_draw_rgb565(
+    kct_touch_display_and_mcu_development_devices *controller, uint16_t x_start,
     uint16_t y_start, uint16_t x_end, uint16_t y_end,
     const uint16_t *pixels, size_t pixel_capacity);
 

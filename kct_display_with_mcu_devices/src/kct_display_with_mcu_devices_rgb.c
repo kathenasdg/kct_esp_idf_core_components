@@ -157,7 +157,7 @@ esp_err_t kct_display_with_mcu_devices_rgb_initialize(kct_display_with_mcu_devic
     const gpio_num_t gpio_numbers[] = {configuration->chip_select_gpio_number,
         configuration->clock_gpio_number, configuration->data_gpio_number};
 
-    esp_err_t operation_result = ESP_OK;
+    esp_err_t result = ESP_OK;
     if(configuration->serial_control_expander != NULL)
     {
         size_t pin_index
@@ -167,21 +167,21 @@ esp_err_t kct_display_with_mcu_devices_rgb_initialize(kct_display_with_mcu_devic
         {
             const bool high = pin_index == 0u || (pin_index == 1u &&
                 !configuration->st7701s_spi_falling_edge);
-            operation_result = kct_io_expanders_tca9554_set_level(
+            result = kct_io_expanders_tca9554_set_level(
                 expander, (uint8_t)gpio_numbers[pin_index], high);
-            if(operation_result != ESP_OK)
+            if(result != ESP_OK)
             {
-                return operation_result;
+                return result;
             }
         }
 
         for(pin_index = 0u; pin_index < 3u; pin_index++)
         {
-            operation_result = kct_io_expanders_tca9554_set_output(
+            result = kct_io_expanders_tca9554_set_output(
                 expander, (uint8_t)gpio_numbers[pin_index]);
-            if(operation_result != ESP_OK)
+            if(result != ESP_OK)
             {
-                return operation_result;
+                return result;
             }
         }
     }
@@ -190,62 +190,62 @@ esp_err_t kct_display_with_mcu_devices_rgb_initialize(kct_display_with_mcu_devic
         // Direct ESP GPIOs remain available to non-Waveshare ST7701S boards.
         for(pin_index = 0u; pin_index < 3u; pin_index++)
         {
-            operation_result = gpio_set_direction(gpio_numbers[pin_index], GPIO_MODE_OUTPUT);
-            if(operation_result != ESP_OK)
+            result = gpio_set_direction(gpio_numbers[pin_index], GPIO_MODE_OUTPUT);
+            if(result != ESP_OK)
             {
-                return operation_result;
+                return result;
             }
         }
 
-        operation_result = gpio_set_level(configuration->chip_select_gpio_number, 1u);
-        if(operation_result == ESP_OK)
+        result = gpio_set_level(configuration->chip_select_gpio_number, 1u);
+        if(result == ESP_OK)
         {
-            operation_result = gpio_set_level(
+            result = gpio_set_level(
             configuration->clock_gpio_number,
             configuration->st7701s_spi_falling_edge ? 0u : 1u);
         }
 
-        if(operation_result == ESP_OK)
+        if(result == ESP_OK)
         {
-            operation_result = gpio_set_level(
+            result = gpio_set_level(
             configuration->data_gpio_number, 0u);
         }
 
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
     }
 
     if(configuration->reset_gpio_number != GPIO_NUM_NC)
     {
-        operation_result = gpio_set_direction(configuration->reset_gpio_number, GPIO_MODE_OUTPUT);
-        if(operation_result != ESP_OK)
+        result = gpio_set_direction(configuration->reset_gpio_number, GPIO_MODE_OUTPUT);
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
-        operation_result = gpio_set_level(configuration->reset_gpio_number, 1u);
-        if(operation_result != ESP_OK)
+        result = gpio_set_level(configuration->reset_gpio_number, 1u);
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
     }
 
     if(configuration->backlight_gpio_configured)
     {
-        operation_result = gpio_set_direction(configuration->backlight_gpio_number,
+        result = gpio_set_direction(configuration->backlight_gpio_number,
             GPIO_MODE_OUTPUT);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
-        operation_result = gpio_set_level(configuration->backlight_gpio_number,
+        result = gpio_set_level(configuration->backlight_gpio_number,
             1u - configuration->backlight_active_level);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
     }
 
@@ -302,34 +302,34 @@ esp_err_t kct_display_with_mcu_devices_rgb_start(kct_display_with_mcu_devices *d
     }
 
     esp_lcd_panel_handle_t panel_handle = NULL;
-    esp_err_t operation_result = esp_lcd_new_rgb_panel(&panel_configuration, &panel_handle);
-    if(operation_result == ESP_ERR_NO_MEM && bounce_rows != 0u)
+    esp_err_t result = esp_lcd_new_rgb_panel(&panel_configuration, &panel_handle);
+    if(result == ESP_ERR_NO_MEM && bounce_rows != 0u)
     {
         // Keep ordinary single-framebuffer scanout available under memory pressure.
         panel_configuration.bounce_buffer_size_px = 0u;
-        operation_result = esp_lcd_new_rgb_panel(&panel_configuration, &panel_handle);
+        result = esp_lcd_new_rgb_panel(&panel_configuration, &panel_handle);
     }
 
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     display->rgb_panel = panel_handle;
 
-    operation_result = esp_lcd_panel_init(panel_handle);
-    if(operation_result != ESP_OK)
+    result = esp_lcd_panel_init(panel_handle);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     // The driver owns a single framebuffer. Never allocate a staging buffer if the framebuffer
     // cannot be obtained.
     void *framebuffer = NULL;
-    operation_result = esp_lcd_rgb_panel_get_frame_buffer(panel_handle, 1u, &framebuffer);
-    if(operation_result != ESP_OK)
+    result = esp_lcd_rgb_panel_get_frame_buffer(panel_handle, 1u, &framebuffer);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     if(framebuffer == NULL || (uintptr_t)framebuffer % sizeof(uint16_t) != 0u)
@@ -426,20 +426,20 @@ esp_err_t kct_display_with_mcu_devices_rgb_deinitialize(kct_display_with_mcu_dev
 
     if(display->configuration.backlight_gpio_configured)
     {
-        esp_err_t operation_result = gpio_set_level(display->configuration.backlight_gpio_number,
+        esp_err_t result = gpio_set_level(display->configuration.backlight_gpio_number,
             1u - display->configuration.backlight_active_level);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            first_error = operation_result;
+            first_error = result;
         }
     }
 
     if(display->rgb_panel != NULL)
     {
-        esp_err_t operation_result = esp_lcd_panel_del(display->rgb_panel);
-        if(operation_result != ESP_OK)
+        esp_err_t result = esp_lcd_panel_del(display->rgb_panel);
+        if(result != ESP_OK)
         {
-            return first_error == ESP_OK ? operation_result : first_error;
+            return first_error == ESP_OK ? result : first_error;
         }
 
         display->rgb_panel = NULL;
@@ -468,10 +468,10 @@ esp_err_t kct_display_with_mcu_devices_rgb_deinitialize(kct_display_with_mcu_dev
             continue;
         }
 
-        esp_err_t operation_result = gpio_reset_pin(owned_gpio_numbers[pin_index]);
-        if(operation_result != ESP_OK && first_error == ESP_OK)
+        esp_err_t result = gpio_reset_pin(owned_gpio_numbers[pin_index]);
+        if(result != ESP_OK && first_error == ESP_OK)
         {
-            first_error = operation_result;
+            first_error = result;
         }
     }
 

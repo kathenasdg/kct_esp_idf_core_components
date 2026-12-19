@@ -11,7 +11,8 @@
 #include <string.h>
 
 #include "kct_unit_test_check.h"
-#include "kct_audio_controllers.h"
+#include "kct_audio_devices.h"
+#include "kct_audio_devices_es8311.h"
 #include "kct_device_configuration.h"
 
 static struct kct_mock_i2s_channel channel_token;

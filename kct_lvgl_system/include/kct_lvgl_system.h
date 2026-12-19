@@ -19,7 +19,7 @@
 #include "lvgl.h"
 
 #include "kct_display_with_mcu_devices.h"
-#include "kct_touch_display_controller.h"
+#include "kct_touch_display_and_mcu_development_devices.h"
 
 /// @brief Holds all resources for one LVGL display and optional touch input.
 /// @note The application owns this object, and the hardware controllers. Keep each hardware
@@ -29,7 +29,7 @@
 typedef struct
 {
     kct_display_with_mcu_devices *display; ///< Borrowed hardware display.
-    kct_display_with_touch_and_mcu_devices *touch; ///< Optional borrowed touch device.
+    kct_touch_display_and_mcu_development_devices *touch; ///< Optional borrowed touch device.
     lv_display_t *lvgl_display; ///< LVGL-owned display registration.
     lv_indev_t *lvgl_input; ///< Optional LVGL touch registration.
     uint8_t *draw_buffer; ///< Owned partial buffer or borrowed RGB framebuffer.
@@ -61,12 +61,12 @@ typedef struct
 /// the panel independently while it is attached.
 /// @return ESP_OK or an ESP-IDF error; no hardware ownership changes.
 esp_err_t kct_lvgl_system_initialize(kct_lvgl_system *ui, kct_display_with_mcu_devices *display,
-    kct_display_with_touch_and_mcu_devices *touch, uint16_t buffer_rows);
+    kct_touch_display_and_mcu_development_devices *touch, uint16_t buffer_rows);
 
 /// @brief Start LVGL with touch using a combined YAML-configured controller.
 /// @note The caller must initialise and later deinitialise the controller.
 esp_err_t kct_lvgl_system_initialize_touch_display(kct_lvgl_system *ui,
-    kct_display_with_touch_and_mcu_devices *touch_display);
+    kct_touch_display_and_mcu_development_devices *touch_display);
 
 /// @brief Start LVGL for a display that has no touch input.
 esp_err_t kct_lvgl_system_initialize_display(kct_lvgl_system *ui,

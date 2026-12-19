@@ -170,7 +170,7 @@ esp_err_t kct_display_with_mcu_devices_get_build_configuration(
     prepared.backlight_gpio_number = profile->display_backlight_gpio_number;
     prepared.backlight_active_level = profile->display_backlight_active_level;
     prepared.backlight_gpio_configured = profile->display_backlight_gpio_number >= 0;
-    prepared.color_inversion_enabled = profile->display_color_inversion_enabled;
+    prepared.colour_inversion_enabled = profile->display_colour_inversion_enabled;
     prepared.panel_width_pixels = profile->panel_width_pixels;
     prepared.panel_height_pixels = profile->panel_height_pixels;
     prepared.clock_half_period_microseconds = 1u;

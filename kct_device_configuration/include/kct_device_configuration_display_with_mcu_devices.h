@@ -146,7 +146,7 @@ typedef struct
     /// @brief Logic level (0 or 1) that turns the backlight on.
     uint8_t display_backlight_active_level;
     /// @brief Initial colour-inversion state requested by the device profile.
-    bool display_color_inversion_enabled;
+    bool display_colour_inversion_enabled;
     /// @brief Whether the YAML declares a usable display GPIO map.
     bool display_gpio_mapping_complete;
     /// @brief Whether the configured display driver is supported.

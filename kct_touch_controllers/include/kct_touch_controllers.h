@@ -213,21 +213,21 @@ esp_err_t kct_touch_controllers_get_build_configuration(
 /// @param bus_handle Caller-owned I2C master bus handle.
 /// @param detected_touch_i2c_address Output receiving the profile address when the device responds.
 /// @return ESP_OK on success or an ESP-IDF error code.
-esp_err_t kct_touch_controllers_probe_build_configured(i2c_master_bus_handle_t bus_handle,
+esp_err_t kct_touch_controllers_probe_from_build_profile(i2c_master_bus_handle_t bus_handle,
     uint8_t *detected_touch_i2c_address);
 
 /// @brief Registers the touch device using the selected profile address and I2C clock.
 /// @param bus_handle Caller-owned I2C bus handle.
 /// @param device_handle Output receiving the registered device handle.
 /// @return ESP_OK on success or an ESP-IDF error code.
-esp_err_t kct_touch_controllers_add_build_configured_i2c_device(i2c_master_bus_handle_t bus_handle,
+esp_err_t kct_touch_controllers_add_i2c_device_from_build_profile(i2c_master_bus_handle_t bus_handle,
     i2c_master_dev_handle_t *device_handle);
 
 /// @brief Initialises a touch object using controller and geometry from the selected profile.
 /// @param touch_device Caller-owned touch object; initialise it to all-zero before first use.
 /// @param device_handle Existing registered I2C device handle; the touch object borrows it.
 /// @return ESP_OK on success or an ESP-IDF error code.
-esp_err_t kct_touch_controllers_initialize_from_build_config(
+esp_err_t kct_touch_controllers_initialize_from_build_profile(
     kct_touch_controllers_device *touch_device, i2c_master_dev_handle_t device_handle);
 
 /// @brief Probes the supported I2C addresses and identifies the selected touch controller.
@@ -283,7 +283,7 @@ esp_err_t kct_touch_controllers_initialize_generic(kct_touch_controllers_device 
 
 /// @brief Initializes a generic I2C touch adapter with geometry from the selected profile.
 /// @note The selected profile must explicitly enable the generic touch controller.
-esp_err_t kct_touch_controllers_initialize_generic_from_build_config(
+esp_err_t kct_touch_controllers_initialize_generic_from_build_profile(
     kct_touch_controllers_device *touch_device, i2c_master_dev_handle_t device_handle,
     const kct_touch_controllers_generic_driver *driver);
 
@@ -330,7 +330,7 @@ esp_err_t kct_touch_controllers_gt911_read_fresh_points(
 /// @details The low-level touch device remains small and borrows its I2C registration.
 /// Only applications selecting the one-call profile interface pay for two
 /// additional I2C handles. Do not share this owned bus with another driver;
-/// use kct_display_with_touch_and_mcu_devices for an integrated touch/display device.
+/// use kct_touch_display_and_mcu_development_devices for an integrated touch/display device.
 typedef struct
 {
     /// @brief Decoded touch state, using the managed registration.
@@ -366,7 +366,7 @@ esp_err_t kct_touch_controllers_profile_deinitialize(
 /// @param touch_point_capacity Number of available array elements.
 /// @param touch_point_count Receives the number of reported contacts.
 /// @return ESP_OK, ESP_ERR_NOT_FINISHED, or an I2C/controller error.
-esp_err_t kct_touch_controllers_profile_get_points(
+esp_err_t kct_touch_controllers_profile_read_points(
     kct_touch_controllers_profile_device *profile_device, kct_touch_controllers_point *touch_points,
     size_t touch_point_capacity, size_t *touch_point_count);
 

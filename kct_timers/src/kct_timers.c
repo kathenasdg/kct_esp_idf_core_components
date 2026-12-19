@@ -32,13 +32,13 @@ struct kct_timer
     bool unusable;
 };
 
-static void shared_alarm(void *arg)
+static void kct_timer_shared_alarm(void *arg)
 {
     // The callback does not use the timer object or the owner's application data.
     (void)xSemaphoreGive((SemaphoreHandle_t)arg);
 }
 
-static bool IRAM_ATTR dedicated_alarm(gptimer_handle_t timer,
+static bool IRAM_ATTR kct_timer_dedicated_alarm(gptimer_handle_t timer,
     const gptimer_alarm_event_data_t *event, void *arg)
 {
     (void)timer;
@@ -158,23 +158,23 @@ esp_err_t kct_timer_create(kct_timer **handle, kct_timer_backend backend)
     esp_err_t result = timer->wake == NULL ? ESP_ERR_NO_MEM : ESP_OK;
     if(result == ESP_OK && backend == KCT_TIMER_ESP)
     {
-        const esp_timer_create_args_t config =
+        const esp_timer_create_args_t configuration =
         {
-            .callback = shared_alarm, .arg = timer->wake,
+            .callback = kct_timer_shared_alarm, .arg = timer->wake,
             .dispatch_method = ESP_TIMER_TASK, .name = "kct_deadline"
         };
 
-        result = esp_timer_create(&config, &timer->shared);
+        result = esp_timer_create(&configuration, &timer->shared);
     }
     else if(result == ESP_OK)
     {
-        const gptimer_config_t config =
+        const gptimer_config_t configuration =
         {
             .clk_src = GPTIMER_CLK_SRC_DEFAULT, .direction = GPTIMER_COUNT_UP,
             .resolution_hz = 1000000u
         };
 
-        result = gptimer_new_timer(&config, &timer->dedicated);
+        result = gptimer_new_timer(&configuration, &timer->dedicated);
         uint32_t resolution = 0u;
 
         if(result == ESP_OK)
@@ -187,7 +187,7 @@ esp_err_t kct_timer_create(kct_timer **handle, kct_timer_backend backend)
             result = ESP_ERR_NOT_SUPPORTED;
         }
 
-        const gptimer_event_callbacks_t callbacks = { .on_alarm = dedicated_alarm };
+        const gptimer_event_callbacks_t callbacks = { .on_alarm = kct_timer_dedicated_alarm };
         if(result == ESP_OK)
         {
             result = gptimer_register_event_callbacks(timer->dedicated, &callbacks, timer->wake);

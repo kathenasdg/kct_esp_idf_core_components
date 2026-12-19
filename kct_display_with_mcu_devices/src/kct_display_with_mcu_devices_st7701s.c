@@ -40,19 +40,19 @@ static esp_err_t kct_display_with_mcu_devices_st7701s_send_nine_bits(
     for(uint8_t bit_position = 0u; bit_position < 9u; bit_position++)
     {
         const uint32_t signal_level = (transmission_frame & (0x100u >> bit_position)) != 0u ? 1u : 0u;
-        esp_err_t operation_result = kct_display_with_mcu_devices_st7701s_set_serial_level(
+        esp_err_t result = kct_display_with_mcu_devices_st7701s_set_serial_level(
             configuration, configuration->clock_gpio_number,
             configuration->st7701s_spi_falling_edge ? 1u : 0u);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
-        operation_result = kct_display_with_mcu_devices_st7701s_set_serial_level(
+        result = kct_display_with_mcu_devices_st7701s_set_serial_level(
             configuration, configuration->data_gpio_number, signal_level);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
         if(configuration->clock_half_period_microseconds != 0u)
@@ -60,12 +60,12 @@ static esp_err_t kct_display_with_mcu_devices_st7701s_send_nine_bits(
             esp_rom_delay_us(configuration->clock_half_period_microseconds);
         }
 
-        operation_result = kct_display_with_mcu_devices_st7701s_set_serial_level(
+        result = kct_display_with_mcu_devices_st7701s_set_serial_level(
             configuration, configuration->clock_gpio_number,
             configuration->st7701s_spi_falling_edge ? 0u : 1u);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
         if(configuration->clock_half_period_microseconds != 0u)
@@ -93,17 +93,17 @@ esp_err_t kct_display_with_mcu_devices_st7701s_write_command(kct_display_with_mc
     }
 
     const kct_display_with_mcu_devices_configuration *configuration = &display->configuration;
-    esp_err_t operation_result = kct_display_with_mcu_devices_st7701s_set_serial_level(
+    esp_err_t result = kct_display_with_mcu_devices_st7701s_set_serial_level(
         configuration, configuration->chip_select_gpio_number, false);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = kct_display_with_mcu_devices_st7701s_send_nine_bits(configuration, false, command);
-    for(size_t data_index = 0u; data_index < data_size && operation_result == ESP_OK; data_index++)
+    result = kct_display_with_mcu_devices_st7701s_send_nine_bits(configuration, false, command);
+    for(size_t data_index = 0u; data_index < data_size && result == ESP_OK; data_index++)
     {
-        operation_result =
+        result =
             kct_display_with_mcu_devices_st7701s_send_nine_bits(configuration, true, data_bytes[data_index]);
     }
 
@@ -111,7 +111,7 @@ esp_err_t kct_display_with_mcu_devices_st7701s_write_command(kct_display_with_mc
     const esp_err_t release_result = kct_display_with_mcu_devices_st7701s_set_serial_level(
         configuration, configuration->chip_select_gpio_number, true);
 
-    return operation_result == ESP_OK ? release_result : operation_result;
+    return result == ESP_OK ? release_result : result;
 }
 
 /// @brief Run the panel-provided ST7701S startup command table.

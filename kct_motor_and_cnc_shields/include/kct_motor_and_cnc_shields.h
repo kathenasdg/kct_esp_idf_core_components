@@ -1,5 +1,5 @@
 ///
-/// @file kct_motor_or_cnc_shield_devices.h
+/// @file kct_motor_and_cnc_shields.h
 ///
 /// @brief Convenience umbrella header for CNC shield and motor-driver APIs.
 ///

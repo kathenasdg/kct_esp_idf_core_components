@@ -45,7 +45,7 @@ esp_err_t kct_storage_controllers_deinitialize(kct_storage_controllers *storage)
 }
 
 /// @brief Write a named text file to the mounted SD card.
-esp_err_t kct_storage_controllers_set(const kct_storage_controllers *storage, const char *filename,
+esp_err_t kct_storage_controllers_write_text(const kct_storage_controllers *storage, const char *filename,
     const char *contents)
 {
     if(storage == NULL)
@@ -53,11 +53,11 @@ esp_err_t kct_storage_controllers_set(const kct_storage_controllers *storage, co
         return ESP_ERR_INVALID_ARG;
     }
 
-    return kct_storage_controllers_sdcard_set(&storage->sdcard, filename, contents);
+    return kct_storage_controllers_sdcard_write_text(&storage->sdcard, filename, contents);
 }
 
 /// @brief Use the optional staged-write path without additional state.
-esp_err_t kct_storage_controllers_set_durable(const kct_storage_controllers *storage,
+esp_err_t kct_storage_controllers_write_text_durable(const kct_storage_controllers *storage,
     const char *filename, const char *contents)
 {
     if(storage == NULL)
@@ -65,11 +65,11 @@ esp_err_t kct_storage_controllers_set_durable(const kct_storage_controllers *sto
         return ESP_ERR_INVALID_ARG;
     }
 
-    return kct_storage_controllers_sdcard_set_durable(&storage->sdcard, filename, contents);
+    return kct_storage_controllers_sdcard_write_text_durable(&storage->sdcard, filename, contents);
 }
 
 /// @brief Read a named text file into an application buffer.
-esp_err_t kct_storage_controllers_get(const kct_storage_controllers *storage, const char *filename,
+esp_err_t kct_storage_controllers_read_text(const kct_storage_controllers *storage, const char *filename,
     char *contents, size_t capacity)
 {
     if(storage == NULL)
@@ -77,7 +77,7 @@ esp_err_t kct_storage_controllers_get(const kct_storage_controllers *storage, co
         return ESP_ERR_INVALID_ARG;
     }
 
-    return kct_storage_controllers_sdcard_get(&storage->sdcard, filename, contents, capacity);
+    return kct_storage_controllers_sdcard_read_text(&storage->sdcard, filename, contents, capacity);
 }
 
 /// @brief Return the active SD-card mount path without allocating a string.

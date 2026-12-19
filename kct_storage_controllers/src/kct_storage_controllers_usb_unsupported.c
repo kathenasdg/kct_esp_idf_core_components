@@ -89,7 +89,7 @@ const char *kct_storage_controllers_usb_get_mount_point(kct_storage_controllers_
 }
 
 /// @brief Reject USB writes without a USB Host peripheral.
-esp_err_t kct_storage_controllers_usb_set(kct_storage_controllers_usb *storage, const char *filename,
+esp_err_t kct_storage_controllers_usb_write_text(kct_storage_controllers_usb *storage, const char *filename,
     const char *contents)
 {
     if(storage == NULL || filename == NULL || contents == NULL)
@@ -101,7 +101,7 @@ esp_err_t kct_storage_controllers_usb_set(kct_storage_controllers_usb *storage, 
 }
 
 /// @brief Reject USB reads without a USB Host peripheral.
-esp_err_t kct_storage_controllers_usb_get(kct_storage_controllers_usb *storage,
+esp_err_t kct_storage_controllers_usb_read_text(kct_storage_controllers_usb *storage,
     const char *filename, char *contents, size_t capacity)
 {
     if(storage == NULL || filename == NULL || contents == NULL || capacity == 0u)

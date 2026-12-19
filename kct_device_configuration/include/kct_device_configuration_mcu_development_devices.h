@@ -1,5 +1,5 @@
 ///
-/// @file kct_device_configuration_mcu_based_development_devices.h
+/// @file kct_device_configuration_mcu_development_devices.h
 ///
 /// @brief MCU development device profile types and generated build configuration.
 ///

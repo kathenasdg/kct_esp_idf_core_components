@@ -17,7 +17,7 @@
 
 /// @brief 480 by 480 RGB timings and MCU data wires from the Waveshare BSP.
 /// @details ST7701S serial command wires belong to the TCA9554, not the MCU.
-static const kct_display_with_mcu_devices_rgb_configuration waveshare_rgb =
+static const kct_display_with_mcu_devices_rgb_configuration kct_display_with_mcu_devices_waveshare_4b_rgb_configuration =
 {
     .pclk_gpio_number = 9,
     .hsync_gpio_number = 46,
@@ -339,7 +339,7 @@ esp_err_t kct_display_with_mcu_devices_waveshare_4b_get_configuration(
         .qspi_data2_gpio_number = GPIO_NUM_NC,
         .qspi_data3_gpio_number = GPIO_NUM_NC,
         .rotation = KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_ZERO,
-        .rgb = &waveshare_rgb,
+        .rgb = &kct_display_with_mcu_devices_waveshare_4b_rgb_configuration,
         .serial_control_expander = expander,
         .initialization_commands = waveshare_initialization_commands,
         .initialization_command_count = sizeof(waveshare_initialization_commands) /
@@ -348,7 +348,7 @@ esp_err_t kct_display_with_mcu_devices_waveshare_4b_get_configuration(
         .panel_height_pixels = 480u,
         .st7701s_spi_falling_edge = false,
         .clock_half_period_microseconds = 1u,
-        .color_inversion_enabled = false
+        .colour_inversion_enabled = false
     };
 
     *configuration = prepared;

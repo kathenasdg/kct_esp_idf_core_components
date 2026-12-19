@@ -13,7 +13,7 @@ idf_component_register(
         "include"
     REQUIRES
         esp_common
-        kct_touch_display_controller
+        kct_touch_display_and_mcu_development_devices
         kct_storage_controllers
         kct_device_configuration
 )

@@ -140,7 +140,7 @@ static void kct_lvgl_system_read_touch(lv_indev_t *input, lv_indev_data_t *data)
     ui->last_touch_read_milliseconds = now_milliseconds;
     kct_touch_controllers_point points[1] = {0};
     size_t count = 0u;
-    esp_err_t result = kct_display_with_touch_and_mcu_devices_read_touch_points(
+    esp_err_t result = kct_touch_display_and_mcu_development_devices_read_touch_points(
         ui->touch, points, 1u, &count);
     if(result != ESP_OK)
     {
@@ -226,7 +226,7 @@ static esp_err_t kct_lvgl_system_initialize_failed(kct_lvgl_system *ui, esp_err_
 /// @brief Register a KCT panel and optional touch input with LVGL 9.
 esp_err_t kct_lvgl_system_initialize(kct_lvgl_system *ui,
     kct_display_with_mcu_devices *display,
-    kct_display_with_touch_and_mcu_devices *touch, uint16_t buffer_rows)
+    kct_touch_display_and_mcu_development_devices *touch, uint16_t buffer_rows)
 {
     if(ui == NULL || display == NULL || !display->initialized ||
         display->active_width_pixels == 0u ||
@@ -374,7 +374,7 @@ esp_err_t kct_lvgl_system_initialize(kct_lvgl_system *ui,
 
 /// @brief Provide the common combined-controller setup in a single call.
 esp_err_t kct_lvgl_system_initialize_touch_display(kct_lvgl_system *ui,
-    kct_display_with_touch_and_mcu_devices *touch_display)
+    kct_touch_display_and_mcu_development_devices *touch_display)
 {
     if(touch_display == NULL)
     {

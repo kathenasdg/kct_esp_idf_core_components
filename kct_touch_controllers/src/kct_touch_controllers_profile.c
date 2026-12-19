@@ -60,42 +60,42 @@ static esp_err_t kct_touch_controllers_profile_finish_initialize(
     kct_touch_controllers_profile_device *profile_device,
     const kct_touch_controllers_build_configuration *configuration)
 {
-    esp_err_t operation_result = ESP_OK;
+    esp_err_t result = ESP_OK;
 
     // Probe exactly the address selected by YAML, rather than silently
     // accepting a different controller at another address on the bus.
     uint8_t detected_address = 0u;
 
-    operation_result = kct_touch_controllers_probe_build_configured(
+    result = kct_touch_controllers_probe_from_build_profile(
         profile_device->bus_handle,
         &detected_address);
 
-    if(operation_result == ESP_OK && detected_address !=
+    if(result == ESP_OK && detected_address !=
         configuration->i2c_address)
     {
-        operation_result = ESP_ERR_NOT_FOUND;
+        result = ESP_ERR_NOT_FOUND;
     }
 
-    if(operation_result == ESP_OK)
+    if(result == ESP_OK)
     {
-        operation_result = kct_touch_controllers_add_build_configured_i2c_device(
+        result = kct_touch_controllers_add_i2c_device_from_build_profile(
             profile_device->bus_handle, &profile_device->device_handle);
     }
 
-    if(operation_result == ESP_OK)
+    if(result == ESP_OK)
     {
-        operation_result = kct_touch_controllers_initialize_from_build_config(
+        result = kct_touch_controllers_initialize_from_build_profile(
             &profile_device->touch_device, profile_device->device_handle);
     }
 
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
         // Retain any failed cleanup ownership in profile_device so the caller
         // can retry profile_deinitialize() instead of leaking the bus.
         kct_touch_controllers_profile_deinitialize(profile_device);
     }
 
-    return operation_result;
+    return result;
 }
 
 /// @brief Initialise a direct-GPIO profile on a borrowed or newly created bus.
@@ -242,31 +242,31 @@ esp_err_t kct_touch_controllers_profile_deinitialize(
         return ESP_ERR_INVALID_ARG;
     }
 
-    esp_err_t operation_result = kct_touch_controllers_deinitialize(
+    esp_err_t result = kct_touch_controllers_deinitialize(
         &profile_device->touch_device);
 
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     if(profile_device->device_handle != NULL)
     {
-        operation_result = kct_touch_controllers_remove_i2c_device(&profile_device->device_handle);
+        result = kct_touch_controllers_remove_i2c_device(&profile_device->device_handle);
 
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
     }
 
     if(profile_device->bus_owned && profile_device->bus_handle != NULL)
     {
-        operation_result = i2c_del_master_bus(profile_device->bus_handle);
+        result = i2c_del_master_bus(profile_device->bus_handle);
 
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
         profile_device->bus_handle = NULL;
@@ -283,7 +283,7 @@ esp_err_t kct_touch_controllers_profile_deinitialize(
 
 /// @brief Forward contact reads without duplicating the controller's decoding
 /// logic.
-esp_err_t kct_touch_controllers_profile_get_points(
+esp_err_t kct_touch_controllers_profile_read_points(
     kct_touch_controllers_profile_device *profile_device, kct_touch_controllers_point *touch_points,
     size_t touch_point_capacity, size_t *touch_point_count)
 {

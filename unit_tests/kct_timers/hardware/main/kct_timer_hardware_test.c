@@ -1,5 +1,5 @@
 ///
-/// @file kct_timers_hardware_test.c
+/// @file kct_timer_hardware_test.c
 ///
 /// @brief 
 ///

@@ -90,7 +90,7 @@ esp_err_t kct_touch_controllers_get_event(kct_touch_controllers_event_state *sta
 }
 
 /// @brief Check changes using subtraction without squared-distance overflow.
-static bool kct_touch_moved(const kct_touch_controllers_point *previous,
+static bool kct_touch_controllers_point_has_moved(const kct_touch_controllers_point *previous,
     const kct_touch_controllers_point *current, uint16_t minimum)
 {
     uint32_t horizontal = previous->x_position > current->x_position ?
@@ -147,7 +147,7 @@ esp_err_t kct_touch_controllers_get_filtered_event(kct_touch_controllers_filter_
         points[0].contact_identifier)
     {
         state->candidate_sample_count = 0u;
-        if(kct_touch_moved(&state->events.previous, &points[0], minimum))
+        if(kct_touch_controllers_point_has_moved(&state->events.previous, &points[0], minimum))
         {
             state->events.previous = points[0];
             *event = KCT_TOUCH_CONTROLLERS_EVENT_MOVE;

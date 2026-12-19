@@ -11,13 +11,13 @@
 #include <string.h>
 
 #include "kct_device_configuration_display_controller_boards_build_config.h"
-#include "kct_device_configuration_mcu_based_development_devices.h"
+#include "kct_device_configuration_mcu_development_devices.h"
 #include "kct_device_configuration.h"
 
 /// @brief The generated objects have static lifetime, so no allocations are needed.
 /// @details The display and board selectors are independent CMake choices.
 /// Each points at its own generated, statically allocated configuration object.
-static const kct_device_configuration_active_profiles selected_profiles =
+static const kct_device_configuration_active_profiles kct_device_configuration_selected_profiles =
 {
     .display = &kct_device_configuration_display_with_mcu_devices_build_config,
     .mcu_board = &kct_device_configuration_mcu_development_devices_build_config
@@ -29,7 +29,7 @@ static const kct_device_configuration_active_profiles selected_profiles =
 /// @return The same static profile pair on every call.
 const kct_device_configuration_active_profiles *kct_device_configuration_get_profiles(void)
 {
-    return &selected_profiles;
+    return &kct_device_configuration_selected_profiles;
 }
 
 /// @brief Build the common identity view for the display profile.
@@ -39,7 +39,7 @@ const kct_device_configuration_active_profiles *kct_device_configuration_get_pro
 kct_device_configuration_identity kct_device_configuration_get_display_identity(void)
 {
     // The identity uses pointers owned by the profile.
-    const kct_device_configuration_profile *profile = selected_profiles.display;
+    const kct_device_configuration_profile *profile = kct_device_configuration_selected_profiles.display;
 
     return (kct_device_configuration_identity)
     {
@@ -61,7 +61,7 @@ kct_device_configuration_identity kct_device_configuration_get_mcu_board_identit
 {
     // Unlike the display profile, the MCU-board type calls its model device_model.
     const kct_device_configuration_mcu_development_devices_build_configuration *profile =
-        selected_profiles.mcu_board;
+        kct_device_configuration_selected_profiles.mcu_board;
 
     return (kct_device_configuration_identity)
     {

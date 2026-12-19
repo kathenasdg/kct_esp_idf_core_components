@@ -13,7 +13,7 @@
 #include "kct_storage_controllers_file_common.h"
 
 /// @brief Accept only a single filename, never a parent or absolute path.
-static bool kct_storage_file_filename_is_valid(const char *name)
+static bool kct_storage_controllers_file_filename_is_valid(const char *name)
 {
     if(name == NULL || name[0] == '\0' || name[0] == '.')
     {
@@ -36,10 +36,10 @@ static bool kct_storage_file_filename_is_valid(const char *name)
     return true;
 }
 
-esp_err_t kct_storage_file_make_path(const char *mount_point, const char *filename,
+esp_err_t kct_storage_controllers_file_make_path(const char *mount_point, const char *filename,
     char *path, size_t capacity)
 {
-    if(mount_point == NULL || path == NULL || !kct_storage_file_filename_is_valid(filename))
+    if(mount_point == NULL || path == NULL || !kct_storage_controllers_file_filename_is_valid(filename))
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -53,7 +53,7 @@ esp_err_t kct_storage_file_make_path(const char *mount_point, const char *filena
     return (size_t)written >= capacity ? ESP_ERR_INVALID_SIZE : ESP_OK;
 }
 
-esp_err_t kct_storage_file_write_text(FILE *file, const char *contents, size_t length,
+esp_err_t kct_storage_controllers_file_write_text(FILE *file, const char *contents, size_t length,
     bool flush)
 {
     if(file == NULL)
@@ -81,7 +81,7 @@ esp_err_t kct_storage_file_write_text(FILE *file, const char *contents, size_t l
     return success ? ESP_OK : ESP_FAIL;
 }
 
-esp_err_t kct_storage_file_read_text(FILE *file, char *contents, size_t capacity,
+esp_err_t kct_storage_controllers_file_read_text(FILE *file, char *contents, size_t capacity,
     bool strict_close)
 {
     if(file == NULL || contents == NULL || capacity == 0u)

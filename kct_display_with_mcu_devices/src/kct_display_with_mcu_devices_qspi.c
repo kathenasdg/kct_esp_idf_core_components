@@ -53,11 +53,11 @@ enum
 /// @note The display records bus ownership so failure cleanup can retry.
 static esp_err_t kct_display_with_mcu_devices_qspi_open_bus(kct_display_with_mcu_devices *display)
 {
-    esp_err_t operation_result =
+    esp_err_t result =
         kct_display_with_mcu_devices_serial_common_open_bus(display, true);
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     // Reserve the configured number of reusable DMA buffers. If reservation fails, the bounded
@@ -195,13 +195,13 @@ static esp_err_t kct_display_with_mcu_devices_qspi_transfer(kct_display_with_mcu
             };
 
             size_t selected_bytes = 0u;
-            esp_err_t result = kct_esp_microcontrollers_choose_adaptive_buffer_size(
+            esp_err_t buffer_result = kct_esp_microcontrollers_choose_adaptive_buffer_size(
                 heap_caps_get_free_size(capabilities),
                 heap_caps_get_largest_free_block(capabilities), &request, &selected_bytes);
 
-            if(result != ESP_OK)
+            if(buffer_result != ESP_OK)
             {
-                return result;
+                return buffer_result;
             }
 
             dma_bytes = heap_caps_malloc(selected_bytes, capabilities);
@@ -235,21 +235,21 @@ static esp_err_t kct_display_with_mcu_devices_qspi_transfer(kct_display_with_mcu
     memcpy(header_transaction.tx_data, header, sizeof(header));
 
     // Keep the command and all parameters under a single bus lock and CS.
-    esp_err_t operation_result = spi_device_acquire_bus(device, portMAX_DELAY);
-    if(operation_result != ESP_OK)
+    esp_err_t result = spi_device_acquire_bus(device, portMAX_DELAY);
+    if(result != ESP_OK)
     {
         if(dma_bytes != NULL)
         {
             heap_caps_free(dma_bytes);
         }
 
-        return operation_result;
+        return result;
     }
 
-    operation_result = spi_device_polling_transmit(device, &header_transaction);
-    if(operation_result == ESP_OK && length != 0u)
+    result = spi_device_polling_transmit(device, &header_transaction);
+    if(result == ESP_OK && length != 0u)
     {
-        operation_result = spi_device_polling_transmit(device, &data_transaction);
+        result = spi_device_polling_transmit(device, &data_transaction);
     }
 
     spi_device_release_bus(device);
@@ -258,7 +258,7 @@ static esp_err_t kct_display_with_mcu_devices_qspi_transfer(kct_display_with_mcu
         heap_caps_free(dma_bytes);
     }
 
-    return operation_result;
+    return result;
 }
 
 esp_err_t kct_display_with_mcu_devices_qspi_write_command(kct_display_with_mcu_devices
@@ -426,12 +426,12 @@ static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(
             .free_reserve_bytes = KCT_QSPI_INTERNAL_RESERVE_BYTES
         };
 
-        esp_err_t result = kct_esp_microcontrollers_choose_adaptive_buffer_size(
+        esp_err_t buffer_result = kct_esp_microcontrollers_choose_adaptive_buffer_size(
             heap_caps_get_free_size(capabilities), heap_caps_get_largest_free_block(capabilities),
             &request, &buffer_bytes);
-        if(result != ESP_OK)
+        if(buffer_result != ESP_OK)
         {
-            return result;
+            return buffer_result;
         }
 
         // Heap measurements can be stale or fragmented. Try smaller valid chunks rather than
@@ -461,15 +461,15 @@ static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(
     }
 
     spi_device_handle_t device = display->qspi_device;
-    esp_err_t operation_result = spi_device_acquire_bus(device, portMAX_DELAY);
-    if(operation_result != ESP_OK)
+    esp_err_t result = spi_device_acquire_bus(device, portMAX_DELAY);
+    if(result != ESP_OK)
     {
         if(temporary_buffer)
         {
             heap_caps_free(buffer);
         }
 
-        return operation_result;
+        return result;
     }
 
     // DBI quad-write header is sent on D0, with the following RGB565 data transmitted on all four
@@ -483,21 +483,21 @@ static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(
     header.length = 32u;
     memcpy(header.tx_data, prefix, sizeof(prefix));
 
-    operation_result = spi_device_polling_transmit(device, &header);
-    if(operation_result == ESP_OK && fast_mode && length > buffer_bytes &&
+    result = spi_device_polling_transmit(device, &header);
+    if(result == ESP_OK && fast_mode && length > buffer_bytes &&
         display->qspi_dma_buffers[1] != NULL)
     {
             // The header has finished before any interrupt-driven transactions enter the queue.
             // Do not mix polling and pending queue operations.
-            operation_result = kct_display_with_mcu_devices_qspi_queue_pixels(display, bytes,
+            result = kct_display_with_mcu_devices_qspi_queue_pixels(display, bytes,
                 length, fill, pixel_colour, host_pixels);
             spi_device_release_bus(device);
 
-            return operation_result;
+            return result;
     }
 
     size_t offset = 0u;
-    while(operation_result == ESP_OK && offset < length)
+    while(result == ESP_OK && offset < length)
     {
         size_t chunk = length - offset;
         if(chunk > buffer_bytes)
@@ -521,7 +521,7 @@ static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(
         data.flags = SPI_TRANS_MODE_QIO | (offset + chunk < length ? SPI_TRANS_CS_KEEP_ACTIVE : 0u);
         data.length = chunk * 8u;
         data.tx_buffer = buffer;
-        operation_result = spi_device_polling_transmit(device, &data);
+        result = spi_device_polling_transmit(device, &data);
         offset += chunk;
     }
 
@@ -531,7 +531,7 @@ static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(
         heap_caps_free(buffer);
     }
 
-    return operation_result;
+    return result;
 }
 
 esp_err_t kct_display_with_mcu_devices_qspi_write_data(kct_display_with_mcu_devices *display,
@@ -569,10 +569,10 @@ esp_err_t kct_display_with_mcu_devices_qspi_write_rgb565(
 /// @brief Acquire this transport's GPIO lines and optional bus resources.
 esp_err_t kct_display_with_mcu_devices_qspi_initialize(kct_display_with_mcu_devices *display)
 {
-    esp_err_t operation_result = kct_display_with_mcu_devices_serial_common_initialize_pins(display);
-    if(operation_result != ESP_OK)
+    esp_err_t result = kct_display_with_mcu_devices_serial_common_initialize_pins(display);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     return kct_display_with_mcu_devices_qspi_open_bus(display);
@@ -585,18 +585,18 @@ esp_err_t kct_display_with_mcu_devices_qspi_deinitialize(kct_display_with_mcu_de
     // some panels with a floating enable signal.
     esp_err_t first_error = kct_display_with_mcu_devices_serial_common_disable_backlight(display);
 
-    esp_err_t operation_result = kct_display_with_mcu_devices_qspi_close_bus(display);
-    if(operation_result != ESP_OK && first_error == ESP_OK)
+    esp_err_t result = kct_display_with_mcu_devices_qspi_close_bus(display);
+    if(result != ESP_OK && first_error == ESP_OK)
     {
-        first_error = operation_result;
+        first_error = result;
     }
 
     if(display->configuration.reset_gpio_number != GPIO_NUM_NC)
     {
-        operation_result = gpio_reset_pin(display->configuration.reset_gpio_number);
-        if(operation_result != ESP_OK && first_error == ESP_OK)
+        result = gpio_reset_pin(display->configuration.reset_gpio_number);
+        if(result != ESP_OK && first_error == ESP_OK)
         {
-            first_error = operation_result;
+            first_error = result;
         }
     }
 

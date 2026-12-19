@@ -102,7 +102,7 @@ kct_test(kct_framework_version version)
 kct_test(
     kct_audio_devices
     pcm_transfer
-    kct_audio_controllers.c
+    kct_audio_devices.c
 )
 
 # Exercise a non-1ms scheduler tick: the I2S driver still accepts milliseconds.
@@ -198,11 +198,11 @@ kct_test(
     kct_lvgl_system_fps_meter.c
 )
 
-# Native kct_mcu_based_development_devices / wireless_reporting test.
+# Native kct_mcu_development_devices / wireless_reporting test.
 kct_test(
-    kct_mcu_based_development_devices
+    kct_mcu_development_devices
     wireless_reporting
-    kct_mcu_based_development_devices_wireless.c
+    kct_mcu_development_devices_wireless.c
 )
 
 # Native kct_motion_control / two_link_kinematics test.
@@ -253,11 +253,11 @@ kct_test(kct_touch_controllers profile_lifecycle kct_touch_controllers_profile.c
 # Native GT911 fresh report and transaction-count test.
 kct_test(kct_touch_controllers gt911_fresh_reports kct_touch_controllers.c)
 
-# Native kct_touch_display_controller / display_forwarding test.
+# Native kct_touch_display_and_mcu_development_devices / display_forwarding test.
 kct_test(
-    kct_touch_display_controller
+    kct_touch_display_and_mcu_development_devices
     display_forwarding
-    kct_touch_display_controller.c
+    kct_touch_display_and_mcu_development_devices.c
 )
 
 # These profile tests share validation and generated-profile mocks. Only pin ownership

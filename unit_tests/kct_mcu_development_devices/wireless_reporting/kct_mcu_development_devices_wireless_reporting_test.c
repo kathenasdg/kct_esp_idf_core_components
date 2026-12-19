@@ -1,5 +1,5 @@
 ///
-/// @file kct_mcu_based_development_devices_wireless_reporting_test.c
+/// @file kct_mcu_development_devices_wireless_reporting_test.c
 ///
 /// @brief Verify configured and runtime wireless support reporting.
 ///
@@ -11,7 +11,7 @@
 #include <string.h>
 
 #include "kct_unit_test_check.h"
-#include "kct_mcu_based_development_devices.h"
+#include "kct_mcu_development_devices.h"
 
 static kct_device_configuration_mcu_development_devices_build_configuration profile;
 static bool profile_available;

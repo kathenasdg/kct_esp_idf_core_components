@@ -40,23 +40,23 @@ static esp_err_t kct_display_with_mcu_devices_software_spi_write_byte(kct_displa
     *display, uint8_t data_byte)
 {
     uint32_t half_period = display->configuration.clock_half_period_microseconds;
-    esp_err_t operation_result;
+    esp_err_t result;
 
     for(uint8_t bit_position = 0u; bit_position < 8u; bit_position++)
     {
         bool bit_value = (data_byte & (0x80u >> bit_position)) != 0u;
 
-        operation_result = gpio_set_level(display->configuration.clock_gpio_number, 0);
-        if(operation_result != ESP_OK)
+        result = gpio_set_level(display->configuration.clock_gpio_number, 0);
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
-        operation_result = gpio_set_level(display->configuration.data_gpio_number, bit_value
+        result = gpio_set_level(display->configuration.data_gpio_number, bit_value
             ? 1 : 0);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
         if(half_period > 0u)
@@ -64,10 +64,10 @@ static esp_err_t kct_display_with_mcu_devices_software_spi_write_byte(kct_displa
             esp_rom_delay_us(half_period);
         }
 
-        operation_result = gpio_set_level(display->configuration.clock_gpio_number, 1);
-        if(operation_result != ESP_OK)
+        result = gpio_set_level(display->configuration.clock_gpio_number, 1);
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
         if(half_period > 0u)
@@ -90,25 +90,25 @@ esp_err_t kct_display_with_mcu_devices_software_spi_write_command(kct_display_wi
 
     // Keep command and optional data in the same chip-select window; always raise chip select
     // even if a later GPIO operation fails.
-    esp_err_t operation_result = gpio_set_level(display->configuration.chip_select_gpio_number, 0);
-    if(operation_result != ESP_OK)
+    esp_err_t result = gpio_set_level(display->configuration.chip_select_gpio_number, 0);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(display->configuration.data_command_gpio_number, 0);
-    if(operation_result == ESP_OK)
+    result = gpio_set_level(display->configuration.data_command_gpio_number, 0);
+    if(result == ESP_OK)
     {
-        operation_result = kct_display_with_mcu_devices_software_spi_write_byte(display, command);
+        result = kct_display_with_mcu_devices_software_spi_write_byte(display, command);
     }
 
-    if(operation_result == ESP_OK && data_size > 0u)
+    if(result == ESP_OK && data_size > 0u)
     {
-        operation_result = gpio_set_level(display->configuration.data_command_gpio_number, 1);
-        for(size_t byte_index = 0u; operation_result == ESP_OK && byte_index < data_size;
+        result = gpio_set_level(display->configuration.data_command_gpio_number, 1);
+        for(size_t byte_index = 0u; result == ESP_OK && byte_index < data_size;
             byte_index++)
         {
-            operation_result = kct_display_with_mcu_devices_software_spi_write_byte(display,
+            result = kct_display_with_mcu_devices_software_spi_write_byte(display,
             data_bytes[byte_index]);
             kct_display_with_mcu_devices_software_spi_cooperative_yield(byte_index + 1u);
         }
@@ -116,7 +116,7 @@ esp_err_t kct_display_with_mcu_devices_software_spi_write_command(kct_display_wi
 
     esp_err_t release_result = gpio_set_level(display->configuration.chip_select_gpio_number, 1);
 
-    return operation_result == ESP_OK ? release_result : operation_result;
+    return result == ESP_OK ? release_result : result;
 }
 
 /// @brief Write raw data after the selected software-SPI command.
@@ -128,24 +128,24 @@ esp_err_t kct_display_with_mcu_devices_software_spi_write_data(kct_display_with_
         return ESP_ERR_INVALID_ARG;
     }
 
-    esp_err_t operation_result;
-    operation_result = gpio_set_level(display->configuration.chip_select_gpio_number, 0);
-    if(operation_result != ESP_OK)
+    esp_err_t result;
+    result = gpio_set_level(display->configuration.chip_select_gpio_number, 0);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(display->configuration.data_command_gpio_number, 1);
-    for(size_t byte_index = 0u; operation_result == ESP_OK && byte_index < data_size; byte_index++)
+    result = gpio_set_level(display->configuration.data_command_gpio_number, 1);
+    for(size_t byte_index = 0u; result == ESP_OK && byte_index < data_size; byte_index++)
     {
-        operation_result = kct_display_with_mcu_devices_software_spi_write_byte(display,
+        result = kct_display_with_mcu_devices_software_spi_write_byte(display,
             data_bytes[byte_index]);
         kct_display_with_mcu_devices_software_spi_cooperative_yield(byte_index + 1u);
     }
 
     esp_err_t release_result = gpio_set_level(display->configuration.chip_select_gpio_number, 1);
 
-    return operation_result == ESP_OK ? release_result : operation_result;
+    return result == ESP_OK ? release_result : result;
 }
 
 /// @brief Fill the software-SPI pixel stream with a repeated RGB565 value.
@@ -162,22 +162,22 @@ esp_err_t kct_display_with_mcu_devices_software_spi_fill(kct_display_with_mcu_de
         (uint8_t)(rgb565_colour >> 8u), (uint8_t)rgb565_colour
     };
 
-    esp_err_t operation_result;
-    operation_result = gpio_set_level(display->configuration.chip_select_gpio_number, 0);
-    if(operation_result != ESP_OK)
+    esp_err_t result;
+    result = gpio_set_level(display->configuration.chip_select_gpio_number, 0);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(display->configuration.data_command_gpio_number, 1);
-    for(uint32_t pixel_index = 0u; operation_result == ESP_OK && pixel_index < pixel_count;
+    result = gpio_set_level(display->configuration.data_command_gpio_number, 1);
+    for(uint32_t pixel_index = 0u; result == ESP_OK && pixel_index < pixel_count;
         pixel_index++)
     {
-        operation_result = kct_display_with_mcu_devices_software_spi_write_byte(display,
+        result = kct_display_with_mcu_devices_software_spi_write_byte(display,
             colour_bytes[0]);
-        if(operation_result == ESP_OK)
+        if(result == ESP_OK)
         {
-            operation_result = kct_display_with_mcu_devices_software_spi_write_byte(display,
+            result = kct_display_with_mcu_devices_software_spi_write_byte(display,
                 colour_bytes[1]);
         }
         kct_display_with_mcu_devices_software_spi_cooperative_yield(pixel_index + 1u);
@@ -186,7 +186,7 @@ esp_err_t kct_display_with_mcu_devices_software_spi_fill(kct_display_with_mcu_de
     {
         esp_err_t release_result = gpio_set_level(
             display->configuration.chip_select_gpio_number, 1);
-        return operation_result == ESP_OK ? release_result : operation_result;
+        return result == ESP_OK ? release_result : result;
     }
 }
 
@@ -194,82 +194,82 @@ esp_err_t kct_display_with_mcu_devices_software_spi_fill(kct_display_with_mcu_de
 esp_err_t kct_display_with_mcu_devices_software_spi_initialize(
     kct_display_with_mcu_devices *display)
 {
-    esp_err_t operation_result;
-    operation_result = gpio_set_direction(display->configuration.chip_select_gpio_number,
+    esp_err_t result;
+    result = gpio_set_direction(display->configuration.chip_select_gpio_number,
         GPIO_MODE_OUTPUT);
 
-    if(operation_result != ESP_OK)
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_direction(display->configuration.clock_gpio_number, GPIO_MODE_OUTPUT);
-    if(operation_result != ESP_OK)
+    result = gpio_set_direction(display->configuration.clock_gpio_number, GPIO_MODE_OUTPUT);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_direction(display->configuration.data_gpio_number, GPIO_MODE_OUTPUT);
-    if(operation_result != ESP_OK)
+    result = gpio_set_direction(display->configuration.data_gpio_number, GPIO_MODE_OUTPUT);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_direction(display->configuration.data_command_gpio_number, GPIO_MODE_OUTPUT);
-    if(operation_result != ESP_OK)
+    result = gpio_set_direction(display->configuration.data_command_gpio_number, GPIO_MODE_OUTPUT);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     if(display->configuration.reset_gpio_number >= 0)
     {
-        operation_result = gpio_set_direction(display->configuration.reset_gpio_number,
+        result = gpio_set_direction(display->configuration.reset_gpio_number,
             GPIO_MODE_OUTPUT);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
-        operation_result = gpio_set_level(display->configuration.reset_gpio_number, 1);
-        if(operation_result != ESP_OK)
+        result = gpio_set_level(display->configuration.reset_gpio_number, 1);
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
     }
 
     if(display->configuration.backlight_gpio_configured)
     {
-        operation_result = gpio_set_direction(display->configuration.backlight_gpio_number,
+        result = gpio_set_direction(display->configuration.backlight_gpio_number,
             GPIO_MODE_OUTPUT);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
 
-        operation_result = gpio_set_level(display->configuration.backlight_gpio_number,
+        result = gpio_set_level(display->configuration.backlight_gpio_number,
             display->configuration.backlight_active_level == 0u ? 1 : 0);
-        if(operation_result != ESP_OK)
+        if(result != ESP_OK)
         {
-            return operation_result;
+            return result;
         }
     }
 
-    operation_result = gpio_set_level(display->configuration.chip_select_gpio_number, 1);
-    if(operation_result != ESP_OK)
+    result = gpio_set_level(display->configuration.chip_select_gpio_number, 1);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(display->configuration.clock_gpio_number, 0);
-    if(operation_result != ESP_OK)
+    result = gpio_set_level(display->configuration.clock_gpio_number, 0);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
-    operation_result = gpio_set_level(display->configuration.data_gpio_number, 0);
-    if(operation_result != ESP_OK)
+    result = gpio_set_level(display->configuration.data_gpio_number, 0);
+    if(result != ESP_OK)
     {
-        return operation_result;
+        return result;
     }
 
     return gpio_set_level(display->configuration.data_command_gpio_number, 1);
@@ -305,10 +305,10 @@ esp_err_t kct_display_with_mcu_devices_software_spi_deinitialize(
             continue;
         }
 
-        esp_err_t operation_result = gpio_reset_pin(gpio_numbers[gpio_index]);
-        if(operation_result != ESP_OK && first_error == ESP_OK)
+        esp_err_t result = gpio_reset_pin(gpio_numbers[gpio_index]);
+        if(result != ESP_OK && first_error == ESP_OK)
         {
-            first_error = operation_result;
+            first_error = result;
         }
     }
 

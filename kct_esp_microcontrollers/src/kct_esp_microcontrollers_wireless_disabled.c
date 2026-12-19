@@ -14,7 +14,8 @@
 #include "kct_esp_microcontrollers.h"
 
 /// @brief Disabled builds report no driver without probing or starting it.
-static esp_err_t kct_check_disabled(kct_esp_microcontrollers_wireless_information *information)
+static esp_err_t kct_esp_microcontrollers_wireless_check_disabled(
+    kct_esp_microcontrollers_wireless_information *information)
 {
     if(information == NULL)
     {
@@ -30,19 +31,19 @@ static esp_err_t kct_check_disabled(kct_esp_microcontrollers_wireless_informatio
 esp_err_t kct_esp_microcontrollers_check_wifi(
     kct_esp_microcontrollers_wireless_information *information)
 {
-    return kct_check_disabled(information);
+    return kct_esp_microcontrollers_wireless_check_disabled(information);
 }
 
 esp_err_t kct_esp_microcontrollers_check_bluetooth_classic(
     kct_esp_microcontrollers_wireless_information *information)
 {
-    return kct_check_disabled(information);
+    return kct_esp_microcontrollers_wireless_check_disabled(information);
 }
 
 esp_err_t kct_esp_microcontrollers_check_bluetooth_ble(
     kct_esp_microcontrollers_wireless_information *information)
 {
-    return kct_check_disabled(information);
+    return kct_esp_microcontrollers_wireless_check_disabled(information);
 }
 
 const char *kct_esp_microcontrollers_get_wireless_status_name(
