@@ -215,6 +215,9 @@ kct_test(
     kct_touch_controllers_events.c
 )
 
+# Verify ownership and retryable cleanup of touch profile I2C buses.
+kct_test(kct_touch_controllers profile_lifecycle kct_touch_controllers_profile.c)
+
 # Native GT911 fresh report and transaction-count test.
 kct_test(kct_touch_controllers gt911_fresh_reports kct_touch_controllers.c)
 

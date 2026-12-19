@@ -267,7 +267,7 @@ esp_err_t kct_touch_controllers_remove_i2c_device(i2c_master_dev_handle_t
 /// @brief Resolves the touch-controller model named by a shared device profile.
 /// @param profile Immutable generated device profile.
 /// @param controller Output receiving the supported touch-controller model.
-/// @return ESP_OK when the profile names GT911 or a generic controller.
+/// @return ESP_OK when the configured controller and address are supported.
 static esp_err_t kct_touch_controllers_profile_controller(
     const kct_device_configuration_profile *profile,
     kct_touch_controllers_controller *controller)
@@ -277,48 +277,45 @@ static esp_err_t kct_touch_controllers_profile_controller(
         return ESP_ERR_INVALID_ARG;
     }
 
-    if(profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911 ||
-        (profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC &&
-        strcmp(profile->touch_controller_name, "GT911") == 0))
+    // Preserve explicit GT911 selection and the existing configured-profile automatic
+    // selections. Live bus discovery remains a separate operation.
+    if(profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911)
     {
         *controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911;
-
         return ESP_OK;
     }
 
-    if((profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U ||
-        profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC) &&
-        strcmp(profile->touch_controller_name, "FT6336U") == 0)
+    static const struct
     {
-        *controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U;
-
-        return ESP_OK;
-    }
-
-    if((profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S ||
-        profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC) &&
-        strcmp(profile->touch_controller_name, "CST816S") == 0)
+        const char *name;
+        kct_device_configuration_touch_selection selection;
+        kct_touch_controllers_controller controller;
+        int address;
+    } choices[] =
     {
-        *controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S;
+        {"GT911", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911, -1},
+        {"FT6336U", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U, 0x38},
+        {"CST816S", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S, 0x15},
+        {"CST9220", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220, 0x5A},
+        {"GENERIC", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC, -1}
+    };
 
-        return ESP_OK;
-    }
-
-    if((profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220 ||
-        profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC) &&
-        strcmp(profile->touch_controller_name, "CST9220") == 0)
+    for(size_t index = 0u; index < sizeof(choices) / sizeof(choices[0]); index++)
     {
-        *controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220;
-
-        return ESP_OK;
-    }
-
-    if(profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC &&
-        strcmp(profile->touch_controller_name, "GENERIC") == 0)
-    {
-        *controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC;
-
-        return ESP_OK;
+        if((profile->touch_selection == choices[index].selection ||
+            (profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC &&
+                choices[index].selection != KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC)) &&
+            strcmp(profile->touch_controller_name, choices[index].name) == 0 &&
+            (choices[index].address < 0 || choices[index].address == profile->touch_i2c_address))
+        {
+            *controller = choices[index].controller;
+            return ESP_OK;
+        }
     }
 
     return ESP_ERR_NOT_SUPPORTED;
@@ -359,16 +356,6 @@ esp_err_t kct_touch_controllers_get_build_configuration(
     if(operation_result != ESP_OK)
     {
         return operation_result;
-    }
-
-    if((controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U &&
-        profile->touch_i2c_address != 0x38) ||
-        (controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S &&
-        profile->touch_i2c_address != 0x15) ||
-        (controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220 &&
-        profile->touch_i2c_address != 0x5A))
-    {
-        return ESP_ERR_NOT_SUPPORTED;
     }
 
     configuration->controller = controller;

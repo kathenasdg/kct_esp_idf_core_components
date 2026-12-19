@@ -98,9 +98,9 @@ static esp_err_t kct_touch_controllers_profile_finish_initialize(
     return operation_result;
 }
 
-/// @brief Initialise the YAML-selected profile on its configured I2C port.
-esp_err_t kct_touch_controllers_profile_initialize(
-    kct_touch_controllers_profile_device *profile_device)
+/// @brief Initialise a direct-GPIO profile on a borrowed or newly created bus.
+static esp_err_t kct_touch_controllers_profile_initialize_direct(
+    kct_touch_controllers_profile_device *profile_device, i2c_master_bus_handle_t borrowed_bus)
 {
     if(profile_device == NULL)
     {
@@ -132,62 +132,50 @@ esp_err_t kct_touch_controllers_profile_initialize(
         return result;
     }
 
-    i2c_master_bus_config_t bus_configuration = {0};
-    bus_configuration.i2c_port = configuration.i2c_port;
-    bus_configuration.sda_io_num = configuration.i2c_data_gpio_number;
-    bus_configuration.scl_io_num = configuration.i2c_clock_gpio_number;
-    bus_configuration.clk_source = I2C_CLK_SRC_DEFAULT;
-    bus_configuration.glitch_ignore_cnt = 7u;
-    bus_configuration.flags.enable_internal_pullup = true;
-
-    result = i2c_new_master_bus(&bus_configuration, &profile_device->bus_handle);
-    if(result != ESP_OK)
+    if(borrowed_bus == NULL)
     {
-        return result;
+        i2c_master_bus_config_t bus_configuration = {0};
+        bus_configuration.i2c_port = configuration.i2c_port;
+        bus_configuration.sda_io_num = configuration.i2c_data_gpio_number;
+        bus_configuration.scl_io_num = configuration.i2c_clock_gpio_number;
+        bus_configuration.clk_source = I2C_CLK_SRC_DEFAULT;
+        bus_configuration.glitch_ignore_cnt = 7u;
+        bus_configuration.flags.enable_internal_pullup = true;
+
+        result = i2c_new_master_bus(&bus_configuration, &profile_device->bus_handle);
+        if(result != ESP_OK)
+        {
+            return result;
+        }
+
+        profile_device->bus_owned = true;
+    }
+    else
+    {
+        profile_device->bus_handle = borrowed_bus;
+        profile_device->bus_owned = false;
     }
 
-    profile_device->bus_owned = true;
-
     return kct_touch_controllers_profile_finish_initialize(profile_device, &configuration);
+}
+
+/// @brief Initialise the YAML-selected profile on its configured I2C port.
+esp_err_t kct_touch_controllers_profile_initialize(
+    kct_touch_controllers_profile_device *profile_device)
+{
+    return kct_touch_controllers_profile_initialize_direct(profile_device, NULL);
 }
 
 /// @brief Borrow a caller-owned bus without deleting it during teardown.
 esp_err_t kct_touch_controllers_profile_initialize_with_bus(
     kct_touch_controllers_profile_device *profile_device, i2c_master_bus_handle_t bus_handle)
 {
-    if(profile_device == NULL || bus_handle == NULL)
+    if(bus_handle == NULL)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    if(profile_device->bus_handle != NULL || profile_device->device_handle != NULL ||
-        profile_device->touch_device.initialized)
-    {
-        return ESP_ERR_INVALID_STATE;
-    }
-
-    kct_touch_controllers_build_configuration configuration = {0};
-    esp_err_t result = kct_touch_controllers_get_build_configuration(&configuration);
-    if(result != ESP_OK)
-    {
-        return result;
-    }
-
-    if(configuration.controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC)
-    {
-        return ESP_ERR_NOT_SUPPORTED;
-    }
-
-    result = kct_touch_controllers_profile_prepare(&configuration);
-    if(result != ESP_OK)
-    {
-        return result;
-    }
-
-    profile_device->bus_handle = bus_handle;
-    profile_device->bus_owned = false;
-
-    return kct_touch_controllers_profile_finish_initialize(profile_device, &configuration);
+    return kct_touch_controllers_profile_initialize_direct(profile_device, bus_handle);
 }
 
 /// @brief Initialise the Waveshare GT911 using the shared TCA9554.

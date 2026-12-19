@@ -92,13 +92,60 @@ void vTaskDelay(TickType_t ticks)
     (void)ticks;
 }
 
+static kct_device_configuration_profile profile;
 const kct_device_configuration_profile *kct_device_configuration_get_display_with_mcu_devices_build_profile(void)
 {
-    return NULL;
+    return &profile;
+}
+
+static void test_profile_selection(void)
+{
+    profile = (kct_device_configuration_profile){
+        .touch_runtime_supported = true, .touch_interface = "I2C",
+        .touch_i2c_data_gpio_number = 10, .touch_i2c_clock_gpio_number = 11,
+        .touch_i2c_clock_frequency_hertz = 100000u, .panel_width_pixels = 480u,
+        .panel_height_pixels = 272u
+    };
+    const struct
+    {
+        const char *name;
+        kct_device_configuration_touch_selection selection;
+        kct_touch_controllers_controller controller;
+        uint8_t address;
+    } cases[] = {
+        {"GT911", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911, 0x14},
+        {"FT6336U", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U, 0x38},
+        {"CST816S", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S, 0x15},
+        {"CST9220", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220, 0x5a},
+        {"GENERIC", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC, 0x20}
+    };
+    kct_touch_controllers_build_configuration configuration;
+    for(size_t index = 0u; index < sizeof(cases) / sizeof(cases[0]); index++)
+    {
+        profile.touch_controller_name = cases[index].name;
+        profile.touch_selection = cases[index].selection;
+        profile.touch_i2c_address = cases[index].address;
+        assert(kct_touch_controllers_get_build_configuration(&configuration) == ESP_OK);
+        assert(configuration.controller == cases[index].controller);
+        profile.touch_selection = KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC;
+        assert(kct_touch_controllers_get_build_configuration(&configuration) ==
+            (index == 4u ? ESP_ERR_NOT_SUPPORTED : ESP_OK));
+        if(index >= 1u && index <= 3u)
+        {
+            ++profile.touch_i2c_address;
+            assert(kct_touch_controllers_get_build_configuration(&configuration) == ESP_ERR_NOT_SUPPORTED);
+        }
+    }
 }
 
 int main(void)
 {
+    test_profile_selection();
     kct_touch_controllers_device device = {0};
     device.controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911;
     device.device_handle = &mock_device;
