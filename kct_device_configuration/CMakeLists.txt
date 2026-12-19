@@ -156,8 +156,7 @@ kct_device_configuration_add_generator(
 # source tree at configure time.
 set_source_files_properties("${_kct_display_with_mcu_devices_source}" "${_kct_mcu_development_devices_source}"
     PROPERTIES GENERATED TRUE)
-target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra -Werror)
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/kct_build_configuration.cmake")
-kct_apply_build_profile(${COMPONENT_LIB})
+kct_configure_component(${COMPONENT_LIB})
 
 # End of file.

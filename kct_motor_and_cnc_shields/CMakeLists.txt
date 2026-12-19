@@ -26,8 +26,7 @@ idf_component_register(
         esp_rom heap soc
 )
 
-target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra -Werror)
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/kct_build_configuration.cmake")
-kct_apply_build_profile(${COMPONENT_LIB})
+kct_configure_component(${COMPONENT_LIB})
 
 # End of file.

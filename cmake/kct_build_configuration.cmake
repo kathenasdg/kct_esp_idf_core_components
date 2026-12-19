@@ -25,4 +25,11 @@ function(kct_apply_build_profile target)
     target_compile_options(${target} PRIVATE ${_options})
 endfunction()
 
+# Apply KCT's common warning and language policy only to framework components.
+# Third-party libraries may use kct_apply_build_profile() without these flags.
+function(kct_configure_component target)
+    target_compile_options(${target} PRIVATE -std=gnu17 -Wall -Wextra -Werror)
+    kct_apply_build_profile(${target})
+endfunction()
+
 # End of file.

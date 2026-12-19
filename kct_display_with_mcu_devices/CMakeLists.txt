@@ -90,9 +90,8 @@ idf_component_register(
         esp_hw_support
 )
 
-target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra -Werror)
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/kct_build_configuration.cmake")
-kct_apply_build_profile(${COMPONENT_LIB})
+kct_configure_component(${COMPONENT_LIB})
 
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/kct_resource_configuration.cmake")
 kct_generate_resource_configuration("${CMAKE_CURRENT_BINARY_DIR}/kct_generated")
