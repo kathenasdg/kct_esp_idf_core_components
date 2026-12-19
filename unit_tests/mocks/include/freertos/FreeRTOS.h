@@ -36,10 +36,14 @@ enum {
     pdTRUE = 1
 };
 
-/// @brief Convert milliseconds to ticks using the host fixture's tick period of 1 millisecond.
+/// @brief Convert milliseconds to ticks using the host fixture's configurable tick period.
+#ifndef KCT_TEST_TICK_PERIOD_MILLISECONDS
+#define KCT_TEST_TICK_PERIOD_MILLISECONDS 1u
+#endif
+
 static inline TickType_t pdMS_TO_TICKS(uint32_t milliseconds)
 {
-    return milliseconds;
+    return milliseconds / KCT_TEST_TICK_PERIOD_MILLISECONDS;
 }
 
 // End of file.

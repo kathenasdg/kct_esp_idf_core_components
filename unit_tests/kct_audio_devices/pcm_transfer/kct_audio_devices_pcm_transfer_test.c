@@ -17,7 +17,7 @@
 static struct kct_mock_i2s_channel channel_token;
 static unsigned write_count;
 static unsigned read_count;
-static uint32_t timeout_ticks;
+static uint32_t driver_timeout_milliseconds;
 
 /// @brief Test double for gpio_set_level().
 esp_err_t gpio_set_level(gpio_num_t gpio_number, unsigned level)
@@ -120,7 +120,7 @@ esp_err_t i2s_channel_write(i2s_chan_handle_t channel, const uint8_t *buffer, si
 {
     kct_unit_test_check(channel == &channel_token && buffer, __FILE__, __LINE__);
     ++write_count;
-    timeout_ticks = timeout_value;
+    driver_timeout_milliseconds = timeout_value;
     *transferred_bytes = byte_count;
     return ESP_OK;
 }
@@ -131,7 +131,7 @@ esp_err_t i2s_channel_read(i2s_chan_handle_t channel, uint8_t *buffer, size_t by
 {
     kct_unit_test_check(channel == &channel_token && buffer, __FILE__, __LINE__);
     ++read_count;
-    timeout_ticks = timeout_value;
+    driver_timeout_milliseconds = timeout_value;
     memset(buffer, 0x5a, byte_count);
     *transferred_bytes = byte_count;
     return ESP_OK;
@@ -172,14 +172,21 @@ static void test_pcm_transfer_lifecycle(void)
     kct_unit_test_check(ESP_OK == kct_audio_devices_write(&audio, pcm, 8, &transferred_bytes,
         UINT32_MAX), __FILE__, __LINE__);
     kct_unit_test_check(8u == transferred_bytes, __FILE__, __LINE__);
-    kct_unit_test_check(portMAX_DELAY == timeout_ticks, __FILE__, __LINE__);
+    kct_unit_test_check(UINT32_MAX == driver_timeout_milliseconds, __FILE__, __LINE__);
     kct_unit_test_check(1u == write_count, __FILE__, __LINE__);
+
+    // The audio test uses 10 ms RTOS ticks. I2S takes milliseconds, not ticks:
+    // forwarding a positive timeout below one tick must not turn it into a nonblocking call.
+    // Check both finite write and read timeouts without changing their units.
+    kct_unit_test_check(ESP_OK == kct_audio_devices_write(&audio, pcm, 4u,
+        &transferred_bytes, 25u), __FILE__, __LINE__);
+    kct_unit_test_check(25u == driver_timeout_milliseconds, __FILE__, __LINE__);
 
     // Verify received bytes and finite timeout forwarding.
     kct_unit_test_check(ESP_OK == kct_audio_devices_read(&audio, pcm, 4, &transferred_bytes, 5),
         __FILE__, __LINE__);
     kct_unit_test_check(4u == transferred_bytes, __FILE__, __LINE__);
-    kct_unit_test_check(5u == timeout_ticks, __FILE__, __LINE__);
+    kct_unit_test_check(5u == driver_timeout_milliseconds, __FILE__, __LINE__);
     kct_unit_test_check(1u == read_count, __FILE__, __LINE__);
     kct_unit_test_check(0x5a == pcm[0], __FILE__, __LINE__);
 

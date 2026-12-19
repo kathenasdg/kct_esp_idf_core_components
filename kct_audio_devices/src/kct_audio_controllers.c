@@ -12,8 +12,6 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "freertos/FreeRTOS.h"
-
 #include "driver/gpio.h"
 #include "driver/i2s_std.h"
 #include "esp_err.h"
@@ -50,17 +48,6 @@ static void kct_audio_devices_record_error(esp_err_t result, esp_err_t *first_er
     {
         *first_error = result;
     }
-}
-
-/// @brief Convert the timeout to ticks, keeping an infinite wait if requested.
-static TickType_t kct_audio_devices_wait_ticks(uint32_t timeout_milliseconds)
-{
-    if(timeout_milliseconds == UINT32_MAX)
-    {
-        return portMAX_DELAY;
-    }
-
-    return pdMS_TO_TICKS(timeout_milliseconds);
 }
 
 /// @brief Disable an amplifier and release its optional dedicated GPIO.
@@ -421,7 +408,7 @@ esp_err_t kct_audio_devices_write(kct_audio_devices *controller, const uint8_t *
     }
 
     return i2s_channel_write(controller->transmit_channel, pcm_bytes, size_bytes, bytes_written,
-        kct_audio_devices_wait_ticks(timeout_milliseconds));
+        timeout_milliseconds);
 }
 
 /// @brief Read optional microphone samples into a caller-provided buffer.
@@ -450,7 +437,7 @@ esp_err_t kct_audio_devices_read(kct_audio_devices *controller, uint8_t *pcm_byt
     }
 
     return i2s_channel_read(controller->receive_channel, pcm_bytes, size_bytes, bytes_read,
-        kct_audio_devices_wait_ticks(timeout_milliseconds));
+        timeout_milliseconds);
 }
 
 // End of file.

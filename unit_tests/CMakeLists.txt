@@ -105,6 +105,9 @@ kct_test(
     kct_audio_controllers.c
 )
 
+# Exercise a non-1ms scheduler tick: the I2S driver still accepts milliseconds.
+target_compile_definitions(kct_audio_devices__pcm_transfer PRIVATE KCT_TEST_TICK_PERIOD_MILLISECONDS=10u)
+
 # Native kct_device_configuration / capabilities test.
 kct_test(
     kct_device_configuration
