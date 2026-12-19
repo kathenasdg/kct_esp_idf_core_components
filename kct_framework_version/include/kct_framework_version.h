@@ -58,9 +58,9 @@ static inline int kct_framework_version_format(char *buffer, size_t capacity, bo
     const kct_framework_version version = kct_framework_version_get();
 
     return snprintf(buffer, capacity, "%s%u.%u.%u.%u.%u",
-        include_name ? "kct_framework_by_kathenas: " : "",
+        include_name ? "KCT Framework by Phil Wyett: " : "",
         version.year, version.month, version.day, version.development_version,
-        (unsigned int)version.supported_version);
+        (uint8_t)version.supported_version);
 }
 
 /// @brief Format the numeric version as year.month.day.development_version.supported_version.
