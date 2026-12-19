@@ -168,4 +168,95 @@ esp_err_t kct_display_with_mcu_devices_serial_common_initialize_pins(kct_display
     return ESP_OK;
 }
 
+static spi_host_device_t select_host(const kct_display_with_mcu_devices *display)
+{
+    return display->configuration.qspi_host == 2u ? SPI3_HOST : SPI2_HOST;
+}
+
+esp_err_t kct_display_with_mcu_devices_serial_common_open_bus(
+    kct_display_with_mcu_devices *display, bool quad)
+{
+    if(display == NULL || display->configuration.qspi_host > 2u)
+    {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    const spi_bus_config_t bus =
+    {
+        .mosi_io_num = display->configuration.data_gpio_number,
+        .miso_io_num = quad ? display->configuration.qspi_data1_gpio_number : -1,
+        .sclk_io_num = display->configuration.clock_gpio_number,
+        .quadwp_io_num = quad ? display->configuration.qspi_data2_gpio_number : -1,
+        .quadhd_io_num = quad ? display->configuration.qspi_data3_gpio_number : -1,
+        .max_transfer_sz = KCT_DISPLAY_BUS_TRANSFER_BYTES
+    };
+    const spi_device_interface_config_t device =
+    {
+        .clock_speed_hz = display->configuration.qspi_clock_frequency_hertz,
+        .mode = 0,
+        .spics_io_num = display->configuration.chip_select_gpio_number,
+        .queue_size = quad ? 2 : 1,
+        .flags = SPI_DEVICE_HALFDUPLEX
+    };
+
+    const spi_host_device_t host = select_host(display);
+    esp_err_t result = spi_bus_initialize(host, &bus, SPI_DMA_CH_AUTO);
+    if(result != ESP_OK)
+    {
+        return result;
+    }
+
+    display->qspi_bus_owned = true;
+    spi_device_handle_t handle = NULL;
+    result = spi_bus_add_device(host, &device, &handle);
+    if(result == ESP_OK)
+    {
+        display->qspi_device = handle;
+    }
+
+    return result;
+}
+
+esp_err_t kct_display_with_mcu_devices_serial_common_close_bus(kct_display_with_mcu_devices *display)
+{
+    if(display == NULL)
+    {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    if(display->qspi_device != NULL)
+    {
+        esp_err_t result = spi_bus_remove_device(display->qspi_device);
+        if(result != ESP_OK)
+        {
+            return result;
+        }
+        display->qspi_device = NULL;
+    }
+
+    if(display->qspi_bus_owned)
+    {
+        esp_err_t result = spi_bus_free(select_host(display));
+        if(result != ESP_OK)
+        {
+            return result;
+        }
+        display->qspi_bus_owned = false;
+    }
+
+    return ESP_OK;
+}
+
+esp_err_t kct_display_with_mcu_devices_serial_common_disable_backlight(
+    kct_display_with_mcu_devices *display)
+{
+    if(display->configuration.backlight_gpio_configured)
+    {
+        return gpio_set_level(display->configuration.backlight_gpio_number,
+            1u - display->configuration.backlight_active_level);
+    }
+
+    return ESP_OK;
+}
+
 // End of file.

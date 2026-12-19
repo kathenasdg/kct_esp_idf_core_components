@@ -38,88 +38,6 @@ enum
     KCT_SPI_YIELD_EVERY_BYTES = 16384
 };
 
-/// @brief Choose the hardware host requested by the display configuration.
-static spi_host_device_t kct_display_with_mcu_devices_spi_select_host(
-    const kct_display_with_mcu_devices *display)
-{
-    return display->configuration.qspi_host == 2u ? SPI3_HOST : SPI2_HOST;
-}
-
-/// @brief Claim SPI hardware and register one write-only display device.
-/// @brief Claim the four-wire SPI bus and attach this display device.
-static esp_err_t kct_display_with_mcu_devices_spi_open_bus(kct_display_with_mcu_devices *display)
-{
-    if(display == NULL || display->configuration.qspi_host > 2u)
-    {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    spi_bus_config_t bus =
-    {
-        .mosi_io_num = display->configuration.data_gpio_number,
-        .miso_io_num = -1,
-        .sclk_io_num = display->configuration.clock_gpio_number,
-        .quadwp_io_num = -1,
-        .quadhd_io_num = -1,
-        .max_transfer_sz = KCT_DISPLAY_BUS_TRANSFER_BYTES
-    };
-
-    spi_device_interface_config_t device =
-    {
-        .clock_speed_hz = display->configuration.qspi_clock_frequency_hertz,
-        .mode = 0,
-        .spics_io_num = display->configuration.chip_select_gpio_number,
-        .queue_size = 1,
-        .flags = SPI_DEVICE_HALFDUPLEX
-    };
-
-    esp_err_t result = spi_bus_initialize(kct_display_with_mcu_devices_spi_select_host(display),
-        &bus, SPI_DMA_CH_AUTO);
-
-    if(result != ESP_OK)
-    {
-        return result;
-    }
-
-    display->qspi_bus_owned = true;
-
-    // Keep bus ownership if device creation fails. Shutdown can retry.
-    return spi_bus_add_device(kct_display_with_mcu_devices_spi_select_host(display), &device,
-        &display->qspi_device);
-}
-
-/// @brief Release the device first, then the SPI bus it owns.
-/// @brief Remove the display device before freeing its SPI bus.
-static esp_err_t kct_display_with_mcu_devices_spi_close_bus(kct_display_with_mcu_devices *display)
-{
-    if(display == NULL)
-    {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    if(display->qspi_device != NULL)
-    {
-        esp_err_t result = spi_bus_remove_device(display->qspi_device);
-        if(result != ESP_OK)
-        {
-            return result;
-        }
-        display->qspi_device = NULL;
-    }
-
-    if(display->qspi_bus_owned)
-    {
-        esp_err_t result = spi_bus_free(kct_display_with_mcu_devices_spi_select_host(display));
-        if(result != ESP_OK)
-        {
-            return result;
-        }
-        display->qspi_bus_owned = false;
-    }
-
-    return ESP_OK;
-}
-
 /// @brief Allocate only one bounded DMA buffer before beginning a transfer.
 /// @note Short payloads use the SPI driver's inline byte storage instead.
 static esp_err_t kct_display_with_mcu_devices_spi_prepare_buffer(
@@ -401,26 +319,17 @@ esp_err_t kct_display_with_mcu_devices_spi_initialize(kct_display_with_mcu_devic
         return operation_result;
     }
 
-    return kct_display_with_mcu_devices_spi_open_bus(display);
+    return kct_display_with_mcu_devices_serial_common_open_bus(display, false);
 }
 
 /// @brief Release the transport and leave the backlight disabled.
 esp_err_t kct_display_with_mcu_devices_spi_deinitialize(kct_display_with_mcu_devices *display)
 {
-    esp_err_t first_error = ESP_OK;
-    if(display->configuration.backlight_gpio_configured)
-    {
-        esp_err_t operation_result = gpio_set_level(display->configuration.backlight_gpio_number,
-            1u - display->configuration.backlight_active_level);
-        if(operation_result != ESP_OK)
-        {
-            first_error = operation_result;
-        }
-    }
+    esp_err_t first_error = kct_display_with_mcu_devices_serial_common_disable_backlight(display);
 
     // Release the SPI device and bus before returning serial-control GPIOs to their reset state.
     // A bus error is a fatal cleanup failure.
-    esp_err_t operation_result = kct_display_with_mcu_devices_spi_close_bus(display);
+    esp_err_t operation_result = kct_display_with_mcu_devices_serial_common_close_bus(display);
     if(operation_result != ESP_OK)
     {
         return operation_result;

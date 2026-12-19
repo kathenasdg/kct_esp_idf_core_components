@@ -53,47 +53,12 @@ enum
 /// @note The display records bus ownership so failure cleanup can retry.
 static esp_err_t kct_display_with_mcu_devices_qspi_open_bus(kct_display_with_mcu_devices *display)
 {
-    spi_bus_config_t bus_configuration =
-    {
-        .mosi_io_num = display->configuration.data_gpio_number,
-        .miso_io_num = display->configuration.qspi_data1_gpio_number,
-        .sclk_io_num = display->configuration.clock_gpio_number,
-        .quadwp_io_num = display->configuration.qspi_data2_gpio_number,
-        .quadhd_io_num = display->configuration.qspi_data3_gpio_number,
-        .max_transfer_sz = KCT_DISPLAY_BUS_TRANSFER_BYTES
-    };
-
-    spi_device_interface_config_t device_configuration =
-    {
-        .clock_speed_hz = display->configuration.qspi_clock_frequency_hertz,
-        .mode = 0,
-        .spics_io_num = display->configuration.chip_select_gpio_number,
-        .queue_size = 2,
-        .command_bits = 0,
-        .flags = SPI_DEVICE_HALFDUPLEX
-    };
-
-    if(display->configuration.qspi_host > 2u)
-    {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    spi_host_device_t spi_host = display->configuration.qspi_host == 2u ? SPI3_HOST : SPI2_HOST;
-
-    esp_err_t operation_result = spi_bus_initialize(spi_host, &bus_configuration, SPI_DMA_CH_AUTO);
+    esp_err_t operation_result =
+        kct_display_with_mcu_devices_serial_common_open_bus(display, true);
     if(operation_result != ESP_OK)
     {
         return operation_result;
     }
-    display->qspi_bus_owned = true;
-
-    spi_device_handle_t device_handle = NULL;
-    operation_result = spi_bus_add_device(spi_host, &device_configuration, &device_handle);
-    if(operation_result != ESP_OK)
-    {
-        return operation_result;
-    }
-    display->qspi_device = device_handle;
 
     // Reserve the configured number of reusable DMA buffers. If reservation fails, the bounded
     // synchronous transfer path remains usable.
@@ -187,29 +152,7 @@ static esp_err_t kct_display_with_mcu_devices_qspi_close_bus(
     // Transfers are synchronous to the caller even in queued mode. There cannot be an outstanding
     // DMA transaction after a draw call returns.
     kct_display_with_mcu_devices_qspi_release_fast_buffers(display);
-    esp_err_t first_error = ESP_OK;
-
-    if(display->qspi_device != NULL)
-    {
-        first_error = spi_bus_remove_device(display->qspi_device);
-        if(first_error == ESP_OK)
-        {
-            display->qspi_device = NULL;
-        }
-    }
-
-    if(first_error == ESP_OK && display->qspi_bus_owned)
-    {
-        spi_host_device_t spi_host = display->configuration.qspi_host == 2u ? SPI3_HOST : SPI2_HOST;
-        first_error = spi_bus_free(spi_host);
-
-        if(first_error == ESP_OK)
-        {
-            display->qspi_bus_owned = false;
-        }
-    }
-
-    return first_error;
+    return kct_display_with_mcu_devices_serial_common_close_bus(display);
 }
 
 /// @brief Send a register command using reusable or temporary DMA storage.
@@ -637,19 +580,9 @@ esp_err_t kct_display_with_mcu_devices_qspi_initialize(kct_display_with_mcu_devi
 /// @brief Release the transport and leave the backlight disabled.
 esp_err_t kct_display_with_mcu_devices_qspi_deinitialize(kct_display_with_mcu_devices *display)
 {
-    esp_err_t first_error = ESP_OK;
-
     // Keep the backlight off even after bus teardown. Resetting the backlight pin would leave
     // some panels with a floating enable signal.
-    if(display->configuration.backlight_gpio_configured)
-    {
-        esp_err_t operation_result = gpio_set_level(display->configuration.backlight_gpio_number,
-            1u - display->configuration.backlight_active_level);
-        if(operation_result != ESP_OK)
-        {
-            first_error = operation_result;
-        }
-    }
+    esp_err_t first_error = kct_display_with_mcu_devices_serial_common_disable_backlight(display);
 
     esp_err_t operation_result = kct_display_with_mcu_devices_qspi_close_bus(display);
     if(operation_result != ESP_OK && first_error == ESP_OK)

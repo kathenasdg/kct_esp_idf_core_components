@@ -63,6 +63,84 @@ esp_err_t gpio_set_level(gpio_num_t pin, unsigned level)
     return pin_call == fail_at ? ESP_FAIL : ESP_OK;
 }
 
+static esp_err_t add_result, remove_result, free_result;
+static unsigned bus_calls;
+static bool expect_quad;
+
+esp_err_t spi_bus_initialize(spi_host_device_t host, const spi_bus_config_t *config, int dma)
+{
+    kct_unit_test_check(host == SPI3_HOST && dma == SPI_DMA_CH_AUTO &&
+        config->mosi_io_num == 1 && config->sclk_io_num == 2 &&
+        config->miso_io_num == (expect_quad ? 3 : -1) &&
+        config->quadwp_io_num == (expect_quad ? 4 : -1) &&
+        config->quadhd_io_num == (expect_quad ? 5 : -1), __FILE__, __LINE__);
+    ++bus_calls;
+    return ESP_OK;
+}
+
+esp_err_t spi_bus_add_device(spi_host_device_t host, const spi_device_interface_config_t *config,
+    spi_device_handle_t *handle)
+{
+    kct_unit_test_check(host == SPI3_HOST && config->queue_size == (expect_quad ? 2 : 1) &&
+        config->spics_io_num == 6 && config->flags == SPI_DEVICE_HALFDUPLEX, __FILE__, __LINE__);
+    ++bus_calls;
+    if(add_result == ESP_OK)
+    {
+        *handle = &device;
+    }
+    return add_result;
+}
+
+esp_err_t spi_bus_remove_device(spi_device_handle_t handle)
+{
+    kct_unit_test_check(handle == &device, __FILE__, __LINE__);
+    ++bus_calls;
+    return remove_result;
+}
+
+esp_err_t spi_bus_free(spi_host_device_t host)
+{
+    kct_unit_test_check(host == SPI3_HOST, __FILE__, __LINE__);
+    ++bus_calls;
+    return free_result;
+}
+
+static void test_bus_lifecycle(void)
+{
+    kct_display_with_mcu_devices display = {0};
+    display.configuration.qspi_host = 2u;
+    display.configuration.data_gpio_number = 1;
+    display.configuration.clock_gpio_number = 2;
+    display.configuration.qspi_data1_gpio_number = 3;
+    display.configuration.qspi_data2_gpio_number = 4;
+    display.configuration.qspi_data3_gpio_number = 5;
+    display.configuration.chip_select_gpio_number = 6;
+    for(unsigned quad = 0u; quad < 2u; quad++)
+    {
+        bus_calls = 0u;
+        expect_quad = quad != 0u;
+        add_result = ESP_FAIL;
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_open_bus(&display,
+            expect_quad) == ESP_FAIL && display.qspi_bus_owned && display.qspi_device == NULL,
+            __FILE__, __LINE__);
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_close_bus(&display) == ESP_OK &&
+            !display.qspi_bus_owned && bus_calls == 3u, __FILE__, __LINE__);
+        add_result = ESP_OK;
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_open_bus(&display,
+            expect_quad) == ESP_OK && display.qspi_device == &device, __FILE__, __LINE__);
+        remove_result = ESP_FAIL;
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_close_bus(&display) == ESP_FAIL &&
+            display.qspi_bus_owned && display.qspi_device == &device, __FILE__, __LINE__);
+        remove_result = ESP_OK;
+        free_result = ESP_FAIL;
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_close_bus(&display) == ESP_FAIL &&
+            display.qspi_bus_owned && display.qspi_device == NULL, __FILE__, __LINE__);
+        free_result = ESP_OK;
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_close_bus(&display) == ESP_OK &&
+            !display.qspi_bus_owned && display.qspi_device == NULL, __FILE__, __LINE__);
+    }
+}
+
 /// @brief Verify wire order, odd tails, zero-length fills and untouched destination bytes.
 static void test_pixel_helpers(void)
 {
@@ -111,6 +189,7 @@ static void test_pixel_helpers(void)
 int main(void)
 {
     test_pixel_helpers();
+    test_bus_lifecycle();
     kct_display_with_mcu_devices display = {0};
     _Alignas(4) uint8_t pixels[20] = {0};
 
