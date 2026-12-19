@@ -10,6 +10,7 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <limits.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
@@ -271,6 +272,17 @@ void kct_device_configuration_yaml_invalid_entry(kct_device_configuration_yaml_r
 bool kct_device_configuration_yaml_read_fields(kct_device_configuration_yaml_reader *reader,
     void *configuration, bool (*assign)(void *, const char *, const char *, const char *))
 {
+    if(reader == NULL || reader->input == NULL)
+    {
+        return false;
+    }
+
+    if(configuration == NULL || assign == NULL)
+    {
+        reader->valid = false;
+        return kct_device_configuration_yaml_close(reader);
+    }
+
     kct_device_configuration_yaml_entry entry;
     while(kct_device_configuration_yaml_next(reader, &entry))
     {
@@ -288,9 +300,20 @@ bool kct_device_configuration_yaml_assign_field(void *configuration, uint64_t *s
     const kct_device_configuration_yaml_field *fields, size_t field_count, const char *section,
     const char *key, const char *value, bool detailed_errors)
 {
+    if(configuration == NULL || seen_fields == NULL || fields == NULL ||
+        section == NULL || key == NULL || value == NULL)
+    {
+        return false;
+    }
+
     for(size_t index = 0u; index < field_count; index++)
     {
         const kct_device_configuration_yaml_field *field = &fields[index];
+        if(field->section == NULL || field->key == NULL || field->field >= 64u)
+        {
+            return false;
+        }
+
         if(strcmp(section, field->section) != 0 || strcmp(key, field->key) != 0)
         {
             continue;
@@ -449,7 +472,8 @@ bool kct_device_configuration_yaml_parse_integer(const char *value, int *result,
     errno = 0;
     char *end = NULL;
     const long parsed_value = strtol(value, &end, 10);
-    if(errno != 0 || end == value || parsed_value < minimum || parsed_value > maximum)
+    if(errno != 0 || end == value || parsed_value < minimum || parsed_value > maximum ||
+        parsed_value < INT_MIN || parsed_value > INT_MAX)
     {
         return false;
     }

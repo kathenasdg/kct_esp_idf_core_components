@@ -108,6 +108,11 @@ kct_test(
 # Exercise a non-1ms scheduler tick: the I2S driver still accepts milliseconds.
 target_compile_definitions(kct_audio_devices__pcm_transfer PRIVATE KCT_TEST_TICK_PERIOD_MILLISECONDS=10u)
 
+# Exercise host YAML parsing and descriptor input independently of board hardware.
+kct_test(kct_device_configuration yaml_boundaries)
+target_sources(kct_device_configuration__yaml_boundaries PRIVATE
+    "${KCT_ROOT}/kct_device_configuration/tools/kct_device_configuration_yaml_common.c")
+
 # Native kct_device_configuration / capabilities test.
 kct_test(
     kct_device_configuration

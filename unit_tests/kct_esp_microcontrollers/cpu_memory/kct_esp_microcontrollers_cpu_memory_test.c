@@ -48,6 +48,16 @@ static void reset(unsigned int fail_count)
     memset(requested, 0, sizeof(requested));
 }
 
+/// @brief Report unexpected success without leaking the returned allocation on the failing path.
+static void expect_allocation_failure(void *buffer)
+{
+    if(buffer != NULL)
+    {
+        free(buffer);
+        kct_unit_test_check(false, __FILE__, __LINE__);
+    }
+}
+
 int main(void)
 {
     reset(0u);
@@ -82,12 +92,12 @@ int main(void)
     free(buffer);
 
     reset(2u);
-    kct_unit_test_check(kct_cpu_memory_allocate(1u, 64u, true, false) == NULL, __FILE__, __LINE__);
+    expect_allocation_failure(kct_cpu_memory_allocate(1u, 64u, true, false));
     kct_unit_test_check(calls == 2u, __FILE__, __LINE__);
     reset(0u);
-    kct_unit_test_check(kct_cpu_memory_allocate(SIZE_MAX, 2u, true, true) == NULL, __FILE__, __LINE__);
-    kct_unit_test_check(kct_cpu_memory_allocate(0u, 1u, true, false) == NULL, __FILE__, __LINE__);
-    kct_unit_test_check(kct_cpu_memory_allocate(1u, 0u, true, true) == NULL, __FILE__, __LINE__);
+    expect_allocation_failure(kct_cpu_memory_allocate(SIZE_MAX, 2u, true, true));
+    expect_allocation_failure(kct_cpu_memory_allocate(0u, 1u, true, false));
+    expect_allocation_failure(kct_cpu_memory_allocate(1u, 0u, true, true));
     kct_unit_test_check(calls == 0u, __FILE__, __LINE__);
     return 0;
 }
