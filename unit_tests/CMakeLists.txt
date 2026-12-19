@@ -196,6 +196,11 @@ kct_test(kct_motor_and_cnc_shields gpio_validation kct_motor_gpio.c)
 target_include_directories(kct_motor_and_cnc_shields__gpio_validation PRIVATE
     "${KCT_ROOT}/kct_motor_and_cnc_shields/src")
 
+# Native shared file handling test.
+kct_test(kct_storage_controllers file_common kct_storage_controllers_file_common.c)
+target_include_directories(kct_storage_controllers__file_common PRIVATE
+    "${KCT_ROOT}/kct_storage_controllers/src")
+
 # Native kct_storage_controllers / settings_recovery test.
 kct_test(
     kct_storage_controllers

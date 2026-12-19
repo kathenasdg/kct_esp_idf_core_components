@@ -22,6 +22,7 @@
 
 #include "kct_storage_controllers_usb.h"
 #include "kct_storage_controllers_transfer_limits.h"
+#include "kct_storage_controllers_file_common.h"
 
 /// @brief Avoid large persistent buffers on small microcontrollers.
 enum
@@ -38,57 +39,6 @@ enum
 
 /// @brief The default mount point remains valid for the whole application.
 static const char kct_usb_default_mount_point[] = "/usb";
-
-/// @brief Accept only a safe single-component filename.
-static bool kct_usb_filename_is_valid(const char *filename)
-{
-    if(filename == NULL || filename[0] == '\0' || filename[0] == '.')
-    {
-        return false;
-    }
-
-    for(size_t index = 0u; filename[index] != '\0'; index++)
-    {
-        char character = filename[index];
-
-        if(!((character >= 'a' && character <= 'z') ||
-            (character >= 'A' && character <= 'Z') ||
-            (character >= '0' && character <= '9') ||
-            character == '_' || character == '-' || character == '.'))
-        {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-/// @brief Construct a bounded absolute path without heap allocation.
-static esp_err_t kct_usb_make_path(const kct_storage_controllers_usb *storage,
-    const char *filename, char *path)
-{
-    if(!kct_usb_filename_is_valid(filename))
-    {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    // Include '/' and the final NUL in the length calculation.
-    size_t length = strlen(storage->mount_point) + strlen(filename) + 2u;
-
-    if(length > KCT_USB_PATH_CAPACITY)
-    {
-        return ESP_ERR_INVALID_SIZE;
-    }
-
-    int written = snprintf(path, KCT_USB_PATH_CAPACITY, "%s/%s", storage->mount_point, filename);
-
-    if(written < 0)
-    {
-        return ESP_FAIL;
-    }
-
-    return ESP_OK;
-}
 
 /// @brief Keep the worker mutex alive until every admitted call completes.
 /// @details A call may race with the first shutdown request. Count it before
@@ -704,7 +654,7 @@ esp_err_t kct_storage_controllers_usb_set(kct_storage_controllers_usb *storage,
     }
 
     char path[KCT_USB_PATH_CAPACITY] = {0};
-    result = kct_usb_make_path(storage, filename, path);
+    result = kct_storage_file_make_path(storage->mount_point, filename, path, sizeof(path));
 
     if(result == ESP_OK)
     {
@@ -714,16 +664,9 @@ esp_err_t kct_storage_controllers_usb_set(kct_storage_controllers_usb *storage,
         {
             result = ESP_FAIL;
         }
-        else {
-            if(fwrite(contents, 1u, length, file) != length || fflush(file) != 0)
-            {
-                result = ESP_FAIL;
-            }
-
-            if(fclose(file) != 0)
-            {
-                result = ESP_FAIL;
-            }
+        else
+        {
+            result = kct_storage_file_write_text(file, contents, length, true);
         }
     }
 
@@ -762,7 +705,7 @@ esp_err_t kct_storage_controllers_usb_get(kct_storage_controllers_usb *storage,
     }
 
     char path[KCT_USB_PATH_CAPACITY] = {0};
-    esp_err_t result = kct_usb_make_path(storage, filename, path);
+    esp_err_t result = kct_storage_file_make_path(storage->mount_point, filename, path, sizeof(path));
 
     if(result == ESP_OK)
     {
@@ -774,39 +717,7 @@ esp_err_t kct_storage_controllers_usb_get(kct_storage_controllers_usb *storage,
         }
         else
         {
-            size_t bytes = fread(contents, 1u, capacity - 1u, file);
-
-            if(ferror(file))
-            {
-                result = ESP_FAIL;
-            }
-            else if(bytes == capacity - 1u)
-            {
-                int extra = fgetc(file);
-
-                if(extra != EOF)
-                {
-                    result = ESP_ERR_INVALID_SIZE;
-                }
-                else if(ferror(file))
-                {
-                    result = ESP_FAIL;
-                }
-            }
-
-            if(result == ESP_OK)
-            {
-                contents[bytes] = '\0';
-            }
-            else
-            {
-                contents[0] = '\0';
-            }
-
-            if(fclose(file) != 0 && result == ESP_OK)
-            {
-                result = ESP_FAIL;
-            }
+            result = kct_storage_file_read_text(file, contents, capacity, false);
         }
     }
 

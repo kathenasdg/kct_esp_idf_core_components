@@ -16,6 +16,7 @@
 set(kct_storage_sources
     "src/kct_storage_controllers.c"
     "src/kct_storage_controllers_sdcard.c"
+    "src/kct_storage_controllers_file_common.c"
     "src/kct_storage_controllers_settings.c"
 )
 

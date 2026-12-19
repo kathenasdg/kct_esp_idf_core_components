@@ -19,6 +19,7 @@
 
 #include "kct_storage_controllers_sdcard.h"
 #include "kct_storage_controllers_transfer_limits.h"
+#include "kct_storage_controllers_file_common.h"
 #include "kct_device_configuration_mcu_based_development_devices.h"
 
 // The board schema stores ESP-IDF's SPI host indices without importing the SPI driver into every
@@ -61,49 +62,19 @@ static bool kct_storage_controllers_sdcard_mount_path_is_valid(const char *path)
     return length < KCT_STORAGE_CONTROLLERS_SDCARD_PATH_CAPACITY - 16u && path[length - 1u] != '/';
 }
 
-/// @brief Accept only a single filename, never a parent or absolute path.
-static bool kct_storage_controllers_sdcard_filename_is_valid(const char *name)
-{
-    if(name == NULL || name[0] == '\0' || name[0] == '.')
-    {
-        return false;
-    }
-
-    for(size_t index = 0u; name[index] != '\0'; index++)
-    {
-        char character = name[index];
-
-        if(!((character >= 'a' && character <= 'z') ||
-            (character >= 'A' && character <= 'Z') ||
-            (character >= '0' && character <= '9') ||
-            character == '_' || character == '-' || character == '.'))
-        {
-            return false;
-        }
-    }
-
-    return true;
-}
-
 /// @brief Construct a bounded absolute path without storing a heap string.
 static esp_err_t kct_storage_controllers_sdcard_make_path(
     const kct_storage_controllers_sdcard *storage, const char *filename, char *path,
     size_t capacity)
 {
-    if(storage == NULL || !storage->mounted ||
-        !kct_storage_controllers_sdcard_filename_is_valid(filename) || path == NULL)
+    if(storage == NULL || !storage->mounted)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    int written = snprintf(path, capacity, "%s/%s", storage->mount_point, filename);
+    esp_err_t result = kct_storage_file_make_path(storage->mount_point, filename, path, capacity);
 
-    if(written < 0 || written >= KCT_STORAGE_CONTROLLERS_SDCARD_PATH_CAPACITY)
-    {
-        return ESP_ERR_INVALID_SIZE;
-    }
-
-    return ESP_OK;
+    return result == ESP_FAIL ? ESP_ERR_INVALID_SIZE : result;
 }
 
 /// @brief Reserve an active file operation before reading mount state.
@@ -424,12 +395,7 @@ esp_err_t kct_storage_controllers_sdcard_set(const kct_storage_controllers_sdcar
         }
         else
         {
-            size_t written = fwrite(contents, 1u, length, file);
-            int close_result = fclose(file);
-            if(written != length || close_result != 0)
-            {
-                result = ESP_FAIL;
-            }
+            result = kct_storage_file_write_text(file, contents, length, false);
         }
     }
     kct_sdcard_end_operation(storage);
@@ -550,35 +516,7 @@ esp_err_t kct_storage_controllers_sdcard_get(const kct_storage_controllers_sdcar
         }
         else
         {
-            size_t count = fread(contents, 1u, capacity - 1u, file);
-            bool read_failed = ferror(file) != 0;
-            bool truncated = false;
-
-            if(!read_failed && count == capacity - 1u)
-            {
-                int next_character = fgetc(file);
-                read_failed = ferror(file) != 0;
-                truncated = !read_failed && next_character != EOF;
-            }
-
-            int close_result = fclose(file);
-            if(read_failed || close_result != 0)
-            {
-                result = ESP_FAIL;
-            }
-            else if(truncated)
-            {
-                result = ESP_ERR_INVALID_SIZE;
-            }
-            else
-            {
-                contents[count] = '\0';
-            }
-
-            if(result != ESP_OK)
-            {
-                contents[0] = '\0';
-            }
+            result = kct_storage_file_read_text(file, contents, capacity, true);
         }
     }
     kct_sdcard_end_operation(storage);
