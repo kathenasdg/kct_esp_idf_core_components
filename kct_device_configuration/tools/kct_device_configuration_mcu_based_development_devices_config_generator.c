@@ -98,73 +98,57 @@ typedef struct
     uint64_t seen_fields;
 } board_config;
 
-typedef enum
+/// @brief Map supported YAML entries directly onto typed configuration members.
+static const kct_device_configuration_yaml_field field_descriptors[] =
 {
-    FIELD_KIND_STRING,
-    FIELD_KIND_INTEGER,
-    FIELD_KIND_LIST14,
-    FIELD_KIND_LIST6,
-    FIELD_KIND_NONNEGATIVE_BYTES
-} field_kind;
-
-typedef struct
-{
-    const char *section;
-    const char *key;
-    config_field field;
-    field_kind kind;
-} field_descriptor;
-
-/// @brief Map supported YAML entries onto typed MCU-board storage.
-/// @details The descriptors map source section/key pairs onto typed board_config members, including
-/// the fixed-size pin arrays.
-static const field_descriptor field_descriptors[] =
-{
-    {"device", "id", FIELD_DEVICE_ID, FIELD_KIND_STRING},
-    {"device", "name", FIELD_DEVICE_NAME, FIELD_KIND_STRING},
-    {"device", "manufacturer", FIELD_MANUFACTURER, FIELD_KIND_STRING},
-    {"device", "model", FIELD_DEVICE_MODEL, FIELD_KIND_STRING},
-    {"device", "revision", FIELD_REVISION, FIELD_KIND_STRING},
-    {"device", "chip", FIELD_CHIP, FIELD_KIND_STRING},
-    {"device", "module", FIELD_MODULE, FIELD_KIND_STRING},
-    {"device", "profile", FIELD_PROFILE, FIELD_KIND_STRING},
-    {"wireless", "esp_now", FIELD_ESP_NOW_SUPPORT, FIELD_KIND_STRING},
-    {"wireless", "wifi", FIELD_WIFI_SUPPORT, FIELD_KIND_STRING},
-    {"wireless", "bluetooth_classic", FIELD_BLUETOOTH_CLASSIC_SUPPORT, FIELD_KIND_STRING},
-    {"wireless", "bluetooth_ble", FIELD_BLUETOOTH_BLE_SUPPORT, FIELD_KIND_STRING},
-    {"requirements", "minimum_flash_bytes", FIELD_MINIMUM_FLASH_BYTES, FIELD_KIND_NONNEGATIVE_BYTES},
-    {"requirements", "minimum_accessible_psram_bytes", FIELD_MINIMUM_ACCESSIBLE_PSRAM_BYTES, FIELD_KIND_NONNEGATIVE_BYTES},
-    {"pins", "i2c_sda", FIELD_I2C_SDA, FIELD_KIND_INTEGER},
-    {"pins", "i2c_scl", FIELD_I2C_SCL, FIELD_KIND_INTEGER},
-    {"pins", "spi_cs", FIELD_SPI_CS, FIELD_KIND_INTEGER},
-    {"pins", "spi_sck", FIELD_SPI_SCK, FIELD_KIND_INTEGER},
-    {"pins", "spi_mosi", FIELD_SPI_MOSI, FIELD_KIND_INTEGER},
-    {"pins", "spi_miso", FIELD_SPI_MISO, FIELD_KIND_INTEGER},
-    {"pins", "uart_tx", FIELD_UART_TX, FIELD_KIND_INTEGER},
-    {"pins", "uart_rx", FIELD_UART_RX, FIELD_KIND_INTEGER},
-    {"pins", "onboard_led", FIELD_ONBOARD_LED, FIELD_KIND_INTEGER},
-    {"fixed_gpio", "rgb_led_data", FIELD_RGB_LED_DATA, FIELD_KIND_INTEGER},
-    {"fixed_gpio", "current_sense_output", FIELD_CURRENT_SENSE_OUTPUT, FIELD_KIND_INTEGER},
-    {"storage", "sd_card_spi_host", FIELD_SD_CARD_SPI_HOST, FIELD_KIND_STRING},
-    {"fixed_gpio", "sd_card_chip_select", FIELD_SD_CARD_CHIP_SELECT, FIELD_KIND_INTEGER},
-    {"fixed_gpio", "sd_card_command", FIELD_SD_CARD_COMMAND, FIELD_KIND_INTEGER},
-    {"fixed_gpio", "sd_card_clock", FIELD_SD_CARD_CLOCK, FIELD_KIND_INTEGER},
-    {"fixed_gpio", "sd_card_data_zero", FIELD_SD_CARD_DATA_ZERO, FIELD_KIND_INTEGER},
-    {"fixed_gpio", "usb_data_plus", FIELD_USB_DATA_PLUS, FIELD_KIND_INTEGER},
-    {"fixed_gpio", "usb_data_minus", FIELD_USB_DATA_MINUS, FIELD_KIND_INTEGER},
-    {"pins", "digital", FIELD_DIGITAL, FIELD_KIND_LIST14},
-    {"pins", "analog", FIELD_ANALOG, FIELD_KIND_LIST6},
+    KCT_YAML_STRING_FIELD(board_config, device_id, "device", "id", FIELD_DEVICE_ID),
+    KCT_YAML_STRING_FIELD(board_config, device_name, "device", "name", FIELD_DEVICE_NAME),
+    KCT_YAML_STRING_FIELD(board_config, manufacturer, "device", "manufacturer", FIELD_MANUFACTURER),
+    KCT_YAML_STRING_FIELD(board_config, device_model, "device", "model", FIELD_DEVICE_MODEL),
+    KCT_YAML_STRING_FIELD(board_config, revision, "device", "revision", FIELD_REVISION),
+    KCT_YAML_STRING_FIELD(board_config, chip, "device", "chip", FIELD_CHIP),
+    KCT_YAML_STRING_FIELD(board_config, module, "device", "module", FIELD_MODULE),
+    KCT_YAML_STRING_FIELD(board_config, profile, "device", "profile", FIELD_PROFILE),
+    KCT_YAML_STRING_FIELD(board_config, esp_now_support, "wireless", "esp_now", FIELD_ESP_NOW_SUPPORT),
+    KCT_YAML_STRING_FIELD(board_config, wifi_support, "wireless", "wifi", FIELD_WIFI_SUPPORT),
+    KCT_YAML_STRING_FIELD(board_config, bluetooth_classic_support, "wireless", "bluetooth_classic",
+        FIELD_BLUETOOTH_CLASSIC_SUPPORT),
+    KCT_YAML_STRING_FIELD(board_config, bluetooth_ble_support, "wireless", "bluetooth_ble",
+        FIELD_BLUETOOTH_BLE_SUPPORT),
+    KCT_YAML_INTEGER_FIELD(board_config, minimum_flash_bytes, "requirements", "minimum_flash_bytes",
+        FIELD_MINIMUM_FLASH_BYTES, 0L, 1073741824L),
+    KCT_YAML_INTEGER_FIELD(board_config, minimum_accessible_psram_bytes, "requirements", "minimum_accessible_psram_bytes",
+        FIELD_MINIMUM_ACCESSIBLE_PSRAM_BYTES, 0L, 1073741824L),
+    KCT_YAML_INTEGER_FIELD(board_config, i2c_sda, "pins", "i2c_sda", FIELD_I2C_SDA, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(board_config, i2c_scl, "pins", "i2c_scl", FIELD_I2C_SCL, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(board_config, spi_cs, "pins", "spi_cs", FIELD_SPI_CS, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(board_config, spi_sck, "pins", "spi_sck", FIELD_SPI_SCK, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(board_config, spi_mosi, "pins", "spi_mosi", FIELD_SPI_MOSI, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(board_config, spi_miso, "pins", "spi_miso", FIELD_SPI_MISO, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(board_config, uart_tx, "pins", "uart_tx", FIELD_UART_TX, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(board_config, uart_rx, "pins", "uart_rx", FIELD_UART_RX, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(board_config, onboard_led, "pins", "onboard_led", FIELD_ONBOARD_LED, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[0], "fixed_gpio", "rgb_led_data", FIELD_RGB_LED_DATA, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[1], "fixed_gpio", "current_sense_output",
+        FIELD_CURRENT_SENSE_OUTPUT, -1L, 63L),
+    KCT_YAML_STRING_FIELD(board_config, sd_card_spi_host, "storage", "sd_card_spi_host", FIELD_SD_CARD_SPI_HOST),
+    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[2], "fixed_gpio", "sd_card_chip_select",
+        FIELD_SD_CARD_CHIP_SELECT, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[3], "fixed_gpio", "sd_card_command",
+        FIELD_SD_CARD_COMMAND, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[4], "fixed_gpio", "sd_card_clock",
+        FIELD_SD_CARD_CLOCK, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[5], "fixed_gpio", "sd_card_data_zero",
+        FIELD_SD_CARD_DATA_ZERO, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[6], "fixed_gpio", "usb_data_plus",
+        FIELD_USB_DATA_PLUS, -1L, 63L),
+    KCT_YAML_INTEGER_FIELD(board_config, fixed_gpio[7], "fixed_gpio", "usb_data_minus",
+        FIELD_USB_DATA_MINUS, -1L, 63L),
+    KCT_YAML_LIST_FIELD(board_config, digital, "pins", "digital", FIELD_DIGITAL, -1L, 63L),
+    KCT_YAML_LIST_FIELD(board_config, analog, "pins", "analog", FIELD_ANALOG, -1L, 63L),
 };
 
-/// @brief Compute the bit used to track one MCU-board schema field.
-/// @details Each field has one position in the seen-fields mask, making missing or duplicated keys
-/// detectable.
-/// @param field Identifier of the field.
-/// @return Its 64-bit bit mask.
-static uint64_t field_bit(config_field field)
-{
-    return UINT64_C(1) << field;
-}
+_Static_assert(FIELD_COUNT < 64, "YAML field mask must fit uint64_t");
 
 /// @brief Convert one validated wireless entry to its generated C name.
 static const char *wireless_support_enum(const char *value)
@@ -182,169 +166,14 @@ static const char *wireless_support_enum(const char *value)
     return "KCT_MCU_DEVELOPMENT_DEVICES_WIRELESS_AUTO";
 }
 
-/// @brief Decode one MCU-board YAML mapping entry.
-/// @details The schema table names the destination member and accepted type; arrays use exact pin
-/// counts for digital and analogue headers.
-/// @param config Accumulated board profile data.
-/// @param section YAML section name.
-/// @param key YAML field name.
-/// @param value Scalar or bracketed integer list text.
-/// @return true if the entry is recognised and valid.
-static char *string_field_storage(board_config *config, config_field field)
-{
-    switch(field)
-    {
-        case FIELD_DEVICE_ID:
-            return config->device_id;
-        case FIELD_DEVICE_NAME:
-            return config->device_name;
-        case FIELD_MANUFACTURER:
-            return config->manufacturer;
-        case FIELD_DEVICE_MODEL:
-            return config->device_model;
-        case FIELD_REVISION:
-            return config->revision;
-        case FIELD_CHIP:
-            return config->chip;
-        case FIELD_MODULE:
-            return config->module;
-        case FIELD_PROFILE:
-            return config->profile;
-        case FIELD_SD_CARD_SPI_HOST:
-            return config->sd_card_spi_host;
-        case FIELD_ESP_NOW_SUPPORT:
-            return config->esp_now_support;
-        case FIELD_WIFI_SUPPORT:
-            return config->wifi_support;
-        case FIELD_BLUETOOTH_CLASSIC_SUPPORT:
-            return config->bluetooth_classic_support;
-        case FIELD_BLUETOOTH_BLE_SUPPORT:
-            return config->bluetooth_ble_support;
-        default:
-            return NULL;
-    }
-}
-
-static int *integer_field_storage(board_config *config, config_field field)
-{
-    switch(field)
-    {
-        case FIELD_MINIMUM_FLASH_BYTES:
-            return &config->minimum_flash_bytes;
-        case FIELD_MINIMUM_ACCESSIBLE_PSRAM_BYTES:
-            return &config->minimum_accessible_psram_bytes;
-        case FIELD_I2C_SDA:
-            return &config->i2c_sda;
-        case FIELD_I2C_SCL:
-            return &config->i2c_scl;
-        case FIELD_SPI_CS:
-            return &config->spi_cs;
-        case FIELD_SPI_SCK:
-            return &config->spi_sck;
-        case FIELD_SPI_MOSI:
-            return &config->spi_mosi;
-        case FIELD_SPI_MISO:
-            return &config->spi_miso;
-        case FIELD_UART_TX:
-            return &config->uart_tx;
-        case FIELD_UART_RX:
-            return &config->uart_rx;
-        case FIELD_ONBOARD_LED:
-            return &config->onboard_led;
-        case FIELD_RGB_LED_DATA:
-            return &config->fixed_gpio[0];
-        case FIELD_CURRENT_SENSE_OUTPUT:
-            return &config->fixed_gpio[1];
-        case FIELD_SD_CARD_CHIP_SELECT:
-            return &config->fixed_gpio[2];
-        case FIELD_SD_CARD_COMMAND:
-            return &config->fixed_gpio[3];
-        case FIELD_SD_CARD_CLOCK:
-            return &config->fixed_gpio[4];
-        case FIELD_SD_CARD_DATA_ZERO:
-            return &config->fixed_gpio[5];
-        case FIELD_USB_DATA_PLUS:
-            return &config->fixed_gpio[6];
-        case FIELD_USB_DATA_MINUS:
-            return &config->fixed_gpio[7];
-        case FIELD_DIGITAL:
-            return config->digital;
-        case FIELD_ANALOG:
-            return config->analog;
-        default:
-            return NULL;
-    }
-}
-
+/// @brief Parse one field using the shared typed schema.
 static bool assign_field(void *configuration, const char *section, const char *key,
     const char *value)
 {
     board_config *config = configuration;
-    const field_descriptor *descriptor = NULL;
-    for(size_t i = 0u; i < sizeof(field_descriptors) / sizeof(field_descriptors[0]); ++i)
-    {
-        const field_descriptor *candidate = &field_descriptors[i];
-
-        if(strcmp(section, candidate->section) == 0 &&
-            strcmp(key, candidate->key) == 0)
-        {
-                descriptor = candidate;
-                break;
-        }
-    }
-
-    if(descriptor == NULL)
-    {
-        fprintf(stderr, "Unknown YAML key: %s.%s\n", section, key);
-
-        return false;
-    }
-
-    const config_field field = descriptor->field;
-    // Repeating an otherwise valid YAML key would silently override earlier wiring unless duplicate
-    // fields were explicitly rejected.
-    if((config->seen_fields & field_bit(field)) != 0u)
-    {
-        fprintf(stderr, "Duplicate YAML key: %s.%s\n", section, key);
-
-        return false;
-    }
-
-    bool valid = false;
-    switch (descriptor->kind)
-    {
-        case FIELD_KIND_STRING:
-            valid = kct_device_configuration_yaml_copy_scalar(
-                string_field_storage(config, field), TEXT_CAPACITY, value);
-            break;
-        case FIELD_KIND_INTEGER:
-            valid = kct_device_configuration_yaml_parse_integer(
-                value, integer_field_storage(config, field), -1L, 63L);
-            break;
-        case FIELD_KIND_LIST14:
-            valid = kct_device_configuration_yaml_parse_integer_list(
-                value, integer_field_storage(config, field), 14u, -1L, 63L);
-            break;
-        case FIELD_KIND_NONNEGATIVE_BYTES:
-            valid = kct_device_configuration_yaml_parse_integer(
-                value, integer_field_storage(config, field), 0L, 1073741824L);
-            break;
-        case FIELD_KIND_LIST6:
-            valid = kct_device_configuration_yaml_parse_integer_list(
-                value, integer_field_storage(config, field), 6u, -1L, 63L);
-            break;
-    }
-
-    if(!valid)
-    {
-        fprintf(stderr, "Invalid YAML value: %s.%s\n", section, key);
-
-        return false;
-    }
-
-    config->seen_fields |= field_bit(field);
-
-    return true;
+    return kct_device_configuration_yaml_assign_field(config, &config->seen_fields,
+        field_descriptors, sizeof(field_descriptors) / sizeof(field_descriptors[0]),
+        section, key, value, false);
 }
 
 /// @brief Validate a complete MCU development device YAML profile.

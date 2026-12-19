@@ -284,6 +284,59 @@ bool kct_device_configuration_yaml_read_fields(kct_device_configuration_yaml_rea
     return kct_device_configuration_yaml_close(reader);
 }
 
+bool kct_device_configuration_yaml_assign_field(void *configuration, uint64_t *seen_fields,
+    const kct_device_configuration_yaml_field *fields, size_t field_count, const char *section,
+    const char *key, const char *value, bool detailed_errors)
+{
+    for(size_t index = 0u; index < field_count; index++)
+    {
+        const kct_device_configuration_yaml_field *field = &fields[index];
+        if(strcmp(section, field->section) != 0 || strcmp(key, field->key) != 0)
+        {
+            continue;
+        }
+
+        const uint64_t bit = UINT64_C(1) << field->field;
+        if((*seen_fields & bit) != 0u)
+        {
+            fprintf(stderr, "Duplicate YAML key: %s.%s\n", section, key);
+            return false;
+        }
+
+        void *destination = (unsigned char *)configuration + field->offset;
+        bool valid = false;
+        switch(field->kind)
+        {
+            case KCT_YAML_STRING:
+                valid = kct_device_configuration_yaml_copy_scalar(destination, field->count, value);
+                break;
+            case KCT_YAML_INTEGER:
+                valid = kct_device_configuration_yaml_parse_integer(value, destination,
+                    field->minimum, field->maximum);
+                break;
+            case KCT_YAML_INTEGER_LIST:
+                valid = kct_device_configuration_yaml_parse_integer_list(value, destination,
+                    field->count, field->minimum, field->maximum);
+                break;
+        }
+
+        if(!valid)
+        {
+            const char *message = !detailed_errors ? "Invalid YAML value" :
+                field->kind == KCT_YAML_STRING ? "Invalid or overlong string value" :
+                "Invalid integer value";
+            fprintf(stderr, "%s: %s.%s\n", message, section, key);
+            return false;
+        }
+
+        *seen_fields |= bit;
+        return true;
+    }
+
+    fprintf(stderr, "Unknown YAML key: %s.%s\n", section, key);
+    return false;
+}
+
 /// @brief Finish the input file and report whether it parsed cleanly.
 /// @details A prior schema or syntax error, read failure or close failure causes a false result.
 /// @param reader Open reader to close.

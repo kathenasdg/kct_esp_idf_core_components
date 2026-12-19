@@ -150,81 +150,104 @@ typedef struct
     uint64_t seen_fields;
 } device_config;
 
-typedef enum
+/// @brief Map supported YAML entries directly onto typed configuration members.
+static const kct_device_configuration_yaml_field field_descriptors[] =
 {
-    FIELD_KIND_STRING,
-    FIELD_KIND_INTEGER,
-} field_kind;
-
-typedef struct
-{
-    const char *section;
-    const char *key;
-    config_field field;
-    field_kind kind;
-} field_descriptor;
-
-/// @brief Map supported YAML entries onto display/touch storage.
-/// @details Descriptor offsets select typed members of device_config;
-/// this data table is the only supported section/key mapping for the tool.
-static const field_descriptor field_descriptors[] =
-{
-    {"device", "id", FIELD_DEVICE_ID, FIELD_KIND_STRING},
-    {"device", "name", FIELD_DEVICE_NAME, FIELD_KIND_STRING},
-    {"device", "manufacturer", FIELD_MANUFACTURER, FIELD_KIND_STRING},
-    {"device", "model", FIELD_DEVICE_MODEL, FIELD_KIND_STRING},
-    {"device", "revision", FIELD_REVISION, FIELD_KIND_STRING},
-    {"device", "chip", FIELD_CHIP, FIELD_KIND_STRING},
-    {"device", "module", FIELD_MODULE, FIELD_KIND_STRING},
-    {"device", "integrated_controller", FIELD_INTEGRATED_CONTROLLER, FIELD_KIND_INTEGER},
-    {"display", "controller", FIELD_DISPLAY_CONTROLLER, FIELD_KIND_STRING},
-    {"display", "interface", FIELD_DISPLAY_INTERFACE, FIELD_KIND_STRING},
-    {"display", "width", FIELD_DISPLAY_WIDTH, FIELD_KIND_INTEGER},
-    {"display", "height", FIELD_DISPLAY_HEIGHT, FIELD_KIND_INTEGER},
-    {"display", "rotation", FIELD_DISPLAY_ROTATION, FIELD_KIND_INTEGER},
-    {"display", "chip_select_gpio", FIELD_DISPLAY_CHIP_SELECT, FIELD_KIND_INTEGER},
-    {"display", "clock_gpio", FIELD_DISPLAY_CLOCK, FIELD_KIND_INTEGER},
-    {"display", "data_out_gpio", FIELD_DISPLAY_DATA_OUT, FIELD_KIND_INTEGER},
-    {"display", "data_in_gpio", FIELD_DISPLAY_DATA_IN, FIELD_KIND_INTEGER},
-    {"display", "data_command_gpio", FIELD_DISPLAY_DATA_COMMAND, FIELD_KIND_INTEGER},
-    {"display", "data2_gpio", FIELD_DISPLAY_DATA2, FIELD_KIND_INTEGER},
-    {"display", "data3_gpio", FIELD_DISPLAY_DATA3, FIELD_KIND_INTEGER},
-    {"display", "qspi_clock_hz", FIELD_DISPLAY_QSPI_CLOCK, FIELD_KIND_INTEGER},
-    {"display", "qspi_host", FIELD_DISPLAY_QSPI_HOST, FIELD_KIND_INTEGER},
-    {"touch", "i2c_port", FIELD_TOUCH_I2C_PORT, FIELD_KIND_INTEGER},
-    {"display", "reset_gpio", FIELD_DISPLAY_RESET, FIELD_KIND_INTEGER},
-    {"display", "backlight_gpio", FIELD_DISPLAY_BACKLIGHT, FIELD_KIND_INTEGER},
-    {"display", "backlight_active_level", FIELD_DISPLAY_BACKLIGHT_ACTIVE_LEVEL, FIELD_KIND_INTEGER},
-    {"display", "color_inversion_enabled", FIELD_DISPLAY_COLOR_INVERSION_ENABLED, FIELD_KIND_INTEGER},
-    {"display", "gpio_mapping_complete", FIELD_DISPLAY_GPIO_MAPPING_COMPLETE, FIELD_KIND_INTEGER},
-    {"touch", "controller", FIELD_TOUCH_CONTROLLER, FIELD_KIND_STRING},
-    {"touch", "technology", FIELD_TOUCH_TECHNOLOGY, FIELD_KIND_STRING},
-    {"touch", "interface", FIELD_TOUCH_INTERFACE, FIELD_KIND_STRING},
-    {"touch", "selection", FIELD_TOUCH_SELECTION, FIELD_KIND_STRING},
-    {"touch", "i2c_address", FIELD_TOUCH_I2C_ADDRESS, FIELD_KIND_INTEGER},
-    {"touch", "i2c_sda_gpio", FIELD_TOUCH_I2C_SDA, FIELD_KIND_INTEGER},
-    {"touch", "i2c_scl_gpio", FIELD_TOUCH_I2C_SCL, FIELD_KIND_INTEGER},
-    {"touch", "reset_gpio", FIELD_TOUCH_RESET, FIELD_KIND_INTEGER},
-    {"touch", "interrupt_gpio", FIELD_TOUCH_INTERRUPT, FIELD_KIND_INTEGER},
-    {"touch", "i2c_clock_khz", FIELD_TOUCH_I2C_CLOCK_KHZ, FIELD_KIND_INTEGER},
-    {"touch", "runtime_supported", FIELD_TOUCH_RUNTIME_SUPPORTED, FIELD_KIND_INTEGER},
-    {"audio", "interface", FIELD_AUDIO_INTERFACE, FIELD_KIND_STRING},
-    {"audio", "codec", FIELD_AUDIO_CODEC, FIELD_KIND_STRING},
-    {"audio", "output_enabled", FIELD_AUDIO_OUTPUT_ENABLED, FIELD_KIND_INTEGER},
-    {"audio", "input_enabled", FIELD_AUDIO_INPUT_ENABLED, FIELD_KIND_INTEGER},
-    {"audio", "i2s_port", FIELD_AUDIO_I2S_PORT, FIELD_KIND_INTEGER},
-    {"audio", "sample_rate_hz", FIELD_AUDIO_SAMPLE_RATE, FIELD_KIND_INTEGER},
-    {"audio", "bits_per_sample", FIELD_AUDIO_BITS_PER_SAMPLE, FIELD_KIND_INTEGER},
-    {"audio", "channels", FIELD_AUDIO_CHANNELS, FIELD_KIND_INTEGER},
-    {"audio", "bit_clock_gpio", FIELD_AUDIO_BIT_CLOCK, FIELD_KIND_INTEGER},
-    {"audio", "word_select_gpio", FIELD_AUDIO_WORD_SELECT, FIELD_KIND_INTEGER},
-    {"audio", "data_out_gpio", FIELD_AUDIO_DATA_OUT, FIELD_KIND_INTEGER},
-    {"audio", "data_in_gpio", FIELD_AUDIO_DATA_IN, FIELD_KIND_INTEGER},
-    {"audio", "master_clock_gpio", FIELD_AUDIO_MASTER_CLOCK, FIELD_KIND_INTEGER},
-    {"audio", "amplifier_enable_gpio", FIELD_AUDIO_AMPLIFIER_ENABLE, FIELD_KIND_INTEGER},
-    {"audio", "amplifier_enable_active_level", FIELD_AUDIO_AMPLIFIER_ENABLE_ACTIVE_LEVEL, FIELD_KIND_INTEGER},
-    {"notes", "summary", FIELD_NOTES_SUMMARY, FIELD_KIND_STRING},
+    KCT_YAML_STRING_FIELD(device_config, device_id, "device", "id", FIELD_DEVICE_ID),
+    KCT_YAML_STRING_FIELD(device_config, device_name, "device", "name", FIELD_DEVICE_NAME),
+    KCT_YAML_STRING_FIELD(device_config, manufacturer, "device", "manufacturer", FIELD_MANUFACTURER),
+    KCT_YAML_STRING_FIELD(device_config, device_model, "device", "model", FIELD_DEVICE_MODEL),
+    KCT_YAML_STRING_FIELD(device_config, revision, "device", "revision", FIELD_REVISION),
+    KCT_YAML_STRING_FIELD(device_config, chip, "device", "chip", FIELD_CHIP),
+    KCT_YAML_STRING_FIELD(device_config, module, "device", "module", FIELD_MODULE),
+    KCT_YAML_INTEGER_FIELD(device_config, integrated_controller, "device", "integrated_controller",
+        FIELD_INTEGRATED_CONTROLLER, -1L, 40000000L),
+    KCT_YAML_STRING_FIELD(device_config, display_controller, "display", "controller", FIELD_DISPLAY_CONTROLLER),
+    KCT_YAML_STRING_FIELD(device_config, display_interface, "display", "interface", FIELD_DISPLAY_INTERFACE),
+    KCT_YAML_INTEGER_FIELD(device_config, display_width, "display", "width", FIELD_DISPLAY_WIDTH, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_height, "display", "height",
+        FIELD_DISPLAY_HEIGHT, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_rotation, "display", "rotation",
+        FIELD_DISPLAY_ROTATION, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_chip_select, "display", "chip_select_gpio",
+        FIELD_DISPLAY_CHIP_SELECT, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_clock, "display", "clock_gpio",
+        FIELD_DISPLAY_CLOCK, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_data_out, "display", "data_out_gpio",
+        FIELD_DISPLAY_DATA_OUT, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_data_in, "display", "data_in_gpio",
+        FIELD_DISPLAY_DATA_IN, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_data_command, "display", "data_command_gpio",
+        FIELD_DISPLAY_DATA_COMMAND, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_data2, "display", "data2_gpio",
+        FIELD_DISPLAY_DATA2, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_data3, "display", "data3_gpio",
+        FIELD_DISPLAY_DATA3, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_qspi_clock, "display", "qspi_clock_hz",
+        FIELD_DISPLAY_QSPI_CLOCK, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_qspi_host, "display", "qspi_host",
+        FIELD_DISPLAY_QSPI_HOST, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, touch_i2c_port, "touch", "i2c_port",
+        FIELD_TOUCH_I2C_PORT, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_reset, "display", "reset_gpio",
+        FIELD_DISPLAY_RESET, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_backlight, "display", "backlight_gpio",
+        FIELD_DISPLAY_BACKLIGHT, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_backlight_active_level, "display", "backlight_active_level",
+        FIELD_DISPLAY_BACKLIGHT_ACTIVE_LEVEL, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_color_inversion_enabled, "display", "color_inversion_enabled",
+        FIELD_DISPLAY_COLOR_INVERSION_ENABLED, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, display_gpio_mapping_complete, "display", "gpio_mapping_complete",
+        FIELD_DISPLAY_GPIO_MAPPING_COMPLETE, -1L, 40000000L),
+    KCT_YAML_STRING_FIELD(device_config, touch_controller, "touch", "controller", FIELD_TOUCH_CONTROLLER),
+    KCT_YAML_STRING_FIELD(device_config, touch_technology, "touch", "technology", FIELD_TOUCH_TECHNOLOGY),
+    KCT_YAML_STRING_FIELD(device_config, touch_interface, "touch", "interface", FIELD_TOUCH_INTERFACE),
+    KCT_YAML_STRING_FIELD(device_config, touch_selection, "touch", "selection", FIELD_TOUCH_SELECTION),
+    KCT_YAML_INTEGER_FIELD(device_config, touch_i2c_address, "touch", "i2c_address",
+        FIELD_TOUCH_I2C_ADDRESS, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, touch_i2c_sda, "touch", "i2c_sda_gpio",
+        FIELD_TOUCH_I2C_SDA, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, touch_i2c_scl, "touch", "i2c_scl_gpio",
+        FIELD_TOUCH_I2C_SCL, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, touch_reset, "touch", "reset_gpio", FIELD_TOUCH_RESET, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, touch_interrupt, "touch", "interrupt_gpio",
+        FIELD_TOUCH_INTERRUPT, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, touch_i2c_clock_khz, "touch", "i2c_clock_khz",
+        FIELD_TOUCH_I2C_CLOCK_KHZ, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, touch_runtime_supported, "touch", "runtime_supported",
+        FIELD_TOUCH_RUNTIME_SUPPORTED, -1L, 40000000L),
+    KCT_YAML_STRING_FIELD(device_config, audio_interface, "audio", "interface", FIELD_AUDIO_INTERFACE),
+    KCT_YAML_STRING_FIELD(device_config, audio_codec, "audio", "codec", FIELD_AUDIO_CODEC),
+    KCT_YAML_INTEGER_FIELD(device_config, audio_output_enabled, "audio", "output_enabled",
+        FIELD_AUDIO_OUTPUT_ENABLED, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, audio_input_enabled, "audio", "input_enabled",
+        FIELD_AUDIO_INPUT_ENABLED, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, audio_i2s_port, "audio", "i2s_port",
+        FIELD_AUDIO_I2S_PORT, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, audio_sample_rate, "audio", "sample_rate_hz",
+        FIELD_AUDIO_SAMPLE_RATE, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, audio_bits_per_sample, "audio", "bits_per_sample",
+        FIELD_AUDIO_BITS_PER_SAMPLE, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, audio_channels, "audio", "channels",
+        FIELD_AUDIO_CHANNELS, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, audio_bit_clock, "audio", "bit_clock_gpio",
+        FIELD_AUDIO_BIT_CLOCK, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, audio_word_select, "audio", "word_select_gpio",
+        FIELD_AUDIO_WORD_SELECT, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, audio_data_out, "audio", "data_out_gpio",
+        FIELD_AUDIO_DATA_OUT, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, audio_data_in, "audio", "data_in_gpio",
+        FIELD_AUDIO_DATA_IN, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, audio_master_clock, "audio", "master_clock_gpio",
+        FIELD_AUDIO_MASTER_CLOCK, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, audio_amplifier_enable, "audio", "amplifier_enable_gpio",
+        FIELD_AUDIO_AMPLIFIER_ENABLE, -1L, 40000000L),
+    KCT_YAML_INTEGER_FIELD(device_config, audio_amplifier_enable_active_level, "audio", "amplifier_enable_active_level",
+        FIELD_AUDIO_AMPLIFIER_ENABLE_ACTIVE_LEVEL, -1L, 40000000L),
+    KCT_YAML_STRING_FIELD(device_config, notes_summary, "notes", "summary", FIELD_NOTES_SUMMARY),
 };
+
+_Static_assert(FIELD_COUNT < 64, "YAML field mask must fit uint64_t");
 
 /// @brief Compute the seen-field bit for one YAML schema entry.
 /// @details Each schema field has a unique enum index so duplicate and
@@ -236,196 +259,14 @@ static uint64_t field_bit(config_field field)
     return UINT64_C(1) << field;
 }
 
-/// @brief Look up and store one display/touch YAML field.
-/// @details Resolve section/key descriptor, reject repeated keys, parse according to declared
-/// storage kind and mark the field as present.
-/// @param config Mutable generated-profile accumulator.
-/// @param section Current YAML section.
-/// @param key Current YAML key.
-/// @param value Unparsed scalar value.
-/// @return true only for a recognised, non-duplicate, well-formed field.
-static char *string_field_storage(device_config *config, config_field field)
-{
-    switch(field)
-    {
-        case FIELD_DEVICE_ID:
-            return config->device_id;
-        case FIELD_DEVICE_NAME:
-            return config->device_name;
-        case FIELD_MANUFACTURER:
-            return config->manufacturer;
-        case FIELD_DEVICE_MODEL:
-            return config->device_model;
-        case FIELD_REVISION:
-            return config->revision;
-        case FIELD_CHIP:
-            return config->chip;
-        case FIELD_MODULE:
-            return config->module;
-        case FIELD_DISPLAY_CONTROLLER:
-            return config->display_controller;
-        case FIELD_DISPLAY_INTERFACE:
-            return config->display_interface;
-        case FIELD_TOUCH_CONTROLLER:
-            return config->touch_controller;
-        case FIELD_TOUCH_TECHNOLOGY:
-            return config->touch_technology;
-        case FIELD_TOUCH_INTERFACE:
-            return config->touch_interface;
-        case FIELD_TOUCH_SELECTION:
-            return config->touch_selection;
-        case FIELD_NOTES_SUMMARY:
-            return config->notes_summary;
-        case FIELD_AUDIO_INTERFACE:
-            return config->audio_interface;
-        case FIELD_AUDIO_CODEC:
-            return config->audio_codec;
-        default:
-            return NULL;
-    }
-}
-
-static int *integer_field_storage(device_config *config, config_field field)
-{
-    switch(field)
-    {
-        case FIELD_INTEGRATED_CONTROLLER:
-            return &config->integrated_controller;
-        case FIELD_DISPLAY_WIDTH:
-            return &config->display_width;
-        case FIELD_DISPLAY_HEIGHT:
-            return &config->display_height;
-        case FIELD_DISPLAY_ROTATION:
-            return &config->display_rotation;
-        case FIELD_DISPLAY_CHIP_SELECT:
-            return &config->display_chip_select;
-        case FIELD_DISPLAY_CLOCK:
-            return &config->display_clock;
-        case FIELD_DISPLAY_DATA_OUT:
-            return &config->display_data_out;
-        case FIELD_DISPLAY_DATA_IN:
-            return &config->display_data_in;
-        case FIELD_DISPLAY_DATA_COMMAND:
-            return &config->display_data_command;
-        case FIELD_DISPLAY_DATA2:
-            return &config->display_data2;
-        case FIELD_DISPLAY_DATA3:
-            return &config->display_data3;
-        case FIELD_DISPLAY_QSPI_CLOCK:
-            return &config->display_qspi_clock;
-        case FIELD_DISPLAY_QSPI_HOST:
-            return &config->display_qspi_host;
-        case FIELD_TOUCH_I2C_PORT:
-            return &config->touch_i2c_port;
-        case FIELD_DISPLAY_RESET:
-            return &config->display_reset;
-        case FIELD_DISPLAY_BACKLIGHT:
-            return &config->display_backlight;
-        case FIELD_DISPLAY_BACKLIGHT_ACTIVE_LEVEL:
-            return &config->display_backlight_active_level;
-        case FIELD_DISPLAY_COLOR_INVERSION_ENABLED:
-            return &config->display_color_inversion_enabled;
-        case FIELD_DISPLAY_GPIO_MAPPING_COMPLETE:
-            return &config->display_gpio_mapping_complete;
-        case FIELD_TOUCH_I2C_ADDRESS:
-            return &config->touch_i2c_address;
-        case FIELD_TOUCH_I2C_SDA:
-            return &config->touch_i2c_sda;
-        case FIELD_TOUCH_I2C_SCL:
-            return &config->touch_i2c_scl;
-        case FIELD_TOUCH_RESET:
-            return &config->touch_reset;
-        case FIELD_TOUCH_INTERRUPT:
-            return &config->touch_interrupt;
-        case FIELD_TOUCH_I2C_CLOCK_KHZ:
-            return &config->touch_i2c_clock_khz;
-        case FIELD_TOUCH_RUNTIME_SUPPORTED:
-            return &config->touch_runtime_supported;
-        case FIELD_AUDIO_OUTPUT_ENABLED:
-            return &config->audio_output_enabled;
-        case FIELD_AUDIO_INPUT_ENABLED:
-            return &config->audio_input_enabled;
-        case FIELD_AUDIO_I2S_PORT:
-            return &config->audio_i2s_port;
-        case FIELD_AUDIO_SAMPLE_RATE:
-            return &config->audio_sample_rate;
-        case FIELD_AUDIO_BITS_PER_SAMPLE:
-            return &config->audio_bits_per_sample;
-        case FIELD_AUDIO_CHANNELS:
-            return &config->audio_channels;
-        case FIELD_AUDIO_BIT_CLOCK:
-            return &config->audio_bit_clock;
-        case FIELD_AUDIO_WORD_SELECT:
-            return &config->audio_word_select;
-        case FIELD_AUDIO_DATA_OUT:
-            return &config->audio_data_out;
-        case FIELD_AUDIO_DATA_IN:
-            return &config->audio_data_in;
-        case FIELD_AUDIO_MASTER_CLOCK:
-            return &config->audio_master_clock;
-        case FIELD_AUDIO_AMPLIFIER_ENABLE:
-            return &config->audio_amplifier_enable;
-        case FIELD_AUDIO_AMPLIFIER_ENABLE_ACTIVE_LEVEL:
-            return &config->audio_amplifier_enable_active_level;
-        default:
-            return NULL;
-    }
-}
-
+/// @brief Parse one field using the shared typed schema.
 static bool assign_field(void *configuration, const char *section, const char *key,
     const char *value)
 {
     device_config *config = configuration;
-    const field_descriptor *descriptor = NULL;
-
-    for(size_t i = 0u; i < sizeof(field_descriptors) / sizeof(field_descriptors[0]); ++i)
-    {
-        const field_descriptor *candidate = &field_descriptors[i];
-        if(strcmp(section, candidate->section) == 0 &&
-            strcmp(key, candidate->key) == 0)
-        {
-            descriptor = candidate;
-            break;
-        }
-    }
-
-    if(descriptor == NULL)
-    {
-        fprintf(stderr, "Unknown YAML key: %s.%s\n", section, key);
-
-        return false;
-    }
-
-    const config_field field = descriptor->field;
-    // The mapped storage belongs to a known typed member of the configuration struct. A field may
-    // appear only once even if the repeated value is identical.
-    if((config->seen_fields & field_bit(field)) != 0u)
-    {
-        fprintf(stderr, "Duplicate YAML key: %s.%s\n", section, key);
-
-        return false;
-    }
-
-    if(descriptor->kind == FIELD_KIND_STRING)
-    {
-        if(!kct_device_configuration_yaml_copy_scalar(
-            string_field_storage(config, field), TEXT_CAPACITY, value))
-        {
-            fprintf(stderr, "Invalid or overlong string value: %s.%s\n", section, key);
-
-            return false;
-        }
-    }
-    else if(!kct_device_configuration_yaml_parse_integer(
-        value, integer_field_storage(config, field), -1L, 40000000L))
-    {
-        fprintf(stderr, "Invalid integer value: %s.%s\n", section, key);
-
-        return false;
-    }
-    config->seen_fields |= field_bit(field);
-
-    return true;
+    return kct_device_configuration_yaml_assign_field(config, &config->seen_fields,
+        field_descriptors, sizeof(field_descriptors) / sizeof(field_descriptors[0]),
+        section, key, value, true);
 }
 
 /// @brief Check the general YAML GPIO number range.
