@@ -340,31 +340,32 @@ static esp_err_t kct_display_with_mcu_devices_qspi_queue_pixels(
         next_buffer = (next_buffer + 1u) % 2u;
     }
 
-    // Even after failure, drain submitted work before releasing memory/bus.
-    const bool partial_transfer = result != ESP_OK && offset > 0u;
+    // A collection failure does not transfer ownership back from the driver. The descriptors
+    // live on this stack, so we cannot return or release the bus until every accepted transaction
+    // has been collected. Preserve the first error and yield between failed collection attempts.
     while(pending > 0u)
     {
         spi_transaction_t *finished = NULL;
         const esp_err_t finished_result = spi_device_get_trans_result(
             display->qspi_device, &finished, portMAX_DELAY);
 
-        if(result == ESP_OK && finished_result != ESP_OK)
-        {
-            result = finished_result;
-        }
-    
         if(finished_result != ESP_OK)
         {
-            break;
+            if(result == ESP_OK)
+            {
+                result = finished_result;
+            }
+            vTaskDelay(1u);
+            continue;
         }
         pending--;
     }
 
-    if(partial_transfer && pending == 0u)
+    if(result != ESP_OK && offset < length)
     {
-        // A failed queue attempt can leave CS asserted by an earlier chunk. Complete the stream
-        // with one neutral pixel to release the bus. Preserve the original failure code for the
-        // application.
+        // The header already asserted CS, even if submitting the very first chunk failed.
+        // End the partial stream only after all accepted chunks are collected. If the final
+        // chunk was accepted it already releases CS; do not send an extra pixel in that case.
         spi_transaction_t end = {0};
         end.flags = SPI_TRANS_MODE_QIO;
         end.length = 16u;

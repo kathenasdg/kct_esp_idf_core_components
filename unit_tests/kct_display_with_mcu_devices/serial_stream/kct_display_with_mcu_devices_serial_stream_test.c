@@ -34,6 +34,10 @@ static uint16_t pixels[MAX_PIXELS];
 static size_t expected_length, received, pending, allocations, queue_submissions;
 static bool acquired, qspi_header;
 static spi_transaction_t *queued[2];
+static size_t fail_queue_after, fail_collection_after, collection_failures, collections;
+static bool inject_queue_failure, inject_collection_failure, expect_terminator;
+static size_t terminators;
+
 
 static void check_transaction(const spi_transaction_t *transaction)
 {
@@ -73,7 +77,17 @@ void spi_device_release_bus(spi_device_handle_t handle)
 esp_err_t spi_device_polling_transmit(spi_device_handle_t handle, spi_transaction_t *transaction)
 {
     CHECK(handle == &device && pending == 0u);
-    check_transaction(transaction);
+    if(expect_terminator && !qspi_header)
+    {
+        CHECK(transaction->length == 16u && (transaction->flags & SPI_TRANS_CS_KEEP_ACTIVE) == 0u);
+        const uint8_t *data = transaction->tx_buffer;
+        CHECK(data[0] == 0u && data[1] == 0u);
+        terminators++;
+    }
+    else
+    {
+        check_transaction(transaction);
+    }
     return ESP_OK;
 }
 
@@ -81,6 +95,11 @@ esp_err_t spi_device_queue_trans(spi_device_handle_t handle, spi_transaction_t *
     TickType_t ticks)
 {
     CHECK(handle == &device && ticks == portMAX_DELAY && acquired && pending < 2u);
+    if(inject_queue_failure && queue_submissions == fail_queue_after)
+    {
+        inject_queue_failure = false;
+        return ESP_ERR_NO_MEM;
+    }
     queued[pending++] = transaction;
     queue_submissions++;
     return ESP_OK;
@@ -90,6 +109,12 @@ esp_err_t spi_device_get_trans_result(spi_device_handle_t handle, spi_transactio
     TickType_t ticks)
 {
     CHECK(handle == &device && ticks == portMAX_DELAY && pending > 0u);
+    if(inject_collection_failure && collections == fail_collection_after && collection_failures > 0u)
+    {
+        collection_failures--;
+        return ESP_ERR_TIMEOUT;
+    }
+    collections++;
     // Observe the bytes only at completion, detecting premature DMA-buffer reuse.
     *transaction = queued[0];
     check_transaction(*transaction);
@@ -232,6 +257,42 @@ static void test_stream(kct_display_with_mcu_devices *display, bool quad, size_t
     CHECK((queue_submissions > 0u) == should_queue);
 }
 
+/// @brief A failed collection leaves the descriptor and DMA buffer borrowed until a later success.
+static void test_failed_queue(kct_display_with_mcu_devices *display, bool queue_failure,
+    size_t failure_after, size_t count, bool terminate)
+{
+    expected_length = count * 2u;
+    received = 0u;
+    queue_submissions = 0u;
+    collections = 0u;
+    terminators = 0u;
+    qspi_header = true;
+    inject_queue_failure = queue_failure;
+    inject_collection_failure = !queue_failure;
+    fail_queue_after = failure_after;
+    fail_collection_after = failure_after;
+    collection_failures = 3u;
+    expect_terminator = terminate;
+    for(size_t i = 0u; i < expected_length; i += 2u)
+    {
+        expected[i] = 0x12u;
+        expected[i + 1u] = 0xe7u;
+    }
+
+    esp_err_t result = kct_display_with_mcu_devices_qspi_fill_pixels(display, 0x12e7u, count);
+    CHECK(result == (queue_failure ? ESP_ERR_NO_MEM : ESP_ERR_TIMEOUT));
+    CHECK(!acquired && !qspi_header && pending == 0u);
+    CHECK(collections == queue_submissions);
+    CHECK(terminators == (terminate ? 1u : 0u));
+    if(!terminate)
+    {
+        CHECK(received == expected_length);
+    }
+    inject_queue_failure = false;
+    inject_collection_failure = false;
+    expect_terminator = false;
+}
+
 int main(void)
 {
     const size_t counts[] = {0u, 1u, 2u, 3u, 127u, 128u, 129u, 255u, 256u, 257u, 650u};
@@ -305,6 +366,15 @@ int main(void)
         {
             CHECK(buffers[1][i] == 0xa5u);
         }
+    }
+    if(KCT_QSPI_BUFFER_COUNT == 2u)
+    {
+        test_failed_queue(&display, true, 0u, 650u, true);
+        test_failed_queue(&display, true, 1u, 650u, true);
+        test_failed_queue(&display, false, 0u, 650u, true);
+        // Both chunks are queued already when collection fails. The final chunk releases CS.
+        test_failed_queue(&display, false, 0u, 129u, false);
+        test_stream(&display, true, 650u, 0u);
     }
     return EXIT_SUCCESS;
 }
