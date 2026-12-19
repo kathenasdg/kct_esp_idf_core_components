@@ -13,6 +13,7 @@
 #include "esp_rom_sys.h"
 
 #include "kct_cnc_motion.h"
+#include "kct_cnc_motion_rmt_internal.h"
 
 /// @brief Return a borrowed axis definition without dynamic allocations.
 static const kct_cnc_axis_configuration *kct_cnc_motion_axis(const kct_cnc_motion *motion,
@@ -104,8 +105,8 @@ esp_err_t kct_cnc_motion_deinitialize(kct_cnc_motion *motion)
     esp_err_t result = kct_cnc_motion_latch_fault(motion);
     if(result == ESP_OK && motion->hardware_cleanup_failed)
     {
-        // Do not forget a hardware resource that may still own STEP outputs.
-        return ESP_ERR_INVALID_STATE;
+        // Drivers may still own STEP outputs and payloads. Only retry after the motors are disabled.
+        result = kct_cnc_motion_hardware_release(motion);
     }
 
     if(result == ESP_OK)

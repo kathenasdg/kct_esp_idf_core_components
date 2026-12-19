@@ -13,6 +13,13 @@
 #include "kct_unit_test_check.h"
 #include "kct_cnc_motion.h"
 
+// This test links only the software motion controller.
+esp_err_t kct_cnc_motion_hardware_release(kct_cnc_motion *motion)
+{
+    (void)motion;
+    return ESP_ERR_INVALID_STATE;
+}
+
 static bool motors_enabled;
 static bool maximum_limit_active;
 static unsigned pulse_count;

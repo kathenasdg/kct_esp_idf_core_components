@@ -194,6 +194,9 @@ kct_test(
     kct_cnc_motion.c
 )
 
+# Verify that RMT payloads and handles survive failed teardown until a safe retry.
+kct_test(kct_motor_and_cnc_shields rmt_lifecycle kct_cnc_motion.c kct_cnc_motion_rmt_multi.c)
+
 # Check shared motor-driver and CNC GPIO validation.
 kct_test(kct_motor_and_cnc_shields gpio_validation kct_motor_gpio.c)
 target_include_directories(kct_motor_and_cnc_shields__gpio_validation PRIVATE

@@ -27,13 +27,15 @@ typedef struct
     bool direction_selected[4]; ///< True when an axis has a known direction.
     bool fault_latched; ///< Requires explicit acknowledgement to clear.
     bool armed; ///< Motor drivers have been explicitly enabled.
-    bool hardware_cleanup_failed; ///< RMT teardown failed; reboot required before reuse.
+    bool hardware_cleanup_failed; ///< RMT teardown failed; refuse further motion.
+    struct kct_cnc_motion_hardware_group *hardware_group; ///< Owned RMT resources pending cleanup.
 } kct_cnc_motion;
 
 /// @brief Bind an initialised shield and ensure its motors are disabled.
 esp_err_t kct_cnc_motion_initialize(kct_cnc_motion *motion, kct_cnc_shield *shield);
 
 /// @brief Release the borrowed reference after safely disabling the motors.
+/// @details Retry any retained RMT teardown. On failure retain ownership and remain faulted.
 esp_err_t kct_cnc_motion_deinitialize(kct_cnc_motion *motion);
 
 /// @brief Select direction for an axis and verify the corresponding limit.
@@ -102,7 +104,8 @@ esp_err_t kct_cnc_motion_run_hardware_steps(kct_cnc_motion *motion, kct_cnc_axis
 /// Scheduling gaps can extend actual periods. No automatic software replay is attempted on any
 /// error, even on unsupported targets.
 /// @warning A failed move can have partially advanced position. Re-home before retrying.
-/// Use a hardwired emergency stop. RMT teardown failure requires a reboot before reuse.
+/// Use a hardwired emergency stop. A teardown failure requires successful deinitialisation
+/// before reuse; a persistent failure may require a reboot.
 esp_err_t kct_cnc_motion_run_hardware_line(kct_cnc_motion *motion, const int32_t signed_steps[4],
     uint32_t starting_period_microseconds, uint32_t running_period_microseconds, size_t ramp_steps);
 

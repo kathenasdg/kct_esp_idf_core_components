@@ -15,10 +15,10 @@
 #include "esp_heap_caps.h"
 #include "soc/soc_caps.h"
 
-#include "kct_cnc_motion.h"
+#include "kct_cnc_motion_rmt_internal.h"
 
 /// @brief Resources remain alive until all channels stop referring to their payloads.
-typedef struct
+typedef struct kct_cnc_motion_hardware_group
 {
     rmt_channel_handle_t channels[4];
     rmt_encoder_handle_t encoders[4];
@@ -127,6 +127,30 @@ static esp_err_t kct_cnc_motion_hardware_close(kct_cnc_motion_hardware_group *gr
     return result;
 }
 
+/// @brief Release the owned group or retain its exact remaining resources for another attempt.
+esp_err_t kct_cnc_motion_hardware_release(kct_cnc_motion *motion)
+{
+    kct_cnc_motion_hardware_group *group = motion->hardware_group;
+    if(group == NULL)
+    {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    esp_err_t result = kct_cnc_motion_hardware_close(group);
+    if(result == ESP_OK)
+    {
+        heap_caps_free(group);
+        motion->hardware_group = NULL;
+        motion->hardware_cleanup_failed = false;
+    }
+    else
+    {
+        motion->hardware_cleanup_failed = true;
+    }
+
+    return result;
+}
+
 static esp_err_t kct_cnc_motion_hardware_open(kct_cnc_motion_hardware_group *group)
 {
     const rmt_copy_encoder_config_t encoder_configuration = {};
@@ -162,6 +186,11 @@ static esp_err_t kct_cnc_motion_hardware_open(kct_cnc_motion_hardware_group *gro
         group->enabled[index] = true;
     }
 
+    if(group->count == 1u)
+    {
+        return ESP_OK;
+    }
+
     const rmt_sync_manager_config_t configuration =
     {
         .tx_channel_array = group->channels,
@@ -185,7 +214,7 @@ static esp_err_t kct_cnc_motion_hardware_tick(kct_cnc_motion *motion,
         }
     }
 
-    if(restart)
+    if(restart && group->synchronization != NULL)
     {
         esp_err_t result = rmt_sync_reset(group->synchronization);
         if(result != ESP_OK) return result;
@@ -241,8 +270,9 @@ static esp_err_t kct_cnc_motion_hardware_tick(kct_cnc_motion *motion,
     return ESP_OK;
 }
 
-esp_err_t kct_cnc_motion_run_hardware_line(kct_cnc_motion *motion, const int32_t signed_steps[4],
-    uint32_t starting_period_microseconds, uint32_t running_period_microseconds, size_t ramp_steps)
+static esp_err_t kct_cnc_motion_hardware_run(kct_cnc_motion *motion, const int32_t signed_steps[4],
+    uint32_t starting_period_microseconds, uint32_t running_period_microseconds, size_t ramp_steps,
+    size_t minimum_axes)
 {
     if(motion == NULL || signed_steps == NULL)
     {
@@ -250,7 +280,7 @@ esp_err_t kct_cnc_motion_run_hardware_line(kct_cnc_motion *motion, const int32_t
     }
 
     if(motion->shield == NULL || !motion->armed || motion->fault_latched ||
-        motion->hardware_cleanup_failed)
+        motion->hardware_cleanup_failed || motion->hardware_group != NULL)
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -307,7 +337,7 @@ esp_err_t kct_cnc_motion_run_hardware_line(kct_cnc_motion *motion, const int32_t
         }
     }
 
-    if(initial.count < 2u)
+    if(initial.count < minimum_axes)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -327,6 +357,7 @@ esp_err_t kct_cnc_motion_run_hardware_line(kct_cnc_motion *motion, const int32_t
     }
 
     *group = initial;
+    motion->hardware_group = group;
     esp_err_t result = kct_cnc_motion_hardware_open(group);
     if(ramp_steps > ticks / 2u)
     {
@@ -357,19 +388,37 @@ esp_err_t kct_cnc_motion_run_hardware_line(kct_cnc_motion *motion, const int32_t
         result = kct_cnc_motion_hardware_stop(motion, result);
     }
 
-    esp_err_t closing = kct_cnc_motion_hardware_close(group);
+    esp_err_t closing = kct_cnc_motion_hardware_release(motion);
     if(closing != ESP_OK)
     {
-        // The driver may still reference this group. Retain it rather than free a
-        // live payload, and prevent rearming or discarding the fault via teardown.
-        motion->hardware_cleanup_failed = true;
-
+        // The group, its payloads and its outstanding handles remain reachable for deinitialise.
         return kct_cnc_motion_hardware_stop(motion, closing);
     }
 
-    heap_caps_free((uint8_t *)group);
-
     return result;
+}
+
+esp_err_t kct_cnc_motion_run_hardware_line(kct_cnc_motion *motion, const int32_t signed_steps[4],
+    uint32_t starting_period_microseconds, uint32_t running_period_microseconds, size_t ramp_steps)
+{
+    return kct_cnc_motion_hardware_run(motion, signed_steps, starting_period_microseconds,
+        running_period_microseconds, ramp_steps, 2u);
+}
+
+esp_err_t kct_cnc_motion_run_hardware_steps(kct_cnc_motion *motion, kct_cnc_axis axis, size_t steps,
+    uint32_t period_microseconds)
+{
+    if(motion == NULL || motion->shield == NULL || axis < KCT_CNC_AXIS_X || axis > KCT_CNC_AXIS_A ||
+        steps == 0u || steps > 10000u)
+    {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    int32_t signed_steps[4] = {0};
+    signed_steps[axis] = motion->direction_positive[axis] ? (int32_t)steps : -(int32_t)steps;
+
+    return kct_cnc_motion_hardware_run(motion, signed_steps, period_microseconds,
+        period_microseconds, 0u, 1u);
 }
 
 // End of file.

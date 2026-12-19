@@ -10,7 +10,6 @@ idf_component_register(
     SRCS
         "src/kct_cnc_shield.c"
         "src/kct_cnc_motion.c"
-        "src/kct_cnc_motion_rmt.c"
         "src/kct_cnc_motion_rmt_multi.c"
         "src/kct_motor_driver.c"
         "src/kct_motor_gpio.c"
