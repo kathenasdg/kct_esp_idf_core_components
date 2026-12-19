@@ -77,6 +77,9 @@ endfunction()
 kct_test_serial_transport_compile(1 OFF OFF)
 kct_test_serial_transport_compile(2 ON ON)
 
+# Native kct_framework_version / version test.
+kct_test(kct_framework_version version)
+
 # Native kct_audio_devices / pcm_transfer test.
 kct_test(
     kct_audio_devices
