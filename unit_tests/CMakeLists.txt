@@ -25,6 +25,24 @@ include("${KCT_ROOT}/cmake/kct_build_configuration.cmake")
 kct_get_build_profile_options(_kct_test_profile_options)
 add_compile_options(${_kct_test_profile_options})
 
+# Optional instrumentation applies only to native tests, never firmware or SDK builds.
+option(KCT_TEST_COVERAGE "Instrument native tests with GCC gcov" OFF)
+option(KCT_TEST_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+if(KCT_TEST_COVERAGE)
+    if(NOT CMAKE_C_COMPILER_ID STREQUAL "GNU")
+        message(FATAL_ERROR "KCT_TEST_COVERAGE requires GCC and matching gcov")
+    endif()
+    add_compile_options(--coverage)
+    add_link_options(--coverage)
+endif()
+if(KCT_TEST_SANITIZERS)
+    if(NOT CMAKE_C_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+        message(FATAL_ERROR "KCT_TEST_SANITIZERS requires GCC or Clang with sanitizer runtimes")
+    endif()
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
+    add_link_options(-fsanitize=address,undefined)
+endif()
+
 # Generate host-only resource constants for each policy exercised by the tests.
 function(kct_test_resource_configuration configuration KCT_TEST_DISPLAY_NATIVE_ASYNC KCT_TEST_MOTION_PSRAM_FIRST)
     configure_file("${CMAKE_CURRENT_SOURCE_DIR}/mocks/include/kct_resource_configuration.h.in"
