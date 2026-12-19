@@ -8,4 +8,8 @@ A framework of components that uses `Espressifs` ESP-IDF Framework and other lib
 enables the development of a wide variety of libraries and applicatios. As the framework matures,
 the functionality will be better described.
 
-Phil
+## Licence
+
+GPL-3.0-or-later.
+
+Developer: Philip Wyett, Kathenas.
