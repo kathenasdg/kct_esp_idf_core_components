@@ -7,6 +7,13 @@
 #
 
 # ESPduino S3 profile.
+# Pinout source: user-supplied DIYables ESP32-S3 Uno Form Factor diagram, 29/03/2026.
+# D0-D13 and A0-A5 are UNO R3 connector positions, not ESP32-S3 GPIO numbers.
+# The diagram gives dedicated I2C SDA/SCL separately from A4/A5.
+# Preserve UART0 (GPIO43/44) for the console and use the labelled UART1 (GPIO17/18)
+# as the primary application UART. UART2 shares GPIO10/11 with SPI CS/MOSI.
+# GPIO0/3/45/46 are strapping pins; GPIO46 is input-only. GPIO19/20 also carry
+# native USB signals. GPIO47/48 may be 1.8 V on some module variants.
 
 # Board and target chip details.
 device:
@@ -56,25 +63,25 @@ requirements:
 # Board pin mappings for GPIO and peripheral interfaces.
 pins:
   # Digital pins in board order. Negative values mean unassigned pins.
-  digital: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
+  digital: [44, 43, 18, 17, 19, 20, 3, 14, 21, 46, 10, 11, 13, 12]
   # Analogue pins in board order. Negative values mean unassigned pins.
-  analog: [-1, -1, -1, -1, -1, -1]
+  analog: [2, 1, 7, 6, 5, 4]
   # GPIO pin for I2C SDA. A negative value means no pin is assigned.
-  i2c_sda: -1
+  i2c_sda: 8
   # GPIO pin for I2C SCL. A negative value means no pin is assigned.
-  i2c_scl: -1
+  i2c_scl: 9
   # GPIO pin for SPI CS. A negative value means no pin is assigned.
-  spi_cs: -1
+  spi_cs: 10
   # GPIO pin for SPI SCK. A negative value means no pin is assigned.
-  spi_sck: -1
+  spi_sck: 12
   # GPIO pin for SPI MOSI. A negative value means no pin is assigned.
-  spi_mosi: -1
+  spi_mosi: 11
   # GPIO pin for SPI MISO. A negative value means no pin is assigned.
-  spi_miso: -1
+  spi_miso: 13
   # GPIO pin for UART TX. A negative value means no pin is assigned.
-  uart_tx: -1
+  uart_tx: 17
   # GPIO pin for UART RX. A negative value means no pin is assigned.
-  uart_rx: -1
+  uart_rx: 18
   # GPIO pin for onboard led. A negative value means no pin is assigned.
   onboard_led: -1
 
@@ -92,9 +99,9 @@ fixed_gpio:
   sd_card_clock: -1
   # GPIO pin for SD card data zero. A negative value means no pin is assigned.
   sd_card_data_zero: -1
-  # GPIO pin for USB data plus. A negative value means no pin is assigned.
-  usb_data_plus: -1
-  # GPIO pin for USB data minus. A negative value means no pin is assigned.
-  usb_data_minus: -1
+  # Native USB D+ GPIO, also exposed at D5. Physical USB connector routing is unverified.
+  usb_data_plus: 20
+  # Native USB D- GPIO, also exposed at D4.
+  usb_data_minus: 19
 
 # End of file.

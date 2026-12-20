@@ -228,6 +228,9 @@ kct_test(kct_motor_and_cnc_shields gpio_validation kct_motor_gpio.c)
 target_include_directories(kct_motor_and_cnc_shields__gpio_validation PRIVATE
     "${KCT_ROOT}/kct_motor_and_cnc_shields/src")
 
+# Verify inactive shared ENABLE startup and zero-axis commissioning.
+kct_test(kct_motor_and_cnc_shields cnc_standby kct_cnc_shield.c kct_motor_gpio.c)
+
 # Native shared file handling test.
 kct_test(kct_storage_controllers file_common kct_storage_controllers_file_common.c)
 target_include_directories(kct_storage_controllers__file_common PRIVATE

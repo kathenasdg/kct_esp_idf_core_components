@@ -98,7 +98,7 @@ static esp_err_t kct_cnc_shield_configure_input(gpio_num_t gpio_number)
     return gpio_set_pull_mode(gpio_number, GPIO_PULLUP_ONLY);
 }
 
-/// @brief Checks whether at least one CNC axis is selected for initialisation.
+/// @brief Checks whether at least one CNC axis is configured for motion.
 /// @param configuration Configuration whose values are checked or copied.
 /// @return true or false according to the documented predicate.
 static bool kct_cnc_shield_has_enabled_axis(const kct_cnc_shield_configuration
@@ -328,11 +328,6 @@ esp_err_t kct_cnc_shield_initialize(kct_cnc_shield *shield,
         return ESP_ERR_INVALID_ARG;
     }
 
-    if(!kct_cnc_shield_has_enabled_axis(configuration))
-    {
-        return ESP_ERR_INVALID_ARG;
-    }
-
     esp_err_t result = kct_cnc_shield_validate_axis(&configuration->x_axis);
     if(result != ESP_OK)
     {
@@ -367,15 +362,17 @@ esp_err_t kct_cnc_shield_initialize(kct_cnc_shield *shield,
     shield->configuration = *configuration;
     shield->configuration_captured = true;
 
-    result = gpio_set_direction(configuration->shared_enable_gpio_number, GPIO_MODE_OUTPUT);
+    // Set the inactive output latch before enabling the pad output driver. An external
+    // fail-safe pull is still required during reset and before this call.
+    result = gpio_set_level(configuration->shared_enable_gpio_number,
+        configuration->enable_active_high ? 0 : 1);
     if(result != ESP_OK)
     {
         kct_cnc_shield_deinitialize(shield);
         return result;
     }
 
-    result = gpio_set_level(configuration->shared_enable_gpio_number,
-        configuration->enable_active_high ? 0 : 1);
+    result = gpio_set_direction(configuration->shared_enable_gpio_number, GPIO_MODE_OUTPUT);
     if(result != ESP_OK)
     {
         kct_cnc_shield_deinitialize(shield);
@@ -500,7 +497,13 @@ esp_err_t kct_cnc_shield_set_motors_enabled(kct_cnc_shield *shield, bool enabled
         return ESP_ERR_INVALID_STATE;
     }
 
-    return gpio_set_level( shield->configuration.shared_enable_gpio_number,
+    // A shield with no configured axes is a disabled-only commissioning instance.
+    if(enabled && !kct_cnc_shield_has_enabled_axis(&shield->configuration))
+    {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    return gpio_set_level(shield->configuration.shared_enable_gpio_number,
         enabled == shield->configuration.enable_active_high ? 1 : 0);
 }
 

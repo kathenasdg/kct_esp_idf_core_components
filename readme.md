@@ -21,7 +21,7 @@ supporting the development of embedded libraries and applications.
 | `kct_lvgl_system` | LVGL display/input integration, rendering and event processing. |
 | `kct_mcu_development_devices` | MCU development-board profiles, hardware reporting and pin mapping. |
 | `kct_motion_control` | Motion planning, kinematics and execution. |
-| `kct_motor_and_cnc_shields` | Motor drivers, CNC shields and axis control. |
+| `kct_motor_and_cnc_shields` | Motor drivers, CNC shields, axis control and disabled-only shield commissioning. |
 | `kct_storage_controllers` | SD-card and USB storage lifecycle and file access. |
 | `kct_timers` | Timing, intervals and scheduling services. |
 | `kct_touch_controllers` | Touch controller detection, configuration and contact reporting. |
@@ -49,6 +49,12 @@ selectors rather than silently choosing a generic profile.
 
 See [KCT Framework coding conventions](coding_style.md) for component structure,
 identifiers and API naming conventions.
+
+Wireless readiness checks use the radio components already selected by the application.
+Applications that start or inspect Wi-Fi/ESP-NOW or Bluetooth should list `esp_wifi` and/or
+`bt` in their own ESP-IDF component requirements, enable the corresponding SDK features, and
+leave `KCT_ENABLE_WIRELESS_CHECKS` enabled. The framework privately links those selected
+drivers; it does not start the radios or force them into otherwise radio-free builds.
 
 ## Licence
 

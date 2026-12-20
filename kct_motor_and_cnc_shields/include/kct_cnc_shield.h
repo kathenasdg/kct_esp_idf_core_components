@@ -46,7 +46,7 @@ typedef enum
     KCT_CNC_MICROSTEP_THIRTY_SECOND
 } kct_cnc_microstep_resolution;
 
-/// @brief Configures one physical CNC axis. Disable unused axes; at least one axis must be enabled.
+/// @brief Configures one physical CNC axis. Disable unused axes; all may be disabled for commissioning.
 typedef struct
 {
     /// @brief STEP pulse output for the configured stepper driver.
@@ -107,6 +107,8 @@ typedef struct
 } kct_cnc_shield;
 
 /// @brief Validates and initialises the selected CNC Shield V3 axes and shared enable signal.
+/// @note With all axes disabled, only shared ENABLE is configured inactive. This standby
+/// instance cannot enable motor outputs; an external fail-safe pull remains necessary.
 /// @param shield Caller-owned CNC shield object; initialise it to all-zero before first use.
 /// @param configuration Configuration copied into the component; hardware pin ownership begins
 /// during initialisation.
@@ -125,6 +127,7 @@ esp_err_t kct_cnc_shield_deinitialize(kct_cnc_shield *shield);
 /// @brief Enables or disables all stepper drivers connected to the shared enable line.
 /// @param shield Caller-owned CNC shield object; initialise it to all-zero before first use.
 /// @param enabled True to enable the shared motor outputs; false to place them in the disabled state.
+/// @note Enabling requires at least one configured axis; a standby instance rejects it.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
 esp_err_t kct_cnc_shield_set_motors_enabled(kct_cnc_shield *shield, bool enabled);
 
@@ -169,7 +172,7 @@ esp_err_t kct_cnc_shield_read_maximum_limit(kct_cnc_shield *shield, kct_cnc_axis
 
 /// @brief Prepare safe, unassigned GPIO defaults for a CNC shield.
 /// @details All axes are disabled and no GPIO is assigned. The application must supply verified
-/// pins and explicitly enable at least one axis.
+/// pins. Leave all axes disabled to initialise only the inactive shared enable signal.
 /// @param shield_model Supported CNC shield model.
 /// @param motor_driver_model Supported STEP/DIR model (A4988 or DRV8825).
 /// @param configuration Caller-owned output configuration.

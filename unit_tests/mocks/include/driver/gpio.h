@@ -21,7 +21,9 @@ typedef int gpio_num_t;
 enum {
     GPIO_NUM_NC = -1,
     GPIO_NUM_MAX = 64,
-    GPIO_MODE_OUTPUT = 1
+    GPIO_MODE_OUTPUT = 1,
+    GPIO_MODE_INPUT = 2,
+    GPIO_PULLUP_ONLY = 3
 };
 
 // Host fixture models a contiguous range of output-capable pins.
@@ -43,5 +45,7 @@ esp_err_t gpio_config(const gpio_config_t *configuration);
 esp_err_t gpio_set_level(gpio_num_t pin, unsigned level);
 esp_err_t gpio_reset_pin(gpio_num_t pin);
 esp_err_t gpio_set_direction(gpio_num_t pin, int mode);
+esp_err_t gpio_set_pull_mode(gpio_num_t pin, int mode);
+int gpio_get_level(gpio_num_t pin);
 
 // End of file.
