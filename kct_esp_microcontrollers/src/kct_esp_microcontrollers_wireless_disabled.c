@@ -8,7 +8,6 @@
 /// License: GPL-3.0-or-later
 ///
 
-
 #include <string.h>
 
 #include "kct_esp_microcontrollers.h"

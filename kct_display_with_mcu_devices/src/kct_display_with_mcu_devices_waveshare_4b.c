@@ -8,7 +8,6 @@
 /// License: GPL-3.0-or-later
 ///
 
-
 #include <string.h>
 
 #include "kct_display_with_mcu_devices_waveshare_4b.h"
