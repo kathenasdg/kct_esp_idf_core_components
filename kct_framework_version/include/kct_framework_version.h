@@ -33,7 +33,7 @@ static inline kct_framework_version kct_framework_version_get(void)
     {
         2026u, // year
         12u,   // month
-        19u,   // day
+        21u,   // day
         1u,    // development_version
         false  // supported_version
     };
