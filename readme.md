@@ -30,31 +30,7 @@ supporting the development of embedded libraries and applications.
 Primary interfaces are in each component's `include/` directory. The component-specific header
 is the usual entry point; specialised object families may provide additional headers.
 
-## Device profiles
-
-Select the required YAML hardware profiles at CMake configure time:
-
-- `KCT_DISPLAY_WITH_MCU_DEVICES_PROFILE`: the display device profile.
-- `KCT_MCU_DEVELOPMENT_DEVICES_PROFILE`: the MCU development device profile.
-
-The selections describe build-time wiring and capabilities, not runtime hardware detection.
-Use matching named profiles for integrated touch/display development devices. A `generic` profile
-does not identify a particular hardware model.
-
-After changing selector names, recreate existing debug and balanced-release build directories or
-remove their obsolete CMake cache entries before configuring again. The framework rejects old
-selectors rather than silently choosing a generic profile.
-
-## Development
-
-See [KCT Framework coding conventions](coding_style.md) for component structure,
-identifiers and API naming conventions.
-
-Wireless readiness checks use the radio components already selected by the application.
-Applications that start or inspect Wi-Fi/ESP-NOW or Bluetooth should list `esp_wifi` and/or
-`bt` in their own ESP-IDF component requirements, enable the corresponding SDK features, and
-leave `KCT_ENABLE_WIRELESS_CHECKS` enabled. The framework privately links those selected
-drivers; it does not start the radios or force them into otherwise radio-free builds.
+Debug is the default build profile; balanced release is optional.
 
 ## Licence
 
