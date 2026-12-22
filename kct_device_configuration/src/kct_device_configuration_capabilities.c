@@ -59,7 +59,8 @@ const kct_device_configuration_display_capability *
     for(size_t index = 0u; index < sizeof(kct_device_configuration_display_capabilities) /
         sizeof(kct_device_configuration_display_capabilities[0]); index++)
     {
-        if(strcmp(controller_name, kct_device_configuration_display_capabilities[index].controller_name) == 0)
+        if(strcmp(controller_name,
+            kct_device_configuration_display_capabilities[index].controller_name) == 0)
         {
             return &kct_device_configuration_display_capabilities[index];
         }
@@ -113,8 +114,7 @@ static unsigned int kct_device_configuration_controller_interface_bit(
 }
 
 /// @brief Check advertised driver support for the requested bus.
-/// @details Driver support is independent of narrower YAML schema and panel readiness capability
-/// sets.
+/// @details Driver support independent of narrower YAML schema and panel readiness capability sets.
 /// @param controller_name Display controller.
 /// @param interface_name Requested interface.
 /// @return true if the driver capability mask includes the requested bus.
@@ -183,7 +183,8 @@ const kct_device_configuration_touch_capability *
     for(size_t index = 0u; index < sizeof(kct_device_configuration_touch_capabilities) /
         sizeof(kct_device_configuration_touch_capabilities[0]); index++)
     {
-        if(strcmp(controller_name, kct_device_configuration_touch_capabilities[index].controller_name) == 0)
+        if(strcmp(controller_name,
+            kct_device_configuration_touch_capabilities[index].controller_name) == 0)
         {
             return &kct_device_configuration_touch_capabilities[index];
         }
@@ -232,7 +233,6 @@ bool kct_device_configuration_touch_selection_matches(const char *selection_name
 
     const kct_device_configuration_touch_capability *capability =
         kct_device_configuration_find_touch_capability(controller_name);
-
     if(capability == NULL)
     {
         return false;
