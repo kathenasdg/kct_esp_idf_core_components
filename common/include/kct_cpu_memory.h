@@ -25,8 +25,8 @@ static inline void *kct_cpu_memory_allocate(size_t count, size_t size,
         return NULL;
     }
 
-    const uint32_t preferred = MALLOC_CAP_8BIT |
-        (psram_first ? MALLOC_CAP_SPIRAM : MALLOC_CAP_INTERNAL);
+    const uint32_t preferred = MALLOC_CAP_8BIT | (psram_first
+        ? MALLOC_CAP_SPIRAM : MALLOC_CAP_INTERNAL);
     // The default heap excludes memory reserved for internal-only requests.
     const uint32_t fallback = MALLOC_CAP_DEFAULT | MALLOC_CAP_8BIT;
     void *buffer = clear ? heap_caps_calloc(count, size, preferred) :
