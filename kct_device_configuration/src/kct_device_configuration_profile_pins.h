@@ -47,7 +47,7 @@ static inline kct_device_configuration_profile_pin_list kct_device_configuration
         .values = {profile->display_chip_select_gpio_number, profile->display_clock_gpio_number,
             profile->display_data_out_gpio_number,
             quad ? profile->display_data_in_gpio_number : profile->display_data_command_gpio_number},
-        .count = 4u
+            .count = 4u
     };
     if(quad)
     {
