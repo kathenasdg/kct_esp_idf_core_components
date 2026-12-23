@@ -37,9 +37,9 @@ then
 fi
 if [ "${build_profile}" = balanced_release ]
 then
-    default_build_directory="${script_directory}/.build/balanced_release"
+    default_build_directory="${script_directory}/build-release"
 else
-    default_build_directory="${script_directory}/.build"
+    default_build_directory="${script_directory}/build"
 fi
 # Keep instrumented binaries and gcov counters separate from ordinary builds.
 if [ "${coverage}" = ON ]
