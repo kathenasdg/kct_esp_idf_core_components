@@ -23,8 +23,8 @@
 /// @param count Current array length, updated on success.
 /// @param capacity Maximum number of entries.
 /// @return true if the pin is unassigned or successfully recorded.
-static bool kct_device_configuration_add_unique_gpio(
-    gpio_num_t number, gpio_num_t *pins, size_t *count, size_t capacity)
+static bool kct_device_configuration_add_unique_gpio(gpio_num_t number, gpio_num_t *pins,
+    size_t *count, size_t capacity)
 {
     if(number < 0)
     {
@@ -51,8 +51,8 @@ static bool kct_device_configuration_add_unique_gpio(
 
 /// @brief Validate in signal order, preserving the first invalid or conflicting assignment.
 static kct_device_configuration_validation_status kct_device_configuration_validate_pin_list(
-    const kct_device_configuration_profile_pin_list *list, size_t required, size_t input_index, const char *chip,
-    gpio_num_t *used, size_t *count, size_t capacity)
+    const kct_device_configuration_profile_pin_list *list, size_t required, size_t input_index,
+    const char *chip, gpio_num_t *used, size_t *count, size_t capacity)
 {
     for(size_t index = 0u; index < list->count; index++)
     {
