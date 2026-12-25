@@ -323,8 +323,8 @@ esp_err_t kct_audio_devices_initialize(kct_audio_devices *audio_device,
     // Only enable the amplifier after all I2S clocks are up and running.
     if(audio_device->amplifier_gpio_owned)
     {
-        result = gpio_set_level(
-            configuration->amplifier_enable_gpio_number, configuration->amplifier_enable_active_level);
+        result = gpio_set_level(configuration->amplifier_enable_gpio_number,
+            configuration->amplifier_enable_active_level);
         if(result != ESP_OK)
         {
             goto fail;
