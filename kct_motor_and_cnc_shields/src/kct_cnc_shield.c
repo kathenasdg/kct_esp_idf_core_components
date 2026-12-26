@@ -1,8 +1,7 @@
 ///
 /// @file kct_cnc_shield.c
 ///
-/// @brief Implements configurable CNC shield GPIO setup, four-axis control, and
-/// teardown.
+/// @brief Implements configurable CNC shield GPIO setup, four-axis control, and teardown.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///
@@ -31,7 +30,8 @@ enum
 
 /// @brief Adds an optional GPIO to the validation list when it is assigned.
 /// @param gpio_number GPIO number being validated or assigned.
-/// @param configured_gpio_numbers Array receiving GPIO numbers already reserved by the configuration.
+/// @param configured_gpio_numbers Array receiving GPIO numbers already reserved by the
+/// configuration.
 /// @param configured_gpio_count Current number of entries in the GPIO validation array.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 static esp_err_t kct_cnc_shield_add_optional_gpio(gpio_num_t gpio_number,
@@ -156,7 +156,8 @@ static esp_err_t kct_cnc_shield_validate_gpio_assignments(
     gpio_num_t configured_gpio_numbers[KCT_CNC_SHIELD_MAXIMUM_CONFIGURED_GPIO_COUNT];
     size_t configured_gpio_count = 0u;
     esp_err_t result = kct_motor_gpio_add_unique(configuration->shared_enable_gpio_number,
-        configured_gpio_numbers, &configured_gpio_count, KCT_CNC_SHIELD_MAXIMUM_CONFIGURED_GPIO_COUNT);
+        configured_gpio_numbers, &configured_gpio_count,
+        KCT_CNC_SHIELD_MAXIMUM_CONFIGURED_GPIO_COUNT);
 
     if(result != ESP_OK)
     {
@@ -636,8 +637,9 @@ static esp_err_t kct_cnc_shield_read_limit(kct_cnc_shield *shield,
         return ESP_ERR_INVALID_STATE;
     }
 
-    gpio_num_t limit_gpio_number = read_minimum_limit ? axis_configuration->minimum_limit_gpio_number
-        : axis_configuration->maximum_limit_gpio_number;
+    gpio_num_t limit_gpio_number = read_minimum_limit ?
+        axis_configuration->minimum_limit_gpio_number :
+        axis_configuration->maximum_limit_gpio_number;
     if(limit_gpio_number < 0)
     {
         return ESP_ERR_INVALID_STATE;
@@ -648,7 +650,8 @@ static esp_err_t kct_cnc_shield_read_limit(kct_cnc_shield *shield,
     {
         return ESP_FAIL;
     }
-    *limit_is_active = axis_configuration->limit_switch_active_low ? limit_level == 0 : limit_level != 0;
+    *limit_is_active = axis_configuration->limit_switch_active_low ?
+        limit_level == 0 : limit_level != 0;
 
     return ESP_OK;
 }

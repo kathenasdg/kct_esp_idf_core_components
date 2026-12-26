@@ -72,7 +72,8 @@ static esp_err_t kct_motor_driver_validate_configuration(
         for(size_t pin_index = 0u; pin_index < 7u; pin_index++)
         {
             result = kct_motor_gpio_add_unique(tb6612_gpio_numbers[pin_index],
-                configured_gpio_numbers, &configured_gpio_count, KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT);
+                configured_gpio_numbers, &configured_gpio_count,
+                KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT);
 
             if(result != ESP_OK)
             {
@@ -96,28 +97,33 @@ static esp_err_t kct_motor_driver_validate_configuration(
         return ESP_ERR_INVALID_ARG;
     }
 
-    if((configuration->microstep_one_gpio_number >= 0) != (configuration->microstep_two_gpio_number >= 0) ||
-        (configuration->microstep_one_gpio_number >= 0) != (configuration->microstep_three_gpio_number >= 0))
+    if((configuration->microstep_one_gpio_number >= 0) !=
+        (configuration->microstep_two_gpio_number >= 0) ||
+        (configuration->microstep_one_gpio_number >= 0) !=
+        (configuration->microstep_three_gpio_number >= 0))
     {
         return ESP_ERR_INVALID_ARG;
     }
 
     result = kct_motor_gpio_add_unique(configuration->step_gpio_number,
-        configured_gpio_numbers, &configured_gpio_count, KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT);
+        configured_gpio_numbers, &configured_gpio_count,
+        KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT);
     if(result != ESP_OK)
     {
         return result;
     }
 
     result = kct_motor_gpio_add_unique(configuration->direction_gpio_number,
-        configured_gpio_numbers, &configured_gpio_count, KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT);
+        configured_gpio_numbers, &configured_gpio_count,
+        KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT);
     if(result != ESP_OK)
     {
         return result;
     }
 
     result = kct_motor_gpio_add_unique(configuration->enable_gpio_number,
-        configured_gpio_numbers, &configured_gpio_count, KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT);
+        configured_gpio_numbers, &configured_gpio_count,
+        KCT_MOTOR_DRIVER_MAXIMUM_CONFIGURED_GPIO_COUNT);
     if(result != ESP_OK)
     {
         return result;
@@ -484,8 +490,10 @@ esp_err_t kct_motor_driver_deinitialize(kct_motor_driver *motor_driver)
         gpio_numbers[gpio_count++] = motor_driver->configuration.motor_one_input_two_gpio_number;
         gpio_numbers[gpio_count++] = motor_driver->configuration.motor_two_input_one_gpio_number;
         gpio_numbers[gpio_count++] = motor_driver->configuration.motor_two_input_two_gpio_number;
-        gpio_numbers[gpio_count++] = motor_driver->configuration.pwm_channel_one_configuration.gpio_num;
-        gpio_numbers[gpio_count++] = motor_driver->configuration.pwm_channel_two_configuration.gpio_num;
+        gpio_numbers[gpio_count++] =
+            motor_driver->configuration.pwm_channel_one_configuration.gpio_num;
+        gpio_numbers[gpio_count++] =
+            motor_driver->configuration.pwm_channel_two_configuration.gpio_num;
     }
     else
     {
@@ -704,7 +712,8 @@ esp_err_t kct_motor_driver_set_tb6612_motor_speed(kct_motor_driver *motor_driver
     }
 
     uint64_t maximum_pwm_duty = (1ULL << resolution_bits) - 1ULL;
-    uint32_t requested_magnitude = (speed_per_thousand < 0 ? -speed_per_thousand : speed_per_thousand);
+    uint32_t requested_magnitude = (speed_per_thousand < 0 ?
+        -speed_per_thousand : speed_per_thousand);
     uint32_t pwm_duty = ((maximum_pwm_duty * requested_magnitude) / 1000ULL);
     result = ledc_set_duty(speed_mode, pwm_channel, pwm_duty);
     if(result == ESP_OK)

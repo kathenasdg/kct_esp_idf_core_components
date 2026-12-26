@@ -1,8 +1,11 @@
 ///
 /// @file kct_cnc_motion_rmt_internal.h
-/// @brief Shared RMT lifetime management.
-/// License: GPL-3.0-or-later
 ///
+/// @brief Shared RMT lifetime management.
+///
+/// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+///
+/// License: GPL-3.0-or-later
 
 #pragma once
 

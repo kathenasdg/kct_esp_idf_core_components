@@ -202,7 +202,8 @@ static esp_err_t kct_cnc_motion_hardware_open(kct_cnc_motion_hardware_group *gro
 
 /// @brief Generate one bounded coordination tick without busy-waiting for pulse timing.
 static esp_err_t kct_cnc_motion_hardware_tick(kct_cnc_motion *motion,
-    kct_cnc_motion_hardware_group *group, uint32_t ticks, uint32_t high, uint32_t period, bool restart)
+    kct_cnc_motion_hardware_group *group, uint32_t ticks, uint32_t high, uint32_t period,
+    bool restart)
 {
     // Check every participating axis before admitting any pulse for this tick.
     for(size_t index = 0u; index < group->count; index++)

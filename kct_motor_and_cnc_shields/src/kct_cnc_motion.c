@@ -461,10 +461,12 @@ esp_err_t kct_cnc_motion_run_steps(kct_cnc_motion *motion, kct_cnc_axis axis, si
 }
 
 esp_err_t kct_cnc_motion_run_line_xy(kct_cnc_motion *motion, int32_t x_steps, int32_t y_steps,
-    uint32_t starting_interval_microseconds, uint32_t running_interval_microseconds, size_t ramp_steps)
+    uint32_t starting_interval_microseconds, uint32_t running_interval_microseconds,
+    size_t ramp_steps)
 {
-    return kct_cnc_motion_run_line_xy_paced(motion, x_steps, y_steps, starting_interval_microseconds,
-        running_interval_microseconds, ramp_steps, kct_cnc_motion_software_delay, NULL);
+    return kct_cnc_motion_run_line_xy_paced(motion, x_steps, y_steps,
+        starting_interval_microseconds, running_interval_microseconds, ramp_steps,
+        kct_cnc_motion_software_delay, NULL);
 }
 
 // End of file.

@@ -91,7 +91,8 @@ typedef struct
 } kct_motor_driver;
 
 /// @brief Initialises a zero-initialised driver object and acquires its configured resources.
-/// @param motor_driver Caller-owned motor-driver object; initialise it to all-zero before first use.
+/// @param motor_driver Caller-owned motor-driver object; initialise it to all-zero before first
+/// use.
 /// @param configuration Configuration copied into the component; hardware pin ownership begins
 /// during initialisation.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
@@ -103,38 +104,46 @@ esp_err_t kct_motor_driver_initialize(kct_motor_driver *motor_driver,
 /// after successful teardown; it is intentionally not reset to input. The application must ensure
 /// external fail-safe pulls on these pins for reset/power-loss conditions, and must not repurpose
 /// the pin until the motor supply is safely isolated.
-/// @param motor_driver Caller-owned motor-driver object; initialise it to all-zero before first use.
+/// @param motor_driver Caller-owned motor-driver object; initialise it to all-zero before first
+/// use.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
 esp_err_t kct_motor_driver_deinitialize(kct_motor_driver *motor_driver);
 
 /// @brief Enables or disables the selected motor-driver output stage.
-/// @param motor_driver Caller-owned motor-driver object; initialise it to all-zero before first use.
-/// @param enabled True to enable the shared motor outputs; false to place them in the disabled state.
+/// @param motor_driver Caller-owned motor-driver object; initialise it to all-zero before firs
+/// use.
+/// @param enabled True to enable the shared motor outputs; false to place them in the disabled
+/// state.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
 esp_err_t kct_motor_driver_set_enabled(kct_motor_driver *motor_driver, bool enabled);
 
 /// @brief Sets the logical direction output for a STEP/DIR motor driver.
-/// @param motor_driver Caller-owned motor-driver object; initialise it to all-zero before first use.
+/// @param motor_driver Caller-owned motor-driver object; initialise it to all-zero before first
+/// use.
 /// @param positive_direction True for the configured positive direction; false for the opposite
 /// direction.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
 esp_err_t kct_motor_driver_set_direction(kct_motor_driver *motor_driver, bool positive_direction);
 
 /// @brief Generates one STEP pulse using the requested active pulse width.
-/// @param motor_driver Caller-owned motor-driver object; initialise it to all-zero before first use.
+/// @param motor_driver Caller-owned motor-driver object; initialise it to all-zero before first
+/// use.
 /// @param step_pulse_high_microseconds Duration of the active STEP pulse in microseconds.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
 esp_err_t kct_motor_driver_step(kct_motor_driver *motor_driver, uint32_t step_pulse_high_microseconds);
 
 /// @brief Sets the microstep-selection pins to the requested resolution.
-/// @param motor_driver Caller-owned motor-driver object; initialise it to all-zero before first use.
-/// @param resolution Requested microstep mode; all three microstep pins must be configured to use it.
+/// @param motor_driver Caller-owned motor-driver object; initialise it to all-zero before first
+/// use.
+/// @param resolution Requested microstep mode; all three microstep pins must be configured to use
+/// it.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
 esp_err_t kct_motor_driver_set_microstep(kct_motor_driver *motor_driver,
     kct_motor_microstep_resolution resolution);
 
 /// @brief Sets the signed speed and direction of one TB6612FNG motor channel.
-/// @param motor_driver Caller-owned motor-driver object; initialise it to all-zero before first use.
+/// @param motor_driver Caller-owned motor-driver object; initialise it to all-zero before first
+/// use.
 /// @param motor_number TB6612FNG motor channel number: one or two.
 /// @param speed_per_thousand Signed motor speed command in the range -1000 through +1000.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.

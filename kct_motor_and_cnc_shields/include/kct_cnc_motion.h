@@ -16,10 +16,10 @@
 #include "kct_cnc_shield.h"
 
 /// @brief Lightweight caller-owned software motion interlock.
-/// @note One task owns all motion and shield operations. Do not call from another task
-/// or ISR during a move; use independent hardware for emergency motor-power isolation.
-/// This is not a certified safety system or a pulse-train planner.
-/// External emergency-stop circuitry must cut motor power independently.
+/// @note One task owns all motion and shield operations. Do not call from another task or ISR
+/// during a move; use independent hardware for emergency motor-power isolation. This is not a
+/// certified safety system or a pulse-train planner. External emergency-stop circuitry must cut
+/// motor power independently.
 typedef struct
 {
     kct_cnc_shield *shield; ///< Borrowed shield; must outlive this object.

@@ -45,7 +45,8 @@ typedef enum
     KCT_CNC_MICROSTEP_THIRTY_SECOND
 } kct_cnc_microstep_resolution;
 
-/// @brief Configures one physical CNC axis. Disable unused axes; all may be disabled for commissioning.
+/// @brief Configures one physical CNC axis. Disable unused axes; all may be disabled for
+/// commissioning.
 typedef struct
 {
     /// @brief STEP pulse output for the configured stepper driver.
@@ -70,7 +71,8 @@ typedef struct
     bool limit_switch_active_low;
 } kct_cnc_axis_configuration;
 
-/// @brief Stores the shared enable signal, driver model, pulse timing, and four optional axis records.
+/// @brief Stores the shared enable signal, driver model, pulse timing, and four optional axis
+/// records.
 typedef struct
 {
     /// @brief Configured shield model value owned by this record.
@@ -125,7 +127,8 @@ esp_err_t kct_cnc_shield_deinitialize(kct_cnc_shield *shield);
 
 /// @brief Enables or disables all stepper drivers connected to the shared enable line.
 /// @param shield Caller-owned CNC shield object; initialise it to all-zero before first use.
-/// @param enabled True to enable the shared motor outputs; false to place them in the disabled state.
+/// @param enabled True to enable the shared motor outputs; false to place them in the disabled
+/// state.
 /// @note Enabling requires at least one configured axis; a standby instance rejects it.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
 esp_err_t kct_cnc_shield_set_motors_enabled(kct_cnc_shield *shield, bool enabled);
@@ -148,7 +151,8 @@ esp_err_t kct_cnc_shield_pulse_axis(kct_cnc_shield *shield, kct_cnc_axis axis);
 /// @brief Selects the configured microstep resolution for one enabled axis.
 /// @param shield Caller-owned CNC shield object; initialise it to all-zero before first use.
 /// @param axis One of the independently configurable X, Y, Z, or A axes.
-/// @param resolution Requested microstep mode; all three microstep pins must be configured to use it.
+/// @param resolution Requested microstep mode; all three microstep pins must be configured to use
+/// it.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
 esp_err_t kct_cnc_shield_set_axis_microstep(kct_cnc_shield *shield, kct_cnc_axis axis,
     kct_cnc_microstep_resolution resolution);
