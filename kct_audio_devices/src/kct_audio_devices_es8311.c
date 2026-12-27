@@ -17,8 +17,8 @@
 #include "kct_device_configuration.h"
 
 /// @brief Transmit one ES8311 register and its eight-bit value.
-static esp_err_t kct_audio_devices_es8311_write_register(kct_audio_devices_es8311 *codec,
-    uint8_t register_number, uint8_t value)
+static esp_err_t kct_audio_devices_es8311_write_register(kct_audio_devices_es8311 *codec, uint8_t register_number,
+    uint8_t value)
 {
     const uint8_t message[] =
     {
@@ -30,12 +30,13 @@ static esp_err_t kct_audio_devices_es8311_write_register(kct_audio_devices_es831
 }
 
 /// @brief Apply the 48 kHz/12.288 MHz MCLK, 16-bit Philips I2S setup.
-/// @details Clock and power settings follow the ES8311 reference driver. The DAC starts at zero
-/// volume; the caller explicitly selects a level.
+/// @details Clock and power settings follow the ES8311 reference driver. The DAC starts at zero volume; the caller
+/// explicitly selects a level.
 static esp_err_t kct_audio_devices_es8311_start_codec(kct_audio_devices_es8311 *codec)
 {
     // Hardware reset followed by the ES8311 software power-on command.
-    const uint8_t startup[][2] = {
+    const uint8_t startup[][2] =
+    {
         {0x00u, 0x1Fu}, {0x00u, 0x00u}, {0x00u, 0x80u},
         {0x01u, 0x3Fu}, {0x02u, 0x00u}, {0x03u, 0x10u},
         {0x04u, 0x10u}, {0x05u, 0x00u}, {0x06u, 0x03u},
@@ -47,8 +48,7 @@ static esp_err_t kct_audio_devices_es8311_start_codec(kct_audio_devices_es8311 *
 
     for(size_t index = 0u; index < sizeof(startup) / sizeof(startup[0]); index++)
     {
-        const esp_err_t result = kct_audio_devices_es8311_write_register(
-            codec, startup[index][0], startup[index][1]);
+        const esp_err_t result = kct_audio_devices_es8311_write_register(codec, startup[index][0], startup[index][1]);
         if(result != ESP_OK)
         {
             return result;
@@ -64,12 +64,11 @@ static esp_err_t kct_audio_devices_es8311_start_codec(kct_audio_devices_es8311 *
 }
 
 /// @brief Start I2S and program the codec with the amplifier held off.
-esp_err_t kct_audio_devices_es8311_initialize(kct_audio_devices_es8311 *codec,
-    i2c_master_bus_handle_t bus_handle, kct_io_expanders_tca9554 *amplifier_expander,
-    const kct_device_configuration_audio_configuration *configuration)
+esp_err_t kct_audio_devices_es8311_initialize(kct_audio_devices_es8311 *codec, i2c_master_bus_handle_t bus_handle,
+    kct_io_expanders_tca9554 *amplifier_expander, const kct_device_configuration_audio_configuration *configuration)
 {
-    if(codec == NULL || bus_handle == NULL || amplifier_expander == NULL ||
-        !amplifier_expander->initialized || configuration == NULL)
+    if(codec == NULL || bus_handle == NULL || amplifier_expander == NULL || !amplifier_expander->initialized ||
+        configuration == NULL)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -80,13 +79,9 @@ esp_err_t kct_audio_devices_es8311_initialize(kct_audio_devices_es8311 *codec,
     }
 
     // Reject formats unsupported by this explicitly clocked codec path.
-    if(!configuration->output_enabled ||
-        configuration->input_enabled ||
-        configuration->sample_rate_hertz != 48000u ||
-        configuration->bits_per_sample != 16u ||
-        configuration->channels != 1u || configuration->codec_name == NULL ||
-        strcmp(configuration->codec_name, "ES8311") != 0 ||
-        configuration->master_clock_gpio_number < 0 ||
+    if(!configuration->output_enabled || configuration->input_enabled || configuration->sample_rate_hertz != 48000u ||
+        configuration->bits_per_sample != 16u || configuration->channels != 1u || configuration->codec_name == NULL ||
+        strcmp(configuration->codec_name, "ES8311") != 0 || configuration->master_clock_gpio_number < 0 ||
         configuration->amplifier_enable_gpio_number >= 0)
     {
         return ESP_ERR_NOT_SUPPORTED;
@@ -154,15 +149,11 @@ esp_err_t kct_audio_devices_es8311_initialize(kct_audio_devices_es8311 *codec,
 }
 
 /// @brief Initialise only when the selected profile explicitly names ES8311.
-esp_err_t kct_audio_devices_es8311_initialize_from_build_profile(
-    kct_audio_devices_es8311 *codec, i2c_master_bus_handle_t bus_handle,
-    kct_io_expanders_tca9554 *amplifier_expander)
+esp_err_t kct_audio_devices_es8311_initialize_from_build_profile(kct_audio_devices_es8311 *codec,
+    i2c_master_bus_handle_t bus_handle, kct_io_expanders_tca9554 *amplifier_expander)
 {
-    const kct_device_configuration_active_profiles *profiles =
-        kct_device_configuration_get_profiles();
-    if(profiles == NULL ||
-        profiles->display == NULL ||
-        profiles->display->audio.codec_name == NULL ||
+    const kct_device_configuration_active_profiles *profiles = kct_device_configuration_get_profiles();
+    if(profiles == NULL || profiles->display == NULL || profiles->display->audio.codec_name == NULL ||
         strcmp(profiles->display->audio.codec_name, "ES8311") != 0)
     {
         return ESP_ERR_NOT_SUPPORTED;
@@ -175,12 +166,11 @@ esp_err_t kct_audio_devices_es8311_initialize_from_build_profile(
         return ESP_ERR_INVALID_ARG;
     }
 
-    return kct_audio_devices_es8311_initialize(codec, bus_handle, amplifier_expander,
-        &profiles->display->audio);
+    return kct_audio_devices_es8311_initialize(codec, bus_handle, amplifier_expander, &profiles->display->audio);
 }
 
 /// @brief Limit the public gain setting and program the DAC volume register.
-esp_err_t kct_audio_devices_es8311_set_volume( kct_audio_devices_es8311 *codec, uint8_t percentage)
+esp_err_t kct_audio_devices_es8311_set_volume(kct_audio_devices_es8311 *codec, uint8_t percentage)
 {
     if(codec == NULL || percentage > 100u)
     {
@@ -198,17 +188,15 @@ esp_err_t kct_audio_devices_es8311_set_volume( kct_audio_devices_es8311 *codec, 
 }
 
 /// @brief Forward PCM samples without copying or retaining caller storage.
-esp_err_t kct_audio_devices_es8311_write(kct_audio_devices_es8311 *codec,
-    const uint8_t *pcm_bytes, size_t size_bytes, size_t *bytes_written,
-    uint32_t timeout_milliseconds)
+esp_err_t kct_audio_devices_es8311_write(kct_audio_devices_es8311 *codec, const uint8_t *pcm_bytes, size_t size_bytes,
+    size_t *bytes_written, uint32_t timeout_milliseconds)
 {
     if(codec == NULL || !codec->initialized)
     {
         return ESP_ERR_INVALID_STATE;
     }
 
-    return kct_audio_devices_write(&codec->audio, pcm_bytes, size_bytes, bytes_written,
-        timeout_milliseconds);
+    return kct_audio_devices_write(&codec->audio, pcm_bytes, size_bytes, bytes_written, timeout_milliseconds);
 }
 
 /// @brief Mute and remove the I2C device before releasing the I2S channels.

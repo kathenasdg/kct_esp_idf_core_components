@@ -8,8 +8,8 @@
 /// License: GPL-3.0-or-later
 ///
 
-// ESP-IDF 6.1 FAT headers depend on bool being defined before inclusion.
-// Include the standard type explicitly rather than relying on other headers.
+// ESP-IDF 6.1 FAT headers depend on bool being defined before inclusion. Include the standard type explicitly rather
+// than relying on other headers.
 
 #include <stdbool.h>
 #include <stdio.h>
@@ -41,9 +41,8 @@ enum
 static const char kct_storage_controllers_usb_default_mount_point[] = "/usb";
 
 /// @brief Keep the worker mutex alive until every admitted call completes.
-/// @details A call may race with the first shutdown request. Count it before
-/// touching any other field, and recheck the stop flag afterwards. Calls
-/// arriving after shutdown only inspect atomics, even after mutex deletion.
+/// @details A call may race with the first shutdown request. Count it before touching any other field, and recheck the
+/// stop flag afterwards. Calls arriving after shutdown only inspect atomics, even after mutex deletion.
 static bool kct_storage_controllers_usb_begin_access(kct_storage_controllers_usb *storage)
 {
     if(storage == NULL || atomic_load(&storage->stop_requested))
@@ -75,8 +74,8 @@ static void kct_storage_controllers_usb_end_access(kct_storage_controllers_usb *
 }
 
 /// @brief Drop only framework-owned synchronisation after complete teardown.
-/// @details Do not memset the atomic stop flag. A late public call must be
-/// rejected before trying to use a semaphore that no longer exists.
+/// @details Do not memset the atomic stop flag. A late public call must be rejected before trying to use a semaphore
+/// that no longer exists.
 static void kct_storage_controllers_usb_finish_shutdown(kct_storage_controllers_usb *storage)
 {
     vSemaphoreDelete(storage->stopped);
@@ -103,8 +102,8 @@ static void kct_storage_controllers_usb_finish_shutdown(kct_storage_controllers_
 }
 
 /// @brief Roll back startup when no worker was created successfully.
-/// @details Failed ESP-IDF uninstalls retain their ownership flags so the caller can retry using
-/// deinitialise() rather than losing the resources.
+/// @details Failed ESP-IDF uninstalls retain their ownership flags so the caller can retry using deinitialise() rather
+/// than losing the resources.
 static esp_err_t kct_storage_controllers_usb_release_unstarted(kct_storage_controllers_usb *storage)
 {
     if(storage->class_installed)
@@ -131,8 +130,8 @@ static esp_err_t kct_storage_controllers_usb_release_unstarted(kct_storage_contr
 }
 
 /// @brief An MSC callback records events without mounting inside a callback.
-/// @details The callback runs in the same worker that handles MSC events.
-/// Its void argument is mandatory in the ESP-IDF callback interface.
+/// @details The callback runs in the same worker that handles MSC events. Its void argument is mandatory in the ESP-IDF
+/// callback interface.
 static void kct_storage_controllers_usb_msc_event(const msc_host_event_t *event, void *argument)
 {
     kct_storage_controllers_usb *storage = argument;
@@ -154,8 +153,8 @@ static void kct_storage_controllers_usb_msc_event(const msc_host_event_t *event,
 }
 
 /// @brief Unregister the volume before releasing the MSC device handle.
-/// @details The caller already owns the lock. Keep handles on failure so a
-/// subsequent cleanup attempt cannot free an active filesystem by mistake.
+/// @details The caller already owns the lock. Keep handles on failure so a subsequent cleanup attempt cannot free an
+/// active filesystem by mistake.
 static esp_err_t kct_storage_controllers_usb_unmount_locked(kct_storage_controllers_usb *storage)
 {
     if(storage->vfs != NULL)
@@ -228,8 +227,8 @@ static esp_err_t kct_storage_controllers_usb_mount_locked(kct_storage_controller
 }
 
 /// @brief Service USB host and MSC events with one small background task.
-/// @details The library and class-driver event pumps must both run. Keeping
-/// them on the same worker saves a second framework-managed task stack.
+/// @details The library and class-driver event pumps must both run. Keeping them on the same worker saves a second
+/// framework-managed task stack.
 static void kct_storage_controllers_usb_worker(void *argument)
 {
     kct_storage_controllers_usb *storage = argument;
@@ -258,8 +257,7 @@ static void kct_storage_controllers_usb_worker(void *argument)
                 // Only one USB disk can be mounted by this instance.
                 if(storage->device == NULL)
                 {
-                    storage->last_error = kct_storage_controllers_usb_mount_locked(
-                        storage, address);
+                    storage->last_error = kct_storage_controllers_usb_mount_locked(storage, address);
                 }
             }
 
@@ -267,9 +265,8 @@ static void kct_storage_controllers_usb_worker(void *argument)
         }
     }
 
-    // Keep the worker alive if FAT unregistration or device release fails. The caller can time out
-    // and retry deinitialisation without losing any owned handle. Never uninstall MSC while a
-    // device or VFS is still owned.
+    // Keep the worker alive if FAT unregistration or device release fails. The caller can time out and retry
+    // deinitialisation without losing any owned handle. Never uninstall MSC while a device or VFS is still owned.
     unsigned int release_failures = 0u;
     while(true)
     {
@@ -281,8 +278,7 @@ static void kct_storage_controllers_usb_worker(void *argument)
             atomic_store(&storage->shutdown_error, result);
             if(result != ESP_OK)
             {
-                atomic_store(&storage->lifecycle,
-                    KCT_STORAGE_CONTROLLERS_USB_LIFECYCLE_CLEANUP_RETRY);
+                atomic_store(&storage->lifecycle, KCT_STORAGE_CONTROLLERS_USB_LIFECYCLE_CLEANUP_RETRY);
             }
             xSemaphoreGive(storage->lock);
         }
@@ -305,13 +301,13 @@ static void kct_storage_controllers_usb_worker(void *argument)
         msc_host_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MILLISECONDS));
     }
 
-    // Signal this stage exactly once. The requesting task consumes the
-    // semaphore once and remembers the stage, even if a later wait times out.
+    // Signal this stage exactly once. The requesting task consumes the semaphore once and remembers the stage, even if
+    // a later wait times out.
     atomic_store(&storage->lifecycle, KCT_STORAGE_CONTROLLERS_USB_LIFECYCLE_STOPPING);
     xSemaphoreGive(storage->unmounted);
 
-    // MSC uninstall must be called from another task. Keep pumping its
-    // events while that task tries or retries the class-driver teardown.
+    // MSC uninstall must be called from another task. Keep pumping its events while that task tries or retries the
+    // class-driver teardown.
     while(!atomic_load(&storage->class_uninstalled))
     {
         uint32_t flags = 0u;
@@ -319,8 +315,8 @@ static void kct_storage_controllers_usb_worker(void *argument)
         msc_host_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MILLISECONDS));
     }
 
-    // The USB Host library may temporarily refuse uninstall while devices
-    // are being freed. Never report worker completion until it succeeds.
+    // The USB Host library may temporarily refuse uninstall while devices are being freed. Never report worker
+    // completion until it succeeds.
     while(storage->host_installed)
     {
         for(int attempt = 0; attempt < KCT_USB_SHUTDOWN_ATTEMPTS; attempt++)
@@ -343,8 +339,7 @@ static void kct_storage_controllers_usb_worker(void *argument)
         atomic_store(&storage->shutdown_error, result);
         if(result != ESP_OK)
         {
-            atomic_store(&storage->lifecycle,
-                KCT_STORAGE_CONTROLLERS_USB_LIFECYCLE_CLEANUP_RETRY);
+            atomic_store(&storage->lifecycle, KCT_STORAGE_CONTROLLERS_USB_LIFECYCLE_CLEANUP_RETRY);
         }
 
         if(result == ESP_OK)
@@ -396,16 +391,12 @@ esp_err_t kct_storage_controllers_usb_initialize(kct_storage_controllers_usb *st
 }
 
 /// @brief Start the USB worker and release partial resources on any failure.
-esp_err_t kct_storage_controllers_usb_initialize_with_configuration(
-    kct_storage_controllers_usb *storage,
+esp_err_t kct_storage_controllers_usb_initialize_with_configuration(kct_storage_controllers_usb *storage,
     const kct_storage_controllers_usb_configuration *configuration)
 {
-    if(storage == NULL || configuration == NULL ||
-        configuration->mount_point == NULL ||
-        configuration->mount_point[0] != '/' ||
-        configuration->mount_point[1] == '\0' ||
-        configuration->worker_stack_size_bytes < 3072u ||
-        configuration->worker_priority == 0u ||
+    if(storage == NULL || configuration == NULL || configuration->mount_point == NULL ||
+        configuration->mount_point[0] != '/' || configuration->mount_point[1] == '\0' ||
+        configuration->worker_stack_size_bytes < 3072u || configuration->worker_priority == 0u ||
         configuration->maximum_open_files == 0u)
     {
         return ESP_ERR_INVALID_ARG;
@@ -413,14 +404,12 @@ esp_err_t kct_storage_controllers_usb_initialize_with_configuration(
 
     size_t path_length = strlen(configuration->mount_point);
 
-    if(path_length > KCT_USB_PATH_CAPACITY - 16u ||
-        configuration->mount_point[path_length - 1u] == '/')
+    if(path_length > KCT_USB_PATH_CAPACITY - 16u || configuration->mount_point[path_length - 1u] == '/')
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    if(storage->initialized || storage->host_installed ||
-        storage->class_installed || storage->lock != NULL ||
+    if(storage->initialized || storage->host_installed || storage->class_installed || storage->lock != NULL ||
         storage->worker != NULL)
     {
         return ESP_ERR_INVALID_STATE;
@@ -510,8 +499,7 @@ esp_err_t kct_storage_controllers_usb_initialize_with_configuration(
     // Clear the stop flag first so the worker cannot exit during startup.
     atomic_store(&storage->stop_requested, false);
     BaseType_t created = xTaskCreate(kct_storage_controllers_usb_worker, "kct_usb_host",
-        configuration->worker_stack_size_bytes, storage,
-        configuration->worker_priority, &storage->worker);
+        configuration->worker_stack_size_bytes, storage, configuration->worker_priority, &storage->worker);
 
     if(created != pdPASS)
     {
@@ -548,8 +536,7 @@ failed:
 }
 
 /// @brief Safely obtain the current mount state from another task.
-kct_storage_controllers_usb_status kct_storage_controllers_usb_get_status(
-    kct_storage_controllers_usb *storage)
+kct_storage_controllers_usb_status kct_storage_controllers_usb_get_status(kct_storage_controllers_usb *storage)
 {
     if(!kct_storage_controllers_usb_begin_access(storage))
     {
@@ -592,15 +579,13 @@ esp_err_t kct_storage_controllers_usb_get_last_error(kct_storage_controllers_usb
 
 /// @brief Report lifecycle state without using a semaphore.
 kct_storage_controllers_usb_lifecycle kct_storage_controllers_usb_get_lifecycle(
-        const kct_storage_controllers_usb *storage)
+    const kct_storage_controllers_usb *storage)
 {
-    return storage == NULL ? KCT_STORAGE_CONTROLLERS_USB_LIFECYCLE_STOPPED :
-        atomic_load(&storage->lifecycle);
+    return storage == NULL ? KCT_STORAGE_CONTROLLERS_USB_LIFECYCLE_STOPPED : atomic_load(&storage->lifecycle);
 }
 
 /// @brief Report cleanup errors even when normal I/O is blocked.
-esp_err_t kct_storage_controllers_usb_get_cleanup_error(
-    const kct_storage_controllers_usb *storage)
+esp_err_t kct_storage_controllers_usb_get_cleanup_error(const kct_storage_controllers_usb *storage)
 {
     return storage == NULL ? ESP_ERR_INVALID_ARG : atomic_load(&storage->shutdown_error);
 }
@@ -622,8 +607,8 @@ const char *kct_storage_controllers_usb_get_mount_point(kct_storage_controllers_
 }
 
 /// @brief Write one text file while preventing concurrent drive removal.
-esp_err_t kct_storage_controllers_usb_write_text(kct_storage_controllers_usb *storage,
-    const char *filename, const char *contents)
+esp_err_t kct_storage_controllers_usb_write_text(kct_storage_controllers_usb *storage, const char *filename,
+    const char *contents)
 {
     if(storage == NULL)
     {
@@ -632,8 +617,7 @@ esp_err_t kct_storage_controllers_usb_write_text(kct_storage_controllers_usb *st
 
     // Check before fopen() so an oversized value cannot truncate a file.
     size_t length = 0u;
-    esp_err_t result = kct_storage_controllers_check_text_size(
-        contents, &length);
+    esp_err_t result = kct_storage_controllers_check_text_size(contents, &length);
     if(result != ESP_OK)
     {
         return result;
@@ -677,8 +661,8 @@ esp_err_t kct_storage_controllers_usb_write_text(kct_storage_controllers_usb *st
 }
 
 /// @brief Read a complete text file without silent truncation.
-esp_err_t kct_storage_controllers_usb_read_text(kct_storage_controllers_usb *storage,
-    const char *filename, char *contents, size_t capacity)
+esp_err_t kct_storage_controllers_usb_read_text(kct_storage_controllers_usb *storage, const char *filename,
+    char *contents, size_t capacity)
 {
     if(storage == NULL)
     {
@@ -742,13 +726,12 @@ esp_err_t kct_storage_controllers_usb_deinitialize(kct_storage_controllers_usb *
         return ESP_ERR_INVALID_STATE;
     }
 
-    // Gate all new public calls before waiting for already admitted callers. They must release the
-    // mutex before the worker can unmount the volume.
+    // Gate all new public calls before waiting for already admitted callers. They must release the mutex before the
+    // worker can unmount the volume.
     atomic_store(&storage->stop_requested, true);
     atomic_store(&storage->lifecycle, KCT_STORAGE_CONTROLLERS_USB_LIFECYCLE_STOPPING);
 
-    for(int attempt = 0; attempt < KCT_USB_SHUTDOWN_MILLISECONDS / KCT_USB_EVENT_WAIT_MILLISECONDS;
-        attempt++)
+    for(int attempt = 0; attempt < KCT_USB_SHUTDOWN_MILLISECONDS / KCT_USB_EVENT_WAIT_MILLISECONDS; attempt++)
     {
         if(atomic_load(&storage->active_accesses) == 0u)
         {
@@ -766,8 +749,8 @@ esp_err_t kct_storage_controllers_usb_deinitialize(kct_storage_controllers_usb *
         return ESP_ERR_TIMEOUT;
     }
 
-    // Failed startup has no worker. Only release what installation actually succeeded in acquiring;
-    // retain ownership on a failed uninstall.
+    // Failed startup has no worker. Only release what installation actually succeeded in acquiring; retain ownership on
+    // a failed uninstall.
     if(storage->worker == NULL)
     {
         esp_err_t result = kct_storage_controllers_usb_release_unstarted(storage);
@@ -785,18 +768,17 @@ esp_err_t kct_storage_controllers_usb_deinitialize(kct_storage_controllers_usb *
         return result;
     }
 
-    // This semaphore is consumed only once. A later retry skips the stage, even if the next
-    // class/worker wait timed out the previous time.
+    // This semaphore is consumed only once. A later retry skips the stage, even if the next class/worker wait timed out
+    // the previous time.
     if(!storage->unmount_acknowledged)
     {
-        if(xSemaphoreTake(storage->unmounted,
-            pdMS_TO_TICKS(KCT_USB_SHUTDOWN_MILLISECONDS)) != pdTRUE)
+        if(xSemaphoreTake(storage->unmounted, pdMS_TO_TICKS(KCT_USB_SHUTDOWN_MILLISECONDS)) != pdTRUE)
         {
             atomic_store(&storage->lifecycle, KCT_STORAGE_CONTROLLERS_USB_LIFECYCLE_CLEANUP_RETRY);
             atomic_store(&storage->shutdown_busy, false);
 
-            return atomic_load(&storage->shutdown_error) == ESP_OK ?
-                ESP_ERR_TIMEOUT : atomic_load(&storage->shutdown_error);
+            return atomic_load(&storage->shutdown_error) == ESP_OK ? ESP_ERR_TIMEOUT :
+                atomic_load(&storage->shutdown_error);
         }
         storage->unmount_acknowledged = true;
     }
@@ -817,15 +799,14 @@ esp_err_t kct_storage_controllers_usb_deinitialize(kct_storage_controllers_usb *
         atomic_store(&storage->class_uninstalled, true);
     }
 
-    // The worker only signals stopped after usb_host_uninstall succeeds.
-    // A timeout here leaves all semaphores and shutdown stages intact.
-    if(xSemaphoreTake(storage->stopped,
-        pdMS_TO_TICKS(KCT_USB_SHUTDOWN_MILLISECONDS)) != pdTRUE)
+    // The worker only signals stopped after usb_host_uninstall succeeds. A timeout here leaves all semaphores and
+    // shutdown stages intact.
+    if(xSemaphoreTake(storage->stopped, pdMS_TO_TICKS(KCT_USB_SHUTDOWN_MILLISECONDS)) != pdTRUE)
     {
         atomic_store(&storage->shutdown_busy, false);
 
-        return atomic_load(&storage->shutdown_error) == ESP_OK ?
-            ESP_ERR_TIMEOUT : atomic_load(&storage->shutdown_error);
+        return atomic_load(&storage->shutdown_error) == ESP_OK ? ESP_ERR_TIMEOUT :
+            atomic_load(&storage->shutdown_error);
     }
 
     kct_storage_controllers_usb_finish_shutdown(storage);

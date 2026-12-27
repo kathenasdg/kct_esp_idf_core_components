@@ -30,8 +30,7 @@ static inline void kct_esp_microcontrollers_record_performance_counter(
         return;
     }
 
-    const uint32_t duration = duration_microseconds > UINT32_MAX ? UINT32_MAX :
-        (uint32_t)duration_microseconds;
+    const uint32_t duration = duration_microseconds > UINT32_MAX ? UINT32_MAX : (uint32_t)duration_microseconds;
     if(counter->invocation_count == 0u || duration < counter->minimum_time_microseconds)
     {
         counter->minimum_time_microseconds = duration;
@@ -50,7 +49,7 @@ static inline void kct_esp_microcontrollers_record_performance_counter(
 int64_t kct_esp_microcontrollers_begin_performance_counter(void);
 
 /// @brief End a timing sample; does nothing when profiling is disabled.
-void kct_esp_microcontrollers_end_performance_counter(
-    kct_esp_microcontrollers_performance_counter *counter, int64_t start_microseconds);
+void kct_esp_microcontrollers_end_performance_counter(kct_esp_microcontrollers_performance_counter *counter,
+    int64_t start_microseconds);
 
 // End of file.

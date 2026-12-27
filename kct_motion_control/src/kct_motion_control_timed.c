@@ -1,7 +1,7 @@
 ///
 /// @file kct_motion_control_timed.c
 ///
-/// @brief 
+/// @brief Wait for a motion update deadline, advance the schedule and request an emergency stop if the wait fails.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///
@@ -10,8 +10,8 @@
 
 #include "kct_motion_control_timed.h"
 
-esp_err_t kct_motion_control_system_update_timed(kct_motion_control_system *control,
-    kct_timer *timer, uint64_t *deadline, uint32_t period_microseconds)
+esp_err_t kct_motion_control_system_update_timed(kct_motion_control_system *control, kct_timer *timer,
+    uint64_t *deadline, uint32_t period_microseconds)
 {
     if(control == NULL || timer == NULL || deadline == NULL || period_microseconds < 1000u ||
         period_microseconds > KCT_TIMER_MAX_WAIT_MICROSECONDS)

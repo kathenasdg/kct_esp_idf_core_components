@@ -1,6 +1,8 @@
 ///
 /// @file kct_motor_and_cnc_shields_rmt_lifecycle_test.c
+///
 /// @brief Exercise RMT failures without leaving a borrowed symbol or driver resource unowned.
+///
 /// License: GPL-3.0-or-later
 ///
 
@@ -17,13 +19,22 @@ struct mock_rmt_channel
     bool allocated, enabled;
     const rmt_symbol_word_t *pending;
 };
-struct mock_rmt_encoder { bool allocated; };
-struct mock_rmt_sync { bool allocated; };
+
+struct mock_rmt_encoder
+{
+    bool allocated;
+};
+
+struct mock_rmt_sync
+{
+    bool allocated;
+};
+
 static struct mock_rmt_channel channels[4];
 static struct mock_rmt_encoder encoders[4];
 static struct mock_rmt_sync sync;
-static bool motors_enabled, fail_wait, fail_disable, fail_delete_channel, fail_delete_encoder,
-    fail_delete_sync, fail_encoder;
+static bool motors_enabled, fail_wait, fail_disable, fail_delete_channel, fail_delete_encoder, fail_delete_sync,
+    fail_encoder;
 static size_t allocations, transmitted, completed, sync_created;
 
 void *heap_caps_malloc(size_t size, uint32_t caps)
@@ -66,7 +77,8 @@ esp_err_t rmt_new_tx_channel(const rmt_tx_channel_config_t *config, rmt_channel_
 esp_err_t rmt_new_copy_encoder(const rmt_copy_encoder_config_t *config, rmt_encoder_handle_t *handle)
 {
     (void)config;
-    if(fail_encoder) return ESP_ERR_NO_MEM;
+    if(fail_encoder)
+        return ESP_ERR_NO_MEM;
     for(size_t i = 0u; i < 4u; i++)
     {
         if(!encoders[i].allocated)
@@ -89,7 +101,8 @@ esp_err_t rmt_enable(rmt_channel_handle_t handle)
 esp_err_t rmt_disable(rmt_channel_handle_t handle)
 {
     CHECK(handle->allocated && handle->enabled);
-    if(fail_disable) return ESP_FAIL;
+    if(fail_disable)
+        return ESP_FAIL;
     handle->enabled = false;
     handle->pending = NULL;
     return ESP_OK;
@@ -98,7 +111,8 @@ esp_err_t rmt_disable(rmt_channel_handle_t handle)
 esp_err_t rmt_del_channel(rmt_channel_handle_t handle)
 {
     CHECK(handle->allocated && !handle->enabled && handle->pending == NULL && !sync.allocated);
-    if(fail_delete_channel) return ESP_FAIL;
+    if(fail_delete_channel)
+        return ESP_FAIL;
     handle->allocated = false;
     return ESP_OK;
 }
@@ -106,13 +120,13 @@ esp_err_t rmt_del_channel(rmt_channel_handle_t handle)
 esp_err_t rmt_del_encoder(rmt_encoder_handle_t handle)
 {
     CHECK(handle->allocated);
-    if(fail_delete_encoder) return ESP_FAIL;
+    if(fail_delete_encoder)
+        return ESP_FAIL;
     handle->allocated = false;
     return ESP_OK;
 }
 
-esp_err_t rmt_new_sync_manager(const rmt_sync_manager_config_t *config,
-    rmt_sync_manager_handle_t *handle)
+esp_err_t rmt_new_sync_manager(const rmt_sync_manager_config_t *config, rmt_sync_manager_handle_t *handle)
 {
     CHECK(config->array_size > 1u && !sync.allocated);
     sync.allocated = true;
@@ -124,7 +138,8 @@ esp_err_t rmt_new_sync_manager(const rmt_sync_manager_config_t *config,
 esp_err_t rmt_del_sync_manager(rmt_sync_manager_handle_t handle)
 {
     CHECK(handle == &sync && sync.allocated);
-    if(fail_delete_sync) return ESP_FAIL;
+    if(fail_delete_sync)
+        return ESP_FAIL;
     sync.allocated = false;
     return ESP_OK;
 }
@@ -135,8 +150,8 @@ esp_err_t rmt_sync_reset(rmt_sync_manager_handle_t handle)
     return ESP_OK;
 }
 
-esp_err_t rmt_transmit(rmt_channel_handle_t channel, rmt_encoder_handle_t encoder,
-    const void *payload, size_t length, const rmt_transmit_config_t *config)
+esp_err_t rmt_transmit(rmt_channel_handle_t channel, rmt_encoder_handle_t encoder, const void *payload, size_t length,
+    const rmt_transmit_config_t *config)
 {
     CHECK(channel->enabled && encoder->allocated && motors_enabled && channel->pending == NULL);
     CHECK(length == sizeof(rmt_symbol_word_t) && config->loop_count == 0);
@@ -148,7 +163,8 @@ esp_err_t rmt_transmit(rmt_channel_handle_t channel, rmt_encoder_handle_t encode
 esp_err_t rmt_tx_wait_all_done(rmt_channel_handle_t channel, int timeout)
 {
     CHECK(timeout == 1000 && channel->pending != NULL);
-    if(fail_wait) return ESP_ERR_TIMEOUT;
+    if(fail_wait)
+        return ESP_ERR_TIMEOUT;
     CHECK(channel->pending->duration0 == 2u && channel->pending->duration1 == 18u);
     channel->pending = NULL;
     completed++;
@@ -161,13 +177,18 @@ esp_err_t gpio_set_level(gpio_num_t pin, unsigned level)
     CHECK(level == 0u);
     return ESP_OK;
 }
+
 esp_err_t gpio_set_direction(gpio_num_t pin, int mode)
 {
     CHECK(pin == 3 || pin == 4);
     CHECK(mode == GPIO_MODE_OUTPUT);
     return ESP_OK;
 }
-void esp_rom_delay_us(uint32_t delay) { (void)delay; }
+
+void esp_rom_delay_us(uint32_t delay)
+{
+    (void)delay;
+}
 
 esp_err_t kct_cnc_shield_set_motors_enabled(kct_cnc_shield *shield, bool enabled)
 {
@@ -175,30 +196,38 @@ esp_err_t kct_cnc_shield_set_motors_enabled(kct_cnc_shield *shield, bool enabled
     motors_enabled = enabled;
     return ESP_OK;
 }
+
 esp_err_t kct_cnc_shield_set_axis_direction(kct_cnc_shield *shield, kct_cnc_axis axis, bool positive)
 {
-    (void)shield; (void)axis; (void)positive;
+    (void)shield;
+    (void)axis;
+    (void)positive;
     return ESP_OK;
 }
+
 esp_err_t kct_cnc_shield_read_minimum_limit(kct_cnc_shield *shield, kct_cnc_axis axis, bool *active)
 {
-    (void)shield; (void)axis;
+    (void)shield;
+    (void)axis;
     *active = false;
     return ESP_OK;
 }
+
 esp_err_t kct_cnc_shield_read_maximum_limit(kct_cnc_shield *shield, kct_cnc_axis axis, bool *active)
 {
     return kct_cnc_shield_read_minimum_limit(shield, axis, active);
 }
+
 esp_err_t kct_cnc_shield_pulse_axis(kct_cnc_shield *shield, kct_cnc_axis axis)
 {
-    (void)shield; (void)axis;
+    (void)shield;
+    (void)axis;
     return ESP_ERR_NOT_SUPPORTED;
 }
 
 int main(void)
 {
-    kct_cnc_shield shield = { .initialized = true };
+    kct_cnc_shield shield = {.initialized = true};
     shield.configuration.step_pulse_high_microseconds = 2u;
     shield.configuration.x_axis.axis_enabled = true;
     shield.configuration.y_axis.axis_enabled = true;
@@ -252,8 +281,7 @@ int main(void)
                 }
             }
         }
-        fail_wait = fail_disable = fail_delete_channel = fail_delete_encoder = fail_delete_sync =
-            fail_encoder = false;
+        fail_wait = fail_disable = fail_delete_channel = fail_delete_encoder = fail_delete_sync = fail_encoder = false;
         CHECK(kct_cnc_motion_deinitialize(&motion) == ESP_OK);
         CHECK(!motors_enabled && allocations == 0u && motion.shield == NULL);
     }

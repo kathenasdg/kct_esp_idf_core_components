@@ -1,8 +1,7 @@
 ///
 /// @file kct_motor_driver_model.h
 ///
-/// @brief Shared enumeration of motor-driver models supported by this
-/// component.
+/// @brief Shared enumeration of motor-driver models supported by this component.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///
@@ -11,8 +10,7 @@
 
 #pragma once
 
-/// @brief Shared model identifier used by the standalone motor or CNC shield
-/// APIs.
+/// @brief Shared model identifier used by the standalone motor or CNC shield APIs.
 typedef enum
 {
     KCT_MOTOR_DRIVER_DRV8825 = 0, ///< Represents motor driver drv8825.

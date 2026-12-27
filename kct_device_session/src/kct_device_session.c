@@ -12,8 +12,7 @@
 #include "kct_device_configuration.h"
 
 /// @brief Configure only hardware selected by the framework's YAML profiles.
-esp_err_t kct_device_session_initialize_from_build_profile(
-    kct_device_session *session, bool mount_sdcard)
+esp_err_t kct_device_session_initialize_from_build_profile(kct_device_session *session, bool mount_sdcard)
 {
     if(session == NULL)
     {
@@ -25,12 +24,12 @@ esp_err_t kct_device_session_initialize_from_build_profile(
         return ESP_ERR_INVALID_STATE;
     }
 
-    // Check shared peripheral pins before any hardware is started. Missing SD wiring remains the
-    // storage driver's own error to report.
+    // Check shared peripheral pins before any hardware is started. Missing SD wiring remains the storage driver's own
+    // error to report.
     kct_device_configuration_pin_conflict conflict = {0};
     kct_device_configuration_validation_status pin_result =
-        kct_device_configuration_check_active_peripherals(kct_device_configuration_get_profiles(),
-        mount_sdcard, false, false, &conflict);
+        kct_device_configuration_check_active_peripherals(kct_device_configuration_get_profiles(), mount_sdcard, false,
+            false, &conflict);
     if(pin_result != KCT_DEVICE_CONFIGURATION_VALID)
     {
         session->last_error.operation = KCT_DEVICE_SESSION_OPERATION_DISPLAY_START;
@@ -45,18 +44,16 @@ esp_err_t kct_device_session_initialize_from_build_profile(
     esp_err_t result =
         kct_touch_display_and_mcu_development_devices_initialize_from_build_profile(&session->touch_display);
 
-    // Successful startup is not the same as owning a resource. An I2C bus may remain owned after
-    // a failed initialisation/cleanup attempt.
-    session->display_cleanup_needed =
-        session->touch_display.initialized ||
-        session->touch_display.touch_i2c_device_registered ||
-        session->touch_display.display_initialization_attempted ||
+    // Successful startup is not the same as owning a resource. An I2C bus may remain owned after a failed
+    // initialisation/cleanup attempt.
+    session->display_cleanup_needed = session->touch_display.initialized ||
+        session->touch_display.touch_i2c_device_registered || session->touch_display.display_initialization_attempted ||
         session->touch_display.owned_touch_i2c_bus_handle != NULL;
 
     if(result != ESP_OK)
     {
-        // Preserve the startup error; a later session shutdown can still release any resources
-        // left by an unsuccessful cleanup.
+        // Preserve the startup error; a later session shutdown can still release any resources left by an unsuccessful
+        // cleanup.
         session->last_error.result = result;
 
         return result;
@@ -65,17 +62,14 @@ esp_err_t kct_device_session_initialize_from_build_profile(
 
     if(mount_sdcard)
     {
-        // A removable SD card is optional for this combined session. Preserve its actual error code
-        // for the application to report, but leave the working display and touch controllers
-        // available.
+        // A removable SD card is optional for this combined session. Preserve its actual error code for the application
+        // to report, but leave the working display and touch controllers available.
         session->storage_result = kct_storage_controllers_initialize_from_build_profile(&session->storage);
         session->storage_ready = session->storage_result == ESP_OK;
 
-        // A failed FAT mount can still leave an owned SPI host when its cleanup also failed.
-        // Retain this independent cleanup flag so that deinitialise() can retry without claiming
-        // the card is mounted.
-        session->storage_cleanup_needed = session->storage.sdcard.mounted ||
-            session->storage.sdcard.bus_owned;
+        // A failed FAT mount can still leave an owned SPI host when its cleanup also failed. Retain this independent
+        // cleanup flag so that deinitialise() can retry without claiming the card is mounted.
+        session->storage_cleanup_needed = session->storage.sdcard.mounted || session->storage.sdcard.bus_owned;
         session->last_error.operation = KCT_DEVICE_SESSION_OPERATION_STORAGE_MOUNT;
         session->last_error.result = session->storage_result;
     }
@@ -84,16 +78,16 @@ esp_err_t kct_device_session_initialize_from_build_profile(
 }
 
 /// @brief Read touch contacts through the current device session.
-esp_err_t kct_device_session_read_touch_points(kct_device_session *session,
-    kct_touch_controllers_point *points, size_t capacity, size_t *count)
+esp_err_t kct_device_session_read_touch_points(kct_device_session *session, kct_touch_controllers_point *points,
+    size_t capacity, size_t *count)
 {
     if(session == NULL || !session->display_ready)
     {
         return ESP_ERR_INVALID_STATE;
     }
 
-    return kct_touch_display_and_mcu_development_devices_read_touch_points(&session->touch_display,
-        points, capacity, count);
+    return kct_touch_display_and_mcu_development_devices_read_touch_points(&session->touch_display, points, capacity,
+        count);
 }
 
 /// @brief Apply a colour to the complete active display geometry.
@@ -106,8 +100,8 @@ esp_err_t kct_device_session_set_background(kct_device_session *session, uint16_
 
     uint16_t width = 0u;
     uint16_t height = 0u;
-    esp_err_t result = kct_touch_display_and_mcu_development_devices_get_dimensions(
-        &session->touch_display, &width, &height);
+    esp_err_t result =
+        kct_touch_display_and_mcu_development_devices_get_dimensions(&session->touch_display, &width, &height);
 
     if(result != ESP_OK)
     {
@@ -119,8 +113,8 @@ esp_err_t kct_device_session_set_background(kct_device_session *session, uint16_
         return ESP_ERR_INVALID_SIZE;
     }
 
-    return kct_touch_display_and_mcu_development_devices_fill_rectangle(
-        &session->touch_display, 0u, 0u, width - 1u, height - 1u, rgb565_colour);
+    return kct_touch_display_and_mcu_development_devices_fill_rectangle(&session->touch_display, 0u, 0u, width - 1u,
+        height - 1u, rgb565_colour);
 }
 
 /// @brief Read the current storage state without probing the SPI bus.
@@ -130,8 +124,7 @@ bool kct_device_session_storage_is_ready(const kct_device_session *session)
 }
 
 /// @brief Copy the small stage/error report into application-owned memory.
-esp_err_t kct_device_session_get_last_error(const kct_device_session *session,
-    kct_device_session_error *error)
+esp_err_t kct_device_session_get_last_error(const kct_device_session *session, kct_device_session_error *error)
 {
     if(session == NULL || error == NULL)
     {
@@ -154,8 +147,8 @@ esp_err_t kct_device_session_deinitialize(kct_device_session *session)
 
     if(session->storage_cleanup_needed)
     {
-        // Unmount storage before shutting down the display and touch. Open storage streams prevent
-        // unmounting, so keep the session alive if the application has forgotten to close one.
+        // Unmount storage before shutting down the display and touch. Open storage streams prevent unmounting, so keep
+        // the session alive if the application has forgotten to close one.
         result = kct_storage_controllers_deinitialize(&session->storage);
         session->last_error.operation = KCT_DEVICE_SESSION_OPERATION_STORAGE_UNMOUNT;
         session->last_error.result = result;
@@ -167,8 +160,8 @@ esp_err_t kct_device_session_deinitialize(kct_device_session *session)
         }
         else
         {
-            // FAT may already be unmounted even if releasing the SPI host failed.
-            // Keep the cleanup requirement, but do not advertise unavailable storage.
+            // FAT may already be unmounted even if releasing the SPI host failed. Keep the cleanup requirement, but do
+            // not advertise unavailable storage.
             session->storage_ready = session->storage.sdcard.mounted;
             return result;
         }
@@ -176,11 +169,10 @@ esp_err_t kct_device_session_deinitialize(kct_device_session *session)
 
     if(session->display_cleanup_needed)
     {
-        // Cleanup is needed even when startup failed before display_ready. Retain the flag if a
-        // touch device, GPIO or owned bus cannot be released yet; the application can then retry
-        // deinitialisation.
-        // The combined shutdown can release one peripheral and fail on another.
-        // Stop forwarding operations as soon as teardown begins; retain cleanup ownership.
+        // Cleanup is needed even when startup failed before display_ready. Retain the flag if a touch device, GPIO or
+        // owned bus cannot be released yet; the application can then retry deinitialisation.
+        // The combined shutdown can release one peripheral and fail on another. Stop forwarding operations as soon as
+        // teardown begins; retain cleanup ownership.
         session->display_ready = false;
         result = kct_touch_display_and_mcu_development_devices_deinitialize(&session->touch_display);
         session->last_error.operation = KCT_DEVICE_SESSION_OPERATION_DISPLAY_STOP;

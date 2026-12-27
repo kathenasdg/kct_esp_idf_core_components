@@ -59,8 +59,7 @@ static esp_err_t kct_audio_devices_release_amplifier(kct_audio_devices *audio_de
     }
 
     const gpio_num_t gpio = audio_device->configuration.amplifier_enable_gpio_number;
-    const unsigned int inactive =
-        audio_device->configuration.amplifier_enable_active_level == 0u ? 1u : 0u;
+    const unsigned int inactive = audio_device->configuration.amplifier_enable_active_level == 0u ? 1u : 0u;
 
     esp_err_t first = gpio_set_level(gpio, inactive);
 
@@ -133,8 +132,8 @@ esp_err_t kct_audio_devices_deinitialize(kct_audio_devices *audio_device)
         }
     }
 
-    // Keep ownership of any resource which failed to release so a later deinitialise call can
-    // retry; never lose a live ESP-IDF channel handle.
+    // Keep ownership of any resource which failed to release so a later deinitialise call can retry; never lose a live
+    // ESP-IDF channel handle.
     if(audio_device->transmit_channel == NULL && audio_device->receive_channel == NULL &&
         !audio_device->amplifier_gpio_owned)
     {
@@ -145,15 +144,14 @@ esp_err_t kct_audio_devices_deinitialize(kct_audio_devices *audio_device)
 }
 
 /// @brief Build one slot configuration for the selected PCM format.
-static i2s_std_slot_config_t kct_audio_devices_slots(
-    const kct_device_configuration_audio_configuration *configuration)
+static i2s_std_slot_config_t kct_audio_devices_slots(const kct_device_configuration_audio_configuration *configuration)
 {
     const i2s_std_slot_config_t mono16 =
         I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
-    const i2s_std_slot_config_t stereo16 = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(
-        I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO);
-    const i2s_std_slot_config_t mono32 = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(
-        I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_MONO);
+    const i2s_std_slot_config_t stereo16 =
+        I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO);
+    const i2s_std_slot_config_t mono32 =
+        I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_MONO);
     const i2s_std_slot_config_t stereo32 =
         I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_STEREO);
 
@@ -174,8 +172,8 @@ static esp_err_t kct_audio_devices_prepare_amplifier(kct_audio_devices *audio_de
         return ESP_OK;
     }
 
-    // Track ownership before configuration so a failed direction change can still reset the pin
-    // during the single common cleanup path.
+    // Track ownership before configuration so a failed direction change can still reset the pin during the single
+    // common cleanup path.
     esp_err_t result = gpio_reset_pin(gpio);
     if(result != ESP_OK)
     {
@@ -189,8 +187,7 @@ static esp_err_t kct_audio_devices_prepare_amplifier(kct_audio_devices *audio_de
         return result;
     }
 
-    const unsigned int inactive =
-        audio_device->configuration.amplifier_enable_active_level == 0u ? 1u : 0u;
+    const unsigned int inactive = audio_device->configuration.amplifier_enable_active_level == 0u ? 1u : 0u;
 
     return gpio_set_level(gpio, inactive);
 }
@@ -204,21 +201,17 @@ esp_err_t kct_audio_devices_initialize(kct_audio_devices *audio_device,
         return ESP_ERR_INVALID_ARG;
     }
 
-    if(audio_device->initialized ||
-        audio_device->transmit_channel != NULL ||
-        audio_device->receive_channel != NULL ||
+    if(audio_device->initialized || audio_device->transmit_channel != NULL || audio_device->receive_channel != NULL ||
         audio_device->amplifier_gpio_owned)
     {
         return ESP_ERR_INVALID_STATE;
     }
 
-    // Even manual wiring can use the build profile's chip name to reject output assignments to
-    // input-only or unavailable target GPIOs.
-    const kct_device_configuration_active_profiles *profiles =
-        kct_device_configuration_get_profiles();
+    // Even manual wiring can use the build profile's chip name to reject output assignments to input-only or
+    // unavailable target GPIOs.
+    const kct_device_configuration_active_profiles *profiles = kct_device_configuration_get_profiles();
 
-    const char *chip = profiles != NULL && profiles->display !=
-        NULL ? profiles->display->microcontroller_chip : NULL;
+    const char *chip = profiles != NULL && profiles->display != NULL ? profiles->display->microcontroller_chip : NULL;
 
     kct_device_configuration_validation_status status =
         kct_device_configuration_validate_audio_profile(configuration, chip);
@@ -228,8 +221,7 @@ esp_err_t kct_audio_devices_initialize(kct_audio_devices *audio_device,
         return kct_audio_devices_profile_error(status);
     }
 
-    // ESP-IDF also checks whether this target actually implements the requested I2S port when
-    // the channel is allocated below.
+    // ESP-IDF also checks whether this target actually implements requested I2S port when the channel allocated below.
     audio_device->configuration = *configuration;
     esp_err_t result = kct_audio_devices_prepare_amplifier(audio_device);
     if(result != ESP_OK)
@@ -237,26 +229,22 @@ esp_err_t kct_audio_devices_initialize(kct_audio_devices *audio_device,
         goto fail;
     }
 
-    // Allocate TX and RX together when full duplex is requested. Both share the same peripheral
-    // and standard-I2S clock/slot configuration.
-    i2s_chan_config_t channel_config = I2S_CHANNEL_DEFAULT_CONFIG(configuration->i2s_port,
-        I2S_ROLE_MASTER);
+    // Allocate TX and RX together when full duplex is requested. Both share the same peripheral and standard-I2S
+    // clock/slot configuration.
+    i2s_chan_config_t channel_config = I2S_CHANNEL_DEFAULT_CONFIG(configuration->i2s_port, I2S_ROLE_MASTER);
 
-    // At 44.1 kHz, twelve blocks of 480 audio frames provide about 131 milliseconds of DMA
-    // capacity. The default, much smaller queue can run dry while MP3/Ogg decoding or display
-    // activity temporarily occupies the CPU. Each block is at most 480 * 2 slots * 4 bytes = 3840
-    // bytes, safely below ESP-IDF's 4092-byte DMA descriptor limit even for 32-bit audio. These
-    // settings apply to capture too when full duplex is requested.
+    // At 44.1 kHz, twelve blocks of 480 audio frames provide about 131 milliseconds of DMA capacity. The default, much
+    // smaller queue can run dry while MP3/Ogg decoding or display activity temporarily occupies the CPU. Each block is
+    // at most 480 * 2 slots * 4 bytes = 3840 bytes, safely below ESP-IDF's 4092-byte DMA descriptor limit even for
+    // 32-bit audio. These settings apply to capture too when full duplex is requested.
     channel_config.dma_frame_num = 480u;
     channel_config.dma_desc_num = 12u;
 
-    // If the producer falls behind, send silence instead of repeating old samples from a recycled
-    // TX DMA block. A true underrun still needs investigation; this flag only avoids audible
-    // stale-buffer repeats.
+    // If the producer falls behind, send silence instead of repeating old samples from a recycled TX DMA block. A true
+    // underrun still needs investigation; this flag only avoids audible stale-buffer repeats.
     channel_config.auto_clear_after_cb = true;
-    result = i2s_new_channel(&channel_config, configuration->output_enabled ?
-        &audio_device->transmit_channel : NULL, configuration->input_enabled ?
-        &audio_device->receive_channel : NULL);
+    result = i2s_new_channel(&channel_config, configuration->output_enabled ? &audio_device->transmit_channel : NULL,
+        configuration->input_enabled ? &audio_device->receive_channel : NULL);
     if(result != ESP_OK)
     {
         goto fail;
@@ -266,15 +254,15 @@ esp_err_t kct_audio_devices_initialize(kct_audio_devices *audio_device,
     {
         .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(44100),
         .slot_cfg = kct_audio_devices_slots(configuration),
-        .gpio_cfg = {
+        .gpio_cfg =
+        {
             .mclk = configuration->master_clock_gpio_number,
             .bclk = configuration->bit_clock_gpio_number,
             .ws = configuration->word_select_gpio_number,
-            .dout = configuration->output_enabled ?
-                configuration->data_out_gpio_number : I2S_GPIO_UNUSED,
-            .din = configuration->input_enabled ?
-                configuration->data_in_gpio_number : I2S_GPIO_UNUSED,
-            .invert_flags = {
+            .dout = configuration->output_enabled ? configuration->data_out_gpio_number : I2S_GPIO_UNUSED,
+            .din = configuration->input_enabled ? configuration->data_in_gpio_number : I2S_GPIO_UNUSED,
+            .invert_flags =
+            {
                 .mclk_inv = false,
                 .bclk_inv = false,
                 .ws_inv = false
@@ -325,8 +313,8 @@ esp_err_t kct_audio_devices_initialize(kct_audio_devices *audio_device,
     // Only enable the amplifier after all I2S clocks are up and running.
     if(audio_device->amplifier_gpio_owned)
     {
-        result = gpio_set_level(configuration->amplifier_enable_gpio_number,
-            configuration->amplifier_enable_active_level);
+        result =
+            gpio_set_level(configuration->amplifier_enable_gpio_number, configuration->amplifier_enable_active_level);
         if(result != ESP_OK)
         {
             goto fail;
@@ -351,8 +339,7 @@ esp_err_t kct_audio_devices_initialize_from_build_profile(kct_audio_devices *aud
         return ESP_ERR_INVALID_ARG;
     }
 
-    const kct_device_configuration_active_profiles *profiles =
-        kct_device_configuration_get_profiles();
+    const kct_device_configuration_active_profiles *profiles = kct_device_configuration_get_profiles();
     if(profiles == NULL || profiles->display == NULL)
     {
         return ESP_ERR_INVALID_ARG;
@@ -375,18 +362,17 @@ esp_err_t kct_audio_devices_initialize_from_build_profile(kct_audio_devices *aud
 }
 
 /// @brief Check the PCM frame size before calling the ESP-IDF DMA driver.
-static bool kct_audio_devices_valid_transfer(const kct_audio_devices *audio_device,
-    size_t size_bytes)
+static bool kct_audio_devices_valid_transfer(const kct_audio_devices *audio_device, size_t size_bytes)
 {
-    const size_t frame_size = (size_t)(audio_device->configuration.bits_per_sample / 8u) *
-        audio_device->configuration.channels;
+    const size_t frame_size =
+        (size_t)(audio_device->configuration.bits_per_sample / 8u) * audio_device->configuration.channels;
 
     return size_bytes > 0u && frame_size > 0u && size_bytes % frame_size == 0u;
 }
 
 /// @brief Transfer caller-owned PCM buffers without retaining a pointer.
-esp_err_t kct_audio_devices_write(kct_audio_devices *audio_device, const uint8_t *pcm_bytes,
-    size_t size_bytes, size_t *bytes_written, uint32_t timeout_milliseconds)
+esp_err_t kct_audio_devices_write(kct_audio_devices *audio_device, const uint8_t *pcm_bytes, size_t size_bytes,
+    size_t *bytes_written, uint32_t timeout_milliseconds)
 {
     if(bytes_written == NULL)
     {
@@ -414,8 +400,8 @@ esp_err_t kct_audio_devices_write(kct_audio_devices *audio_device, const uint8_t
 }
 
 /// @brief Read optional microphone samples into a caller-provided buffer.
-esp_err_t kct_audio_devices_read(kct_audio_devices *audio_device, uint8_t *pcm_bytes,
-    size_t size_bytes, size_t *bytes_read, uint32_t timeout_milliseconds)
+esp_err_t kct_audio_devices_read(kct_audio_devices *audio_device, uint8_t *pcm_bytes, size_t size_bytes,
+    size_t *bytes_read, uint32_t timeout_milliseconds)
 {
     if(bytes_read == NULL)
     {
@@ -438,8 +424,7 @@ esp_err_t kct_audio_devices_read(kct_audio_devices *audio_device, uint8_t *pcm_b
         return ESP_ERR_INVALID_SIZE;
     }
 
-    return i2s_channel_read(audio_device->receive_channel, pcm_bytes, size_bytes, bytes_read,
-        timeout_milliseconds);
+    return i2s_channel_read(audio_device->receive_channel, pcm_bytes, size_bytes, bytes_read, timeout_milliseconds);
 }
 
 // End of file.

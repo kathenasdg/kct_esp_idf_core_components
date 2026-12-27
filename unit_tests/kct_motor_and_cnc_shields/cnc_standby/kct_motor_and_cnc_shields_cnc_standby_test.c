@@ -88,46 +88,46 @@ int main(void)
 {
     kct_cnc_shield_configuration configuration = {0};
     kct_cnc_shield shield = {0};
-    kct_unit_test_check(kct_cnc_shield_get_default_configuration(KCT_CNC_SHIELD_CNC_V3,
-        KCT_MOTOR_DRIVER_DRV8825, &configuration) == ESP_OK, __FILE__, __LINE__);
+    kct_unit_test_check(kct_cnc_shield_get_default_configuration(KCT_CNC_SHIELD_CNC_V3, KCT_MOTOR_DRIVER_DRV8825,
+        &configuration) == ESP_OK,
+        __FILE__, __LINE__);
     configuration.shared_enable_gpio_number = 21;
-    kct_unit_test_check(kct_cnc_shield_initialize(&shield, &configuration) == ESP_OK,
+    kct_unit_test_check(kct_cnc_shield_initialize(&shield, &configuration) == ESP_OK, __FILE__, __LINE__);
+    kct_unit_test_check(shield.initialized && level_calls == 1u && output_calls == 1u && enable_level == 1u &&
+            axis_output_calls == 0u && axis_level_calls == 0u,
         __FILE__, __LINE__);
-    kct_unit_test_check(shield.initialized && level_calls == 1u && output_calls == 1u &&
-        enable_level == 1u && axis_output_calls == 0u && axis_level_calls == 0u,
+    kct_unit_test_check(kct_cnc_shield_set_motors_enabled(&shield, true) == ESP_ERR_INVALID_STATE && level_calls == 1u,
         __FILE__, __LINE__);
-    kct_unit_test_check(kct_cnc_shield_set_motors_enabled(&shield, true) ==
-        ESP_ERR_INVALID_STATE && level_calls == 1u, __FILE__, __LINE__);
-    kct_unit_test_check(kct_cnc_shield_pulse_axis(&shield, KCT_CNC_AXIS_X) ==
-        ESP_ERR_INVALID_STATE, __FILE__, __LINE__);
-    kct_unit_test_check(kct_cnc_shield_set_motors_enabled(&shield, false) == ESP_OK,
+    kct_unit_test_check(kct_cnc_shield_pulse_axis(&shield, KCT_CNC_AXIS_X) == ESP_ERR_INVALID_STATE, __FILE__,
+        __LINE__);
+    kct_unit_test_check(kct_cnc_shield_set_motors_enabled(&shield, false) == ESP_OK, __FILE__, __LINE__);
+    kct_unit_test_check(kct_cnc_shield_deinitialize(&shield) == ESP_OK && !shield.initialized &&
+            !shield.configuration_captured && reset_calls == 0u && enable_level == 1u,
         __FILE__, __LINE__);
-    kct_unit_test_check(kct_cnc_shield_deinitialize(&shield) == ESP_OK &&
-        !shield.initialized && !shield.configuration_captured && reset_calls == 0u &&
-        enable_level == 1u, __FILE__, __LINE__);
 
     // A failed latch write must not configure the enable output.
     fail_level = true;
     output_calls = 0u;
-    kct_unit_test_check(kct_cnc_shield_initialize(&shield, &configuration) == ESP_FAIL &&
-        !shield.initialized && output_calls == 0u, __FILE__, __LINE__);
+    kct_unit_test_check(kct_cnc_shield_initialize(&shield, &configuration) == ESP_FAIL && !shield.initialized &&
+            output_calls == 0u,
+        __FILE__, __LINE__);
     fail_level = false;
     kct_unit_test_check(kct_cnc_shield_deinitialize(&shield) == ESP_OK, __FILE__, __LINE__);
 
     fail_direction = true;
-    kct_unit_test_check(kct_cnc_shield_initialize(&shield, &configuration) == ESP_FAIL &&
-        !shield.initialized && enable_level == 1u, __FILE__, __LINE__);
+    kct_unit_test_check(kct_cnc_shield_initialize(&shield, &configuration) == ESP_FAIL && !shield.initialized &&
+            enable_level == 1u,
+        __FILE__, __LINE__);
     fail_direction = false;
 
     // Active-high board variants also preload their own inactive level.
     configuration.enable_active_high = true;
     expected_idle_level = 0u;
-    kct_unit_test_check(kct_cnc_shield_initialize(&shield, &configuration) == ESP_OK &&
-        enable_level == 0u, __FILE__, __LINE__);
-    kct_unit_test_check(kct_cnc_shield_set_motors_enabled(&shield, true) ==
-        ESP_ERR_INVALID_STATE && enable_level == 0u, __FILE__, __LINE__);
-    kct_unit_test_check(kct_cnc_shield_deinitialize(&shield) == ESP_OK &&
-        enable_level == 0u, __FILE__, __LINE__);
+    kct_unit_test_check(kct_cnc_shield_initialize(&shield, &configuration) == ESP_OK && enable_level == 0u, __FILE__,
+        __LINE__);
+    kct_unit_test_check(kct_cnc_shield_set_motors_enabled(&shield, true) == ESP_ERR_INVALID_STATE && enable_level == 0u,
+        __FILE__, __LINE__);
+    kct_unit_test_check(kct_cnc_shield_deinitialize(&shield) == ESP_OK && enable_level == 0u, __FILE__, __LINE__);
     configuration.enable_active_high = false;
     expected_idle_level = 1u;
 
@@ -135,13 +135,12 @@ int main(void)
     configuration.x_axis.axis_enabled = true;
     configuration.x_axis.step_gpio_number = 18;
     configuration.x_axis.direction_gpio_number = 14;
-    kct_unit_test_check(kct_cnc_shield_initialize(&shield, &configuration) == ESP_OK,
+    kct_unit_test_check(kct_cnc_shield_initialize(&shield, &configuration) == ESP_OK, __FILE__, __LINE__);
+    kct_unit_test_check(kct_cnc_shield_set_motors_enabled(&shield, true) == ESP_OK && enable_level == 0u, __FILE__,
+        __LINE__);
+    kct_unit_test_check(kct_cnc_shield_deinitialize(&shield) == ESP_OK && enable_level == 1u && reset_calls == 2u &&
+            axis_output_calls == 2u && axis_level_calls == 2u,
         __FILE__, __LINE__);
-    kct_unit_test_check(kct_cnc_shield_set_motors_enabled(&shield, true) == ESP_OK &&
-        enable_level == 0u, __FILE__, __LINE__);
-    kct_unit_test_check(kct_cnc_shield_deinitialize(&shield) == ESP_OK &&
-        enable_level == 1u && reset_calls == 2u && axis_output_calls == 2u &&
-        axis_level_calls == 2u, __FILE__, __LINE__);
 
     return EXIT_SUCCESS;
 }

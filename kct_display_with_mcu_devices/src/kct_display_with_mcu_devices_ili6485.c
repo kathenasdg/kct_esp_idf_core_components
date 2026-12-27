@@ -21,8 +21,7 @@ esp_err_t kct_display_with_mcu_devices_ili6485_validate_configuration(
         return ESP_ERR_INVALID_ARG;
     }
 
-    if(configuration->bus != KCT_DISPLAY_WITH_MCU_DEVICES_BUS_SOFTWARE_SPI ||
-        configuration->colour_inversion_enabled)
+    if(configuration->bus != KCT_DISPLAY_WITH_MCU_DEVICES_BUS_SOFTWARE_SPI || configuration->colour_inversion_enabled)
     {
         return ESP_ERR_NOT_SUPPORTED;
     }

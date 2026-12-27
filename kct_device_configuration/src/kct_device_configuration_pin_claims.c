@@ -22,8 +22,7 @@ static bool kct_device_configuration_pin_claims_can_share(kct_device_configurati
 }
 
 kct_device_configuration_validation_status kct_device_configuration_check_gpio_claims(
-    const kct_device_configuration_pin_claim *claims, size_t count,
-    kct_device_configuration_pin_conflict *conflict)
+    const kct_device_configuration_pin_claim *claims, size_t count, kct_device_configuration_pin_conflict *conflict)
 {
     if(conflict != NULL)
     {
@@ -51,8 +50,7 @@ kct_device_configuration_validation_status kct_device_configuration_check_gpio_c
         for(size_t second = 0u; second < first; second++)
         {
             if(claims[first].gpio != claims[second].gpio ||
-                kct_device_configuration_pin_claims_can_share(claims[first].role,
-                claims[second].role))
+                kct_device_configuration_pin_claims_can_share(claims[first].role, claims[second].role))
             {
                 continue;
             }
@@ -72,8 +70,8 @@ kct_device_configuration_validation_status kct_device_configuration_check_gpio_c
 }
 
 /// @brief Append a pin to a fixed list with no heap allocation.
-static bool kct_device_configuration_pin_claims_add(kct_device_configuration_pin_claim *claims,
-    size_t *count, gpio_num_t gpio, kct_device_configuration_pin_role role, const char *owner)
+static bool kct_device_configuration_pin_claims_add(kct_device_configuration_pin_claim *claims, size_t *count,
+    gpio_num_t gpio, kct_device_configuration_pin_role role, const char *owner)
 {
     if(gpio < 0)
     {
@@ -94,8 +92,8 @@ static bool kct_device_configuration_pin_claims_add(kct_device_configuration_pin
 }
 
 kct_device_configuration_validation_status kct_device_configuration_check_active_peripherals(
-    const kct_device_configuration_active_profiles *profiles, bool use_sdcard, bool use_usb,
-    bool use_audio, kct_device_configuration_pin_conflict *conflict)
+    const kct_device_configuration_active_profiles *profiles, bool use_sdcard, bool use_usb, bool use_audio,
+    kct_device_configuration_pin_conflict *conflict)
 {
     if(profiles == NULL || profiles->display == NULL || profiles->mcu_board == NULL)
     {
@@ -103,12 +101,10 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
     }
 
     const kct_device_configuration_profile *display = profiles->display;
-    const kct_device_configuration_mcu_development_devices_build_configuration *board =
-        profiles->mcu_board;
+    const kct_device_configuration_mcu_development_devices_build_configuration *board = profiles->mcu_board;
     kct_device_configuration_pin_claim claims[24] = {0};
     // The display bus has exclusive control of its clock and data lines.
-    const bool quad = display->display_interface != NULL &&
-        strcmp(display->display_interface, "QSPI") == 0;
+    const bool quad = display->display_interface != NULL && strcmp(display->display_interface, "QSPI") == 0;
     const kct_device_configuration_profile_pin_list screen =
         kct_device_configuration_profile_screen_pins(display, quad);
 
@@ -117,7 +113,7 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
     for(index = 0u; index < screen.count; index++)
     {
         if(!kct_device_configuration_pin_claims_add(claims, &count, screen.values[index],
-            KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, "Display"))
+                KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, "Display"))
         {
             return KCT_DEVICE_CONFIGURATION_INVALID_ARGUMENT;
         }
@@ -125,19 +121,18 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
 
     if(display->touch_runtime_supported)
     {
-        const kct_device_configuration_profile_pin_list touch =
-            kct_device_configuration_profile_touch_pins(display);
-        const char *const names[] = {"Touch I2C data", "Touch I2C clock",
-            "Touch reset", "Touch interrupt"};
-        const kct_device_configuration_pin_role roles[] = {
+        const kct_device_configuration_profile_pin_list touch = kct_device_configuration_profile_touch_pins(display);
+        const char *const names[] = {"Touch I2C data", "Touch I2C clock", "Touch reset", "Touch interrupt"};
+        const kct_device_configuration_pin_role roles[] =
+        {
             KCT_DEVICE_CONFIGURATION_PIN_I2C_DATA, KCT_DEVICE_CONFIGURATION_PIN_I2C_CLOCK,
             KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE
         };
 
         for(index = 0u; index < touch.count; index++)
         {
-            if(!kct_device_configuration_pin_claims_add(
-                claims, &count, touch.values[index], roles[index], names[index]))
+            if(!kct_device_configuration_pin_claims_add(claims, &count, touch.values[index], roles[index],
+                    names[index]))
             {
                 return KCT_DEVICE_CONFIGURATION_INVALID_ARGUMENT;
             }
@@ -158,8 +153,8 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
         for(index = 0u; index < 4u; index++)
         {
             if(!kct_device_configuration_pin_claims_add(claims, &count,
-                fixed[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CHIP_SELECT
-                    + index], KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, names[index]))
+                    fixed[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CHIP_SELECT + index],
+                    KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, names[index]))
             {
                 return KCT_DEVICE_CONFIGURATION_INVALID_ARGUMENT;
             }
@@ -169,18 +164,18 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
     if(use_usb)
     {
         if(!kct_device_configuration_pin_claims_add(claims, &count,
-            fixed[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_PLUS],
-            KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, "USB data plus") ||
+                fixed[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_PLUS], KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE,
+                "USB data plus") ||
             !kct_device_configuration_pin_claims_add(claims, &count,
-            fixed[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_MINUS],
-            KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, "USB data minus"))
+                fixed[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_MINUS], KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE,
+                "USB data minus"))
         {
             return KCT_DEVICE_CONFIGURATION_INVALID_ARGUMENT;
         }
     }
 
-    // Audio shares one BCLK/WS pair across its optional TX and RX data lines. None of these I2S
-    // connections may overlap a display or storage signal.
+    // Audio shares one BCLK/WS pair across its optional TX and RX data lines. None of these I2S connections may overlap
+    // a display or storage signal.
     if(use_audio)
     {
         if(!display->audio.output_enabled && !display->audio.input_enabled)
@@ -189,8 +184,7 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
         }
 
         const kct_device_configuration_validation_status valid_audio =
-            kct_device_configuration_validate_audio_profile(&display->audio,
-            display->microcontroller_chip);
+            kct_device_configuration_validate_audio_profile(&display->audio, display->microcontroller_chip);
 
         if(valid_audio != KCT_DEVICE_CONFIGURATION_VALID)
         {
@@ -213,7 +207,7 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
         for(index = 0u; index < audio_pins.count; index++)
         {
             if(!kct_device_configuration_pin_claims_add(claims, &count, audio_pins.values[index],
-                KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, names[index]))
+                    KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, names[index]))
             {
                 return KCT_DEVICE_CONFIGURATION_INVALID_ARGUMENT;
             }

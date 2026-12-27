@@ -1,7 +1,7 @@
 ///
 /// @file kct_esp_microcontrollers_cpu_memory_test.c
 ///
-/// @brief 
+/// @brief Test heap capability selection, allocation fallback, zero-initialisation and failure handling.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///
@@ -10,6 +10,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+
 #include "kct_cpu_memory.h"
 #include "kct_unit_test_check.h"
 
@@ -21,11 +22,13 @@ static size_t requested_bytes;
 
 static void *allocate(size_t count, size_t size, uint32_t capabilities, bool clear)
 {
-    if(calls < 2u) requested[calls] = capabilities;
+    if(calls < 2u)
+        requested[calls] = capabilities;
     calls++;
     used_calloc = clear;
     requested_bytes = count * size;
-    if(calls <= failures) return NULL;
+    if(calls <= failures)
+        return NULL;
     return clear ? calloc(count, size) : malloc(count * size);
 }
 
@@ -65,7 +68,8 @@ int main(void)
     kct_unit_test_check(buffer != NULL, __FILE__, __LINE__);
     kct_unit_test_check(calls == 1u && requested[0] == (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT), __FILE__, __LINE__);
     kct_unit_test_check(used_calloc && requested_bytes == 32u, __FILE__, __LINE__);
-    for(size_t i = 0u; i < 32u; i++) kct_unit_test_check(buffer[i] == 0u, __FILE__, __LINE__);
+    for(size_t i = 0u; i < 32u; i++)
+        kct_unit_test_check(buffer[i] == 0u, __FILE__, __LINE__);
     free(buffer);
 
     reset(1u);
@@ -74,7 +78,8 @@ int main(void)
     kct_unit_test_check(calls == 2u && requested[0] == (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT), __FILE__, __LINE__);
     kct_unit_test_check(requested[1] == (MALLOC_CAP_DEFAULT | MALLOC_CAP_8BIT), __FILE__, __LINE__);
     kct_unit_test_check(used_calloc && requested_bytes == 48u, __FILE__, __LINE__);
-    for(size_t i = 0u; i < 48u; i++) kct_unit_test_check(buffer[i] == 0u, __FILE__, __LINE__);
+    for(size_t i = 0u; i < 48u; i++)
+        kct_unit_test_check(buffer[i] == 0u, __FILE__, __LINE__);
     free(buffer);
 
     reset(0u);

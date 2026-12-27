@@ -24,11 +24,9 @@ bool kct_mcu_development_devices_gpio_number_is_valid(gpio_num_t gpio_number)
 }
 
 /// @brief Check an optional pin using the shared chip-specific GPIO policy.
-static bool kct_mcu_development_devices_optional_gpio_is_valid(gpio_num_t gpio_number,
-    const char *microcontroller_chip)
+static bool kct_mcu_development_devices_optional_gpio_is_valid(gpio_num_t gpio_number, const char *microcontroller_chip)
 {
-    return kct_device_configuration_gpio_is_valid_for_chip(
-        gpio_number, microcontroller_chip, false);
+    return kct_device_configuration_gpio_is_valid_for_chip(gpio_number, microcontroller_chip, false);
 }
 
 /// @brief Validates every logical, peripheral, and fixed onboard GPIO assignment.
@@ -39,8 +37,7 @@ static bool kct_mcu_development_devices_configuration_is_valid(
     for(pin_index = 0u; pin_index < KCT_MCU_DEVELOPMENT_DEVICES_DIGITAL_PIN_COUNT; pin_index++)
     {
         if(!kct_mcu_development_devices_optional_gpio_is_valid(
-            configuration->pin_mapping.digital_gpio_numbers[pin_index],
-            configuration->microcontroller_chip))
+                configuration->pin_mapping.digital_gpio_numbers[pin_index], configuration->microcontroller_chip))
         {
             return false;
         }
@@ -49,48 +46,37 @@ static bool kct_mcu_development_devices_configuration_is_valid(
     for(pin_index = 0u; pin_index < KCT_MCU_DEVELOPMENT_DEVICES_ANALOG_PIN_COUNT; pin_index++)
     {
         if(!kct_mcu_development_devices_optional_gpio_is_valid(
-            configuration->pin_mapping.analog_gpio_numbers[pin_index],
-            configuration->microcontroller_chip))
+                configuration->pin_mapping.analog_gpio_numbers[pin_index], configuration->microcontroller_chip))
         {
             return false;
         }
     }
 
-    if(!kct_mcu_development_devices_optional_gpio_is_valid(
-            configuration->pin_mapping.i2c_data_gpio_number,
-                configuration->microcontroller_chip) ||
-        !kct_mcu_development_devices_optional_gpio_is_valid(
-            configuration->pin_mapping.i2c_clock_gpio_number,
-                configuration->microcontroller_chip) ||
-        !kct_mcu_development_devices_optional_gpio_is_valid(
-            configuration->pin_mapping.spi_chip_select_gpio_number,
-                configuration->microcontroller_chip) ||
-        !kct_mcu_development_devices_optional_gpio_is_valid(
-            configuration->pin_mapping.spi_clock_gpio_number,
-                configuration->microcontroller_chip) ||
-        !kct_mcu_development_devices_optional_gpio_is_valid(
-            configuration->pin_mapping.spi_controller_out_gpio_number,
-                configuration->microcontroller_chip) ||
-        !kct_mcu_development_devices_optional_gpio_is_valid(
-            configuration->pin_mapping.spi_controller_in_gpio_number,
-                configuration->microcontroller_chip) ||
-        !kct_mcu_development_devices_optional_gpio_is_valid(
-            configuration->pin_mapping.uart_transmit_gpio_number,
-                configuration->microcontroller_chip) ||
-        !kct_mcu_development_devices_optional_gpio_is_valid(
-            configuration->pin_mapping.uart_receive_gpio_number,
-                configuration->microcontroller_chip) ||
-        !kct_mcu_development_devices_optional_gpio_is_valid(
-            configuration->pin_mapping.onboard_led_gpio_number,
-                configuration->microcontroller_chip))
+    if(!kct_mcu_development_devices_optional_gpio_is_valid(configuration->pin_mapping.i2c_data_gpio_number,
+            configuration->microcontroller_chip) ||
+        !kct_mcu_development_devices_optional_gpio_is_valid(configuration->pin_mapping.i2c_clock_gpio_number,
+            configuration->microcontroller_chip) ||
+        !kct_mcu_development_devices_optional_gpio_is_valid(configuration->pin_mapping.spi_chip_select_gpio_number,
+            configuration->microcontroller_chip) ||
+        !kct_mcu_development_devices_optional_gpio_is_valid(configuration->pin_mapping.spi_clock_gpio_number,
+            configuration->microcontroller_chip) ||
+        !kct_mcu_development_devices_optional_gpio_is_valid(configuration->pin_mapping.spi_controller_out_gpio_number,
+            configuration->microcontroller_chip) ||
+        !kct_mcu_development_devices_optional_gpio_is_valid(configuration->pin_mapping.spi_controller_in_gpio_number,
+            configuration->microcontroller_chip) ||
+        !kct_mcu_development_devices_optional_gpio_is_valid(configuration->pin_mapping.uart_transmit_gpio_number,
+            configuration->microcontroller_chip) ||
+        !kct_mcu_development_devices_optional_gpio_is_valid(configuration->pin_mapping.uart_receive_gpio_number,
+            configuration->microcontroller_chip) ||
+        !kct_mcu_development_devices_optional_gpio_is_valid(configuration->pin_mapping.onboard_led_gpio_number,
+            configuration->microcontroller_chip))
     {
         return false;
     }
 
     for(pin_index = 0u; pin_index < KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_COUNT; pin_index++)
     {
-        if(!kct_mcu_development_devices_optional_gpio_is_valid(
-                configuration->fixed_gpio_numbers[pin_index],
+        if(!kct_mcu_development_devices_optional_gpio_is_valid(configuration->fixed_gpio_numbers[pin_index],
                 configuration->microcontroller_chip))
         {
             return false;
@@ -101,8 +87,8 @@ static bool kct_mcu_development_devices_configuration_is_valid(
 }
 
 /// @brief Evaluate all assigned GPIOs against real target pad availability.
-/// @details Board header aliases and peripheral labels may intentionally refer to the same physical
-/// pin; distinctness is checked by the profile-pair validator.
+/// @details Board header aliases and peripheral labels may intentionally refer to the same physical pin; distinctness
+/// is checked by the profile-pair validator.
 static bool kct_mcu_development_devices_runtime_gpio_is_valid(
     const kct_device_configuration_mcu_development_devices_build_configuration *profile)
 {
@@ -111,8 +97,7 @@ static bool kct_mcu_development_devices_runtime_gpio_is_valid(
     for(size_t index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_DIGITAL_PIN_COUNT; index++)
     {
         if(pins->digital_gpio_numbers[index] >= 0 &&
-            !kct_esp_microcontrollers_gpio_is_usable(
-                pins->digital_gpio_numbers[index], false))
+            !kct_esp_microcontrollers_gpio_is_usable(pins->digital_gpio_numbers[index], false))
         {
             return false;
         }
@@ -120,8 +105,8 @@ static bool kct_mcu_development_devices_runtime_gpio_is_valid(
 
     for(size_t index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_ANALOG_PIN_COUNT; index++)
     {
-        if(pins->analog_gpio_numbers[index] >= 0 && !kct_esp_microcontrollers_gpio_is_usable(
-            pins->analog_gpio_numbers[index], false))
+        if(pins->analog_gpio_numbers[index] >= 0 &&
+            !kct_esp_microcontrollers_gpio_is_usable(pins->analog_gpio_numbers[index], false))
         {
             return false;
         }
@@ -140,8 +125,7 @@ static bool kct_mcu_development_devices_runtime_gpio_is_valid(
 
     for(size_t index = 0u; index < sizeof(output_pins) / sizeof(output_pins[0]); index++)
     {
-        if(output_pins[index] >= 0 &&
-            !kct_esp_microcontrollers_gpio_is_usable(output_pins[index], true))
+        if(output_pins[index] >= 0 && !kct_esp_microcontrollers_gpio_is_usable(output_pins[index], true))
         {
             return false;
         }
@@ -155,8 +139,7 @@ static bool kct_mcu_development_devices_runtime_gpio_is_valid(
 
     for(size_t index = 0u; index < sizeof(input_pins) / sizeof(input_pins[0]); index++)
     {
-        if(input_pins[index] >= 0 && !kct_esp_microcontrollers_gpio_is_usable(input_pins[index],
-            false))
+        if(input_pins[index] >= 0 && !kct_esp_microcontrollers_gpio_is_usable(input_pins[index], false))
         {
             return false;
         }
@@ -164,8 +147,8 @@ static bool kct_mcu_development_devices_runtime_gpio_is_valid(
 
     for(size_t index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_COUNT; index++)
     {
-        if(profile->fixed_gpio_numbers[index] >= 0 && !kct_esp_microcontrollers_gpio_is_usable(
-            profile->fixed_gpio_numbers[index], false))
+        if(profile->fixed_gpio_numbers[index] >= 0 &&
+            !kct_esp_microcontrollers_gpio_is_usable(profile->fixed_gpio_numbers[index], false))
         {
             return false;
         }
@@ -175,8 +158,7 @@ static bool kct_mcu_development_devices_runtime_gpio_is_valid(
 }
 
 /// @brief Cross-check physical resources against the YAML's explicitly stated minima.
-esp_err_t kct_mcu_development_devices_verify_hardware(
-    const kct_esp_microcontrollers_snapshot *snapshot,
+esp_err_t kct_mcu_development_devices_verify_hardware(const kct_esp_microcontrollers_snapshot *snapshot,
     kct_mcu_development_devices_hardware_report *report)
 {
     if(snapshot == NULL || report == NULL)
@@ -204,30 +186,26 @@ esp_err_t kct_mcu_development_devices_verify_hardware(
     report->required_psram_bytes = profile->minimum_accessible_psram_bytes;
 
     if(!snapshot->primary_microcontroller.detected ||
-        (snapshot->primary_microcontroller.valid_information_flags &
-        KCT_ESP_MICROCONTROLLERS_INFORMATION_CHIP_MODEL) == 0u)
+        (snapshot->primary_microcontroller.valid_information_flags & KCT_ESP_MICROCONTROLLERS_INFORMATION_CHIP_MODEL) ==
+            0u)
     {
         return ESP_OK;
     }
 
     const kct_esp_microcontrollers_device_snapshot *primary = &snapshot->primary_microcontroller;
     report->detected_chip_name = kct_esp_microcontrollers_get_model_name(primary->chip_model);
-    report->chip_matches = kct_device_configuration_chip_is_compatible(
-        profile->microcontroller_chip, report->detected_chip_name);
-    report->profile_status = kct_device_configuration_validate_mcu_board_profile(
-        profile, report->detected_chip_name);
+    report->chip_matches =
+        kct_device_configuration_chip_is_compatible(profile->microcontroller_chip, report->detected_chip_name);
+    report->profile_status = kct_device_configuration_validate_mcu_board_profile(profile, report->detected_chip_name);
     report->gpio_assignments_valid = kct_mcu_development_devices_configuration_is_valid(profile) &&
         kct_mcu_development_devices_runtime_gpio_is_valid(profile);
 
-    // Validate the complete integrated display/board pair when both refer to
-    // the same named physical product. A generic display remains unspecified.
-    const kct_device_configuration_active_profiles *profiles =
-    kct_device_configuration_get_profiles();
+    // Validate the complete integrated display/board pair when both refer to the same named physical product. A generic
+    // display remains unspecified.
+    const kct_device_configuration_active_profiles *profiles = kct_device_configuration_get_profiles();
 
-    if(profiles != NULL && profiles->display != NULL &&
-        profiles->display->integrated_main_controller &&
-        profiles->display->device_id != NULL &&
-        strcmp(profiles->display->device_id, "generic") != 0 &&
+    if(profiles != NULL && profiles->display != NULL && profiles->display->integrated_main_controller &&
+        profiles->display->device_id != NULL && strcmp(profiles->display->device_id, "generic") != 0 &&
         profile->board_model != KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GENERIC)
     {
         kct_device_configuration_validation_status pair_status =
@@ -245,7 +223,7 @@ esp_err_t kct_mcu_development_devices_verify_hardware(
 
     if(!report->chip_matches || !report->gpio_assignments_valid ||
         (report->profile_status != KCT_DEVICE_CONFIGURATION_VALID &&
-        report->profile_status != KCT_DEVICE_CONFIGURATION_INCOMPLETE))
+            report->profile_status != KCT_DEVICE_CONFIGURATION_INCOMPLETE))
     {
         report->status = KCT_MCU_DEVELOPMENT_DEVICES_HARDWARE_INCOMPATIBLE;
 
@@ -253,10 +231,10 @@ esp_err_t kct_mcu_development_devices_verify_hardware(
     }
 
     if((profile->minimum_flash_bytes > 0u && report->flash_measurement_valid &&
-        report->measured_flash_bytes < profile->minimum_flash_bytes) ||
-       (profile->minimum_accessible_psram_bytes > 0u &&
-        (primary->valid_information_flags & KCT_ESP_MICROCONTROLLERS_INFORMATION_MEMORY) != 0u &&
-        report->accessible_psram_bytes < profile->minimum_accessible_psram_bytes))
+            report->measured_flash_bytes < profile->minimum_flash_bytes) ||
+        (profile->minimum_accessible_psram_bytes > 0u &&
+            (primary->valid_information_flags & KCT_ESP_MICROCONTROLLERS_INFORMATION_MEMORY) != 0u &&
+            report->accessible_psram_bytes < profile->minimum_accessible_psram_bytes))
     {
         report->status = KCT_MCU_DEVELOPMENT_DEVICES_HARDWARE_INCOMPATIBLE;
 
@@ -265,8 +243,8 @@ esp_err_t kct_mcu_development_devices_verify_hardware(
 
     if(report->profile_status == KCT_DEVICE_CONFIGURATION_INCOMPLETE ||
         (profile->minimum_flash_bytes > 0u && !report->flash_measurement_valid) ||
-        (profile->minimum_accessible_psram_bytes > 0u && (primary->valid_information_flags &
-        KCT_ESP_MICROCONTROLLERS_INFORMATION_MEMORY) == 0u))
+        (profile->minimum_accessible_psram_bytes > 0u &&
+            (primary->valid_information_flags & KCT_ESP_MICROCONTROLLERS_INFORMATION_MEMORY) == 0u))
     {
         report->status = KCT_MCU_DEVELOPMENT_DEVICES_HARDWARE_INCOMPLETE;
 
@@ -292,8 +270,8 @@ esp_err_t kct_mcu_development_devices_get_hardware_report(const kct_mcu_developm
 }
 
 /// @brief Allow a trusted, explicit board-ID probe to strengthen identity evidence.
-esp_err_t kct_mcu_development_devices_verify_board_identity(
-    kct_mcu_development_devices *board, kct_mcu_development_devices_identity_probe_function probe)
+esp_err_t kct_mcu_development_devices_verify_board_identity(kct_mcu_development_devices *board,
+    kct_mcu_development_devices_identity_probe_function probe)
 {
     if(board == NULL || !board->initialized || probe == NULL)
     {
@@ -322,19 +300,16 @@ esp_err_t kct_mcu_development_devices_verify_board_identity(
 
     if(board->hardware_report.identity_status == KCT_MCU_DEVELOPMENT_DEVICES_IDENTITY_CONFLICT)
     {
-        // A newer, trusted identity observation supersedes the previous one. Re-evaluate the
-        // independent chip/memory checks before clearing any incompatible status; a new identity
-        // never bypasses hardware checks.
+        // A newer, trusted identity observation supersedes the previous one. Re-evaluate the independent chip/memory
+        // checks before clearing any incompatible status; a new identity never bypasses hardware checks.
         kct_mcu_development_devices_hardware_report refreshed_report;
         kct_esp_microcontrollers_snapshot current_snapshot;
-        if(kct_mcu_development_devices_get_microcontroller_snapshot(
-            board, &current_snapshot) != ESP_OK)
+        if(kct_mcu_development_devices_get_microcontroller_snapshot(board, &current_snapshot) != ESP_OK)
         {
             return ESP_ERR_INVALID_STATE;
         }
 
-        if(kct_mcu_development_devices_verify_hardware(
-            &current_snapshot, &refreshed_report) == ESP_OK)
+        if(kct_mcu_development_devices_verify_hardware(&current_snapshot, &refreshed_report) == ESP_OK)
         {
             board->hardware_report = refreshed_report;
         }
@@ -345,8 +320,8 @@ esp_err_t kct_mcu_development_devices_verify_board_identity(
 }
 
 /// @brief Format a short result without conflating silicon compatibility with board identity.
-esp_err_t kct_mcu_development_devices_format_hardware_report(
-    const kct_mcu_development_devices_hardware_report *report, char *buffer, size_t capacity)
+esp_err_t kct_mcu_development_devices_format_hardware_report(const kct_mcu_development_devices_hardware_report *report,
+    char *buffer, size_t capacity)
 {
     if(report == NULL || buffer == NULL || capacity == 0u)
     {
@@ -356,11 +331,14 @@ esp_err_t kct_mcu_development_devices_format_hardware_report(
     const char *status = "unavailable";
     switch(report->status)
     {
-        case KCT_MCU_DEVELOPMENT_DEVICES_HARDWARE_COMPATIBLE: status = "compatible";
+        case KCT_MCU_DEVELOPMENT_DEVICES_HARDWARE_COMPATIBLE:
+            status = "compatible";
             break;
-        case KCT_MCU_DEVELOPMENT_DEVICES_HARDWARE_INCOMPATIBLE: status = "incompatible";
+        case KCT_MCU_DEVELOPMENT_DEVICES_HARDWARE_INCOMPATIBLE:
+            status = "incompatible";
             break;
-        case KCT_MCU_DEVELOPMENT_DEVICES_HARDWARE_INCOMPLETE: status = "incomplete";
+        case KCT_MCU_DEVELOPMENT_DEVICES_HARDWARE_INCOMPLETE:
+            status = "incomplete";
             break;
         case KCT_MCU_DEVELOPMENT_DEVICES_HARDWARE_UNAVAILABLE:
             break;
@@ -380,9 +358,8 @@ esp_err_t kct_mcu_development_devices_format_hardware_report(
         "Board profile: %s; chip: %s; hardware: %s; board identity: %s; "
         "flash: %" PRIu32 " bytes (%s); accessible PSRAM: %zu bytes",
         report->selected_board_id != NULL ? report->selected_board_id : "unavailable",
-        report->detected_chip_name != NULL ? report->detected_chip_name : "unavailable",
-        status, identity, report->measured_flash_bytes,
-        report->flash_measurement_valid ? "measured" : "unknown",
+        report->detected_chip_name != NULL ? report->detected_chip_name : "unavailable", status, identity,
+        report->measured_flash_bytes, report->flash_measurement_valid ? "measured" : "unknown",
         report->accessible_psram_bytes);
 
     if(length < 0)
@@ -407,8 +384,7 @@ esp_err_t kct_mcu_development_devices_initialize_from_build_profile_with_compani
     const kct_device_configuration_mcu_development_devices_build_configuration *profile =
         kct_device_configuration_get_mcu_development_devices_build_profile();
     if(profile == NULL || profile->device_id == NULL || profile->device_name == NULL ||
-        profile->microcontroller_chip == NULL ||
-        !kct_mcu_development_devices_configuration_is_valid(profile))
+        profile->microcontroller_chip == NULL || !kct_mcu_development_devices_configuration_is_valid(profile))
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -421,8 +397,8 @@ esp_err_t kct_mcu_development_devices_initialize_from_build_profile_with_compani
     }
 
     kct_mcu_development_devices_hardware_report verification;
-    esp_err_t verification_result = kct_mcu_development_devices_verify_hardware(
-        &microcontroller_snapshot, &verification);
+    esp_err_t verification_result =
+        kct_mcu_development_devices_verify_hardware(&microcontroller_snapshot, &verification);
 
     if(verification_result != ESP_OK)
     {
@@ -467,8 +443,7 @@ esp_err_t kct_mcu_development_devices_initialize_from_build_profile_with_compani
 }
 
 /// @brief Initialise without retaining the optional companion-chip record.
-esp_err_t kct_mcu_development_devices_initialize_from_build_profile(
-    kct_mcu_development_devices *board)
+esp_err_t kct_mcu_development_devices_initialize_from_build_profile(kct_mcu_development_devices *board)
 {
     return kct_mcu_development_devices_initialize_from_build_profile_with_companion_storage(board, NULL);
 }
@@ -484,8 +459,7 @@ esp_err_t kct_mcu_development_devices_get_digital_gpio(const kct_mcu_development
         return ESP_ERR_INVALID_ARG;
     }
 
-    gpio_num_t mapped_gpio_number =
-        board->profile->pin_mapping.digital_gpio_numbers[digital_pin_number];
+    gpio_num_t mapped_gpio_number = board->profile->pin_mapping.digital_gpio_numbers[digital_pin_number];
     if(mapped_gpio_number < 0)
     {
         return ESP_ERR_NOT_FOUND;
@@ -505,8 +479,7 @@ esp_err_t kct_mcu_development_devices_get_analog_gpio(const kct_mcu_development_
         return ESP_ERR_INVALID_ARG;
     }
 
-    gpio_num_t mapped_gpio_number =
-        board->profile->pin_mapping.analog_gpio_numbers[analog_pin_number];
+    gpio_num_t mapped_gpio_number = board->profile->pin_mapping.analog_gpio_numbers[analog_pin_number];
     if(mapped_gpio_number < 0)
     {
         return ESP_ERR_NOT_FOUND;
@@ -520,8 +493,8 @@ esp_err_t kct_mcu_development_devices_get_analog_gpio(const kct_mcu_development_
 esp_err_t kct_mcu_development_devices_get_fixed_gpio(const kct_mcu_development_devices *board,
     kct_mcu_development_devices_fixed_gpio fixed_gpio, gpio_num_t *gpio_number)
 {
-    if(board == NULL || !board->initialized || gpio_number == NULL ||
-        fixed_gpio < 0 || fixed_gpio >= KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_COUNT)
+    if(board == NULL || !board->initialized || gpio_number == NULL || fixed_gpio < 0 ||
+        fixed_gpio >= KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_COUNT)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -536,12 +509,10 @@ esp_err_t kct_mcu_development_devices_get_fixed_gpio(const kct_mcu_development_d
     return ESP_OK;
 }
 
-/// @brief Reconstructs a microcontroller snapshot from retained primary and optional companion
-/// data.
-/// @details Without an optional companion output record the returned snapshot contains only the 
+/// @brief Reconstructs a microcontroller snapshot from retained primary and optional companion data.
+/// @details Without an optional companion output record the returned snapshot contains only the
 // primary processor, even if a companion was discovered.
-esp_err_t kct_mcu_development_devices_get_microcontroller_snapshot(
-    const kct_mcu_development_devices *board,
+esp_err_t kct_mcu_development_devices_get_microcontroller_snapshot(const kct_mcu_development_devices *board,
     kct_esp_microcontrollers_snapshot *microcontroller_snapshot)
 {
     if(board == NULL || !board->initialized || microcontroller_snapshot == NULL)
@@ -599,11 +570,10 @@ kct_mcu_development_devices_get_configuration(const kct_mcu_development_devices 
 }
 
 /// @brief Inspect selected GPIO resources without reprobing hardware.
-esp_err_t kct_mcu_development_devices_format_resources(const kct_mcu_development_devices *board,
-    char *buffer, size_t capacity)
+esp_err_t kct_mcu_development_devices_format_resources(const kct_mcu_development_devices *board, char *buffer,
+    size_t capacity)
 {
-    if(board == NULL || !board->initialized || board->profile == NULL || buffer == NULL ||
-        capacity == 0u)
+    if(board == NULL || !board->initialized || board->profile == NULL || buffer == NULL || capacity == 0u)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -614,12 +584,8 @@ esp_err_t kct_mcu_development_devices_format_resources(const kct_mcu_development
     int length = snprintf(buffer, capacity,
         "I2C SDA=%d SCL=%d; SPI CS=%d SCK=%d MOSI=%d MISO=%d; "
         "SD CS=%d SCK=%d MOSI=%d MISO=%d",
-        pins->i2c_data_gpio_number,
-        pins->i2c_clock_gpio_number,
-        pins->spi_chip_select_gpio_number,
-        pins->spi_clock_gpio_number,
-        pins->spi_controller_out_gpio_number,
-        pins->spi_controller_in_gpio_number,
+        pins->i2c_data_gpio_number, pins->i2c_clock_gpio_number, pins->spi_chip_select_gpio_number,
+        pins->spi_clock_gpio_number, pins->spi_controller_out_gpio_number, pins->spi_controller_in_gpio_number,
         fixed[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CHIP_SELECT],
         fixed[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CLOCK],
         fixed[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_COMMAND],

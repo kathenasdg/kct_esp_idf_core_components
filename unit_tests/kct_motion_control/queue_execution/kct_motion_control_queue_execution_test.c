@@ -38,59 +38,49 @@ static esp_err_t disable_drives(void)
 static void test_queue_execution(void)
 {
     kct_motion_control_system control = {0};
-    const kct_motion_joint_configuration joint = {
+    const kct_motion_joint_configuration joint =
+    {
         .minimum_millidegrees = -90000,
         .maximum_millidegrees = 90000,
         .maximum_speed_millidegrees_per_second = 1000000,
         .maximum_acceleration_millidegrees_per_second_squared = 20000000
     };
     const int32_t initial_position = 0;
-    kct_unit_test_check(ESP_OK == kct_motion_control_system_initialize_with_queue_capacity(
-        &control, &joint, 1u, write_joint, enable_drives, disable_drives, 2u), __FILE__, __LINE__);
-    kct_unit_test_check(!drives_enabled, __FILE__, __LINE__);
-    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_motion_control_system_arm(&control),
+    kct_unit_test_check(ESP_OK ==
+            kct_motion_control_system_initialize_with_queue_capacity(&control, &joint, 1u, write_joint, enable_drives,
+                disable_drives, 2u),
         __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_motion_control_system_set_current_pose(&control,
-        &initial_position, 1u), __FILE__, __LINE__);
+    kct_unit_test_check(!drives_enabled, __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_motion_control_system_arm(&control), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_motion_control_system_set_current_pose(&control, &initial_position, 1u), __FILE__,
+        __LINE__);
     kct_unit_test_check(ESP_OK == kct_motion_control_system_arm(&control), __FILE__, __LINE__);
 
-    kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_motion_control_system_move_joint(&control,
-        0u, 90001, 100u), __FILE__, __LINE__);
-    kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_motion_control_system_move_joint(&control,
-        0u, 10000, 19u), __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_motion_control_system_move_joint(&control,
-        0u, 10000, 100u), __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_motion_control_system_move_joint(&control,
-        0u, -10000, 100u), __FILE__, __LINE__);
-    kct_unit_test_check(ESP_ERR_NO_MEM == kct_motion_control_system_move_joint(&control,
-        0u, 0, 100u), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_motion_control_system_move_joint(&control, 0u, 90001, 100u),
+        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_motion_control_system_move_joint(&control, 0u, 10000, 19u), __FILE__,
+        __LINE__);
+    kct_unit_test_check(ESP_OK == kct_motion_control_system_move_joint(&control, 0u, 10000, 100u), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_motion_control_system_move_joint(&control, 0u, -10000, 100u), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_NO_MEM == kct_motion_control_system_move_joint(&control, 0u, 0, 100u), __FILE__,
+        __LINE__);
 
     // Start just before the 32-bit millisecond clock rolls over.
     const uint32_t start = UINT32_MAX - 25u;
-    kct_unit_test_check(ESP_OK == kct_motion_control_system_update(&control, start),
-        __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_motion_control_system_move_joint(&control,
-        0u, 0, 100u), __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_motion_control_system_update(&control, start + 50u),
-        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_motion_control_system_update(&control, start), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_motion_control_system_move_joint(&control, 0u, 0, 100u), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_motion_control_system_update(&control, start + 50u), __FILE__, __LINE__);
     kct_unit_test_check(last_written_position == 5000, __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_motion_control_system_update(&control, start + 100u),
-        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_motion_control_system_update(&control, start + 100u), __FILE__, __LINE__);
     kct_unit_test_check(last_written_position == 10000, __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_motion_control_system_update(&control, start + 101u),
-        __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_motion_control_system_update(&control, start + 201u),
-        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_motion_control_system_update(&control, start + 101u), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_motion_control_system_update(&control, start + 201u), __FILE__, __LINE__);
     kct_unit_test_check(last_written_position == -10000, __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_motion_control_system_update(&control, start + 202u),
-        __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_motion_control_system_update(&control, start + 302u),
-        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_motion_control_system_update(&control, start + 202u), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_motion_control_system_update(&control, start + 302u), __FILE__, __LINE__);
     kct_unit_test_check(last_written_position == 0, __FILE__, __LINE__);
-    kct_unit_test_check(KCT_MOTION_STATE_READY == kct_motion_control_system_get_state(&control),
-        __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_motion_control_system_deinitialize(&control),
-        __FILE__, __LINE__);
+    kct_unit_test_check(KCT_MOTION_STATE_READY == kct_motion_control_system_get_state(&control), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_motion_control_system_deinitialize(&control), __FILE__, __LINE__);
     kct_unit_test_check(!drives_enabled && control.storage == NULL, __FILE__, __LINE__);
 }
 

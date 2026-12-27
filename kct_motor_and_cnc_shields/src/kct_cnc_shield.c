@@ -15,12 +15,8 @@
 #include "kct_cnc_shield.h"
 #include "kct_motor_gpio.h"
 
-_Static_assert(KCT_CNC_MICROSTEP_FULL == 0 &&
-    KCT_CNC_MICROSTEP_HALF == 1 &&
-    KCT_CNC_MICROSTEP_QUARTER == 2 &&
-    KCT_CNC_MICROSTEP_EIGHTH == 3 &&
-    KCT_CNC_MICROSTEP_SIXTEENTH == 4 &&
-    KCT_CNC_MICROSTEP_THIRTY_SECOND == 5,
+_Static_assert(KCT_CNC_MICROSTEP_FULL == 0 && KCT_CNC_MICROSTEP_HALF == 1 && KCT_CNC_MICROSTEP_QUARTER == 2 &&
+        KCT_CNC_MICROSTEP_EIGHTH == 3 && KCT_CNC_MICROSTEP_SIXTEENTH == 4 && KCT_CNC_MICROSTEP_THIRTY_SECOND == 5,
     "Microstep enum must match the shared GPIO table");
 
 enum
@@ -30,13 +26,11 @@ enum
 
 /// @brief Adds an optional GPIO to the validation list when it is assigned.
 /// @param gpio_number GPIO number being validated or assigned.
-/// @param configured_gpio_numbers Array receiving GPIO numbers already reserved by the
-/// configuration.
+/// @param configured_gpio_numbers Array receiving GPIO numbers already reserved by the configuration.
 /// @param configured_gpio_count Current number of entries in the GPIO validation array.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 static esp_err_t kct_cnc_shield_add_optional_gpio(gpio_num_t gpio_number,
-    gpio_num_t configured_gpio_numbers[KCT_CNC_SHIELD_MAXIMUM_CONFIGURED_GPIO_COUNT],
-    size_t *configured_gpio_count)
+    gpio_num_t configured_gpio_numbers[KCT_CNC_SHIELD_MAXIMUM_CONFIGURED_GPIO_COUNT], size_t *configured_gpio_count)
 {
     if(!kct_motor_gpio_is_valid_or_unassigned(gpio_number))
     {
@@ -48,23 +42,23 @@ static esp_err_t kct_cnc_shield_add_optional_gpio(gpio_num_t gpio_number,
         return ESP_OK;
     }
 
-    return kct_motor_gpio_add_unique(gpio_number, configured_gpio_numbers,
-        configured_gpio_count, KCT_CNC_SHIELD_MAXIMUM_CONFIGURED_GPIO_COUNT);
+    return kct_motor_gpio_add_unique(gpio_number, configured_gpio_numbers, configured_gpio_count,
+        KCT_CNC_SHIELD_MAXIMUM_CONFIGURED_GPIO_COUNT);
 }
 
 /// @brief Returns the configuration record for the selected X, Y, Z, or A axis.
 /// @param shield Caller-owned CNC shield instance.
 /// @param axis Selected CNC axis.
 /// @return A read-only pointer to the requested value, or NULL when unavailable.
-static const kct_cnc_axis_configuration *kct_cnc_shield_get_axis_configuration(
-    const kct_cnc_shield *shield, kct_cnc_axis axis)
+static const kct_cnc_axis_configuration *kct_cnc_shield_get_axis_configuration(const kct_cnc_shield *shield,
+    kct_cnc_axis axis)
 {
     if(shield == NULL)
     {
         return NULL;
     }
 
-    switch (axis)
+    switch(axis)
     {
         case KCT_CNC_AXIS_X:
             return &shield->configuration.x_axis;
@@ -101,8 +95,7 @@ static esp_err_t kct_cnc_shield_configure_input(gpio_num_t gpio_number)
 /// @brief Checks whether at least one CNC axis is configured for motion.
 /// @param configuration Configuration whose values are checked or copied.
 /// @return true or false according to the documented predicate.
-static bool kct_cnc_shield_has_enabled_axis(const kct_cnc_shield_configuration
-    *configuration)
+static bool kct_cnc_shield_has_enabled_axis(const kct_cnc_shield_configuration *configuration)
 {
     return configuration->x_axis.axis_enabled || configuration->y_axis.axis_enabled ||
         configuration->z_axis.axis_enabled || configuration->a_axis.axis_enabled;
@@ -118,10 +111,8 @@ static esp_err_t kct_cnc_shield_validate_axis(const kct_cnc_axis_configuration *
         return ESP_OK;
     }
 
-    if(axis_configuration->step_gpio_number < 0 ||
-        axis_configuration->step_gpio_number >= GPIO_NUM_MAX ||
-        axis_configuration->direction_gpio_number < 0 ||
-        axis_configuration->direction_gpio_number >= GPIO_NUM_MAX)
+    if(axis_configuration->step_gpio_number < 0 || axis_configuration->step_gpio_number >= GPIO_NUM_MAX ||
+        axis_configuration->direction_gpio_number < 0 || axis_configuration->direction_gpio_number >= GPIO_NUM_MAX)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -150,14 +141,12 @@ static esp_err_t kct_cnc_shield_validate_axis(const kct_cnc_axis_configuration *
 /// @brief Validates uniqueness and range for the shared enable and all enabled-axis GPIOs.
 /// @param configuration Configuration whose values are checked or copied.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
-static esp_err_t kct_cnc_shield_validate_gpio_assignments(
-    const kct_cnc_shield_configuration *configuration)
+static esp_err_t kct_cnc_shield_validate_gpio_assignments(const kct_cnc_shield_configuration *configuration)
 {
     gpio_num_t configured_gpio_numbers[KCT_CNC_SHIELD_MAXIMUM_CONFIGURED_GPIO_COUNT];
     size_t configured_gpio_count = 0u;
-    esp_err_t result = kct_motor_gpio_add_unique(configuration->shared_enable_gpio_number,
-        configured_gpio_numbers, &configured_gpio_count,
-        KCT_CNC_SHIELD_MAXIMUM_CONFIGURED_GPIO_COUNT);
+    esp_err_t result = kct_motor_gpio_add_unique(configuration->shared_enable_gpio_number, configured_gpio_numbers,
+        &configured_gpio_count, KCT_CNC_SHIELD_MAXIMUM_CONFIGURED_GPIO_COUNT);
 
     if(result != ESP_OK)
     {
@@ -190,9 +179,7 @@ static esp_err_t kct_cnc_shield_validate_gpio_assignments(
 
         for(size_t pin_index = 0u; pin_index < 7u; pin_index++)
         {
-            result = kct_cnc_shield_add_optional_gpio(
-                axis_gpio_numbers[pin_index],
-                configured_gpio_numbers,
+            result = kct_cnc_shield_add_optional_gpio(axis_gpio_numbers[pin_index], configured_gpio_numbers,
                 &configured_gpio_count);
 
             if(result != ESP_OK)
@@ -227,36 +214,31 @@ static esp_err_t kct_cnc_shield_configure_axis(const kct_cnc_axis_configuration 
         return result;
     }
 
-    result = kct_motor_gpio_configure_output(
-        axis_configuration->microstep_one_gpio_number);
+    result = kct_motor_gpio_configure_output(axis_configuration->microstep_one_gpio_number);
     if(result != ESP_OK)
     {
         return result;
     }
 
-    result = kct_motor_gpio_configure_output(
-        axis_configuration->microstep_two_gpio_number);
+    result = kct_motor_gpio_configure_output(axis_configuration->microstep_two_gpio_number);
     if(result != ESP_OK)
     {
         return result;
     }
 
-    result = kct_motor_gpio_configure_output(
-        axis_configuration->microstep_three_gpio_number);
+    result = kct_motor_gpio_configure_output(axis_configuration->microstep_three_gpio_number);
     if(result != ESP_OK)
     {
         return result;
     }
 
-    result = kct_cnc_shield_configure_input(
-        axis_configuration->minimum_limit_gpio_number);
+    result = kct_cnc_shield_configure_input(axis_configuration->minimum_limit_gpio_number);
     if(result != ESP_OK)
     {
         return result;
     }
 
-    result = kct_cnc_shield_configure_input(
-            axis_configuration->maximum_limit_gpio_number);
+    result = kct_cnc_shield_configure_input(axis_configuration->maximum_limit_gpio_number);
     if(result != ESP_OK)
     {
         return result;
@@ -302,8 +284,7 @@ static esp_err_t kct_cnc_shield_configure_axis(const kct_cnc_axis_configuration 
 /// @param shield Caller-owned CNC shield instance.
 /// @param configuration Configuration whose values are checked or copied.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
-esp_err_t kct_cnc_shield_initialize(kct_cnc_shield *shield,
-    const kct_cnc_shield_configuration *configuration)
+esp_err_t kct_cnc_shield_initialize(kct_cnc_shield *shield, const kct_cnc_shield_configuration *configuration)
 {
     if(shield == NULL || configuration == NULL)
     {
@@ -315,16 +296,15 @@ esp_err_t kct_cnc_shield_initialize(kct_cnc_shield *shield,
         return ESP_ERR_INVALID_STATE;
     }
 
-    if(configuration->shared_enable_gpio_number < 0 ||
-        configuration->step_pulse_high_microseconds == 0u)
+    if(configuration->shared_enable_gpio_number < 0 || configuration->step_pulse_high_microseconds == 0u)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
     if((configuration->shield_model != KCT_CNC_SHIELD_CNC_V3 &&
-        configuration->shield_model != KCT_CNC_SHIELD_KEYESTUDIO_CNC_V3) ||
+            configuration->shield_model != KCT_CNC_SHIELD_KEYESTUDIO_CNC_V3) ||
         (configuration->motor_driver_model != KCT_MOTOR_DRIVER_A4988 &&
-        configuration->motor_driver_model != KCT_MOTOR_DRIVER_DRV8825))
+            configuration->motor_driver_model != KCT_MOTOR_DRIVER_DRV8825))
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -363,10 +343,9 @@ esp_err_t kct_cnc_shield_initialize(kct_cnc_shield *shield,
     shield->configuration = *configuration;
     shield->configuration_captured = true;
 
-    // Set the inactive output latch before enabling the pad output driver. An external
-    // fail-safe pull is still required during reset and before this call.
-    result = gpio_set_level(configuration->shared_enable_gpio_number,
-        configuration->enable_active_high ? 0 : 1);
+    // Set the inactive output latch before enabling the pad output driver. An external fail-safe pull is still required
+    // during reset and before this call.
+    result = gpio_set_level(configuration->shared_enable_gpio_number, configuration->enable_active_high ? 0 : 1);
     if(result != ESP_OK)
     {
         kct_cnc_shield_deinitialize(shield);
@@ -423,10 +402,9 @@ esp_err_t kct_cnc_shield_deinitialize(kct_cnc_shield *shield)
         return ESP_OK;
     }
 
-    // Fail closed: leave ENABLE driven inactive throughout and after teardown. Never reset this
-    // pin to an uncontrolled input state.
-    esp_err_t result = gpio_set_level(
-        shield->configuration.shared_enable_gpio_number,
+    // Fail closed: leave ENABLE driven inactive throughout and after teardown. Never reset this pin to an uncontrolled
+    // input state.
+    esp_err_t result = gpio_set_level(shield->configuration.shared_enable_gpio_number,
         shield->configuration.enable_active_high ? 0 : 1);
     if(result != ESP_OK)
     {
@@ -513,11 +491,9 @@ esp_err_t kct_cnc_shield_set_motors_enabled(kct_cnc_shield *shield, bool enabled
 /// @param axis Selected CNC axis.
 /// @param positive_direction Logical direction requested by the caller.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
-esp_err_t kct_cnc_shield_set_axis_direction(kct_cnc_shield *shield, kct_cnc_axis axis,
-    bool positive_direction)
+esp_err_t kct_cnc_shield_set_axis_direction(kct_cnc_shield *shield, kct_cnc_axis axis, bool positive_direction)
 {
-    const kct_cnc_axis_configuration *axis_configuration = kct_cnc_shield_get_axis_configuration(
-        shield, axis);
+    const kct_cnc_axis_configuration *axis_configuration = kct_cnc_shield_get_axis_configuration(shield, axis);
 
     if(shield == NULL || !shield->initialized)
     {
@@ -544,8 +520,7 @@ esp_err_t kct_cnc_shield_set_axis_direction(kct_cnc_shield *shield, kct_cnc_axis
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 esp_err_t kct_cnc_shield_pulse_axis(kct_cnc_shield *shield, kct_cnc_axis axis)
 {
-    const kct_cnc_axis_configuration *axis_configuration =
-        kct_cnc_shield_get_axis_configuration(shield, axis);
+    const kct_cnc_axis_configuration *axis_configuration = kct_cnc_shield_get_axis_configuration(shield, axis);
 
     if(shield == NULL || !shield->initialized)
     {
@@ -585,8 +560,7 @@ esp_err_t kct_cnc_shield_set_axis_microstep(kct_cnc_shield *shield, kct_cnc_axis
         return ESP_ERR_INVALID_STATE;
     }
 
-    const kct_cnc_axis_configuration *axis_configuration = kct_cnc_shield_get_axis_configuration(
-        shield, axis);
+    const kct_cnc_axis_configuration *axis_configuration = kct_cnc_shield_get_axis_configuration(shield, axis);
     if(axis_configuration == NULL || resolution < KCT_CNC_MICROSTEP_FULL ||
         resolution > KCT_CNC_MICROSTEP_THIRTY_SECOND)
     {
@@ -598,16 +572,14 @@ esp_err_t kct_cnc_shield_set_axis_microstep(kct_cnc_shield *shield, kct_cnc_axis
         return ESP_ERR_INVALID_STATE;
     }
 
-    if(axis_configuration->microstep_one_gpio_number < 0
-        || axis_configuration->microstep_two_gpio_number < 0
-        || axis_configuration->microstep_three_gpio_number < 0)
+    if(axis_configuration->microstep_one_gpio_number < 0 || axis_configuration->microstep_two_gpio_number < 0 ||
+        axis_configuration->microstep_three_gpio_number < 0)
     {
         return ESP_ERR_INVALID_STATE;
     }
 
-    return kct_motor_gpio_set_microstep(shield->configuration.motor_driver_model,
-        (unsigned)resolution, axis_configuration->microstep_one_gpio_number,
-        axis_configuration->microstep_two_gpio_number,
+    return kct_motor_gpio_set_microstep(shield->configuration.motor_driver_model, (unsigned)resolution,
+        axis_configuration->microstep_one_gpio_number, axis_configuration->microstep_two_gpio_number,
         axis_configuration->microstep_three_gpio_number);
 }
 
@@ -617,16 +589,15 @@ esp_err_t kct_cnc_shield_set_axis_microstep(kct_cnc_shield *shield, kct_cnc_axis
 /// @param read_minimum_limit True to read the minimum limit input; false to read the maximum input.
 /// @param limit_is_active Output reporting whether the requested limit input is active.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
-static esp_err_t kct_cnc_shield_read_limit(kct_cnc_shield *shield,
-    kct_cnc_axis axis, bool read_minimum_limit, bool *limit_is_active)
+static esp_err_t kct_cnc_shield_read_limit(kct_cnc_shield *shield, kct_cnc_axis axis, bool read_minimum_limit,
+    bool *limit_is_active)
 {
     if(shield == NULL || !shield->initialized)
     {
         return ESP_ERR_INVALID_STATE;
     }
 
-    const kct_cnc_axis_configuration *axis_configuration = kct_cnc_shield_get_axis_configuration(
-        shield, axis);
+    const kct_cnc_axis_configuration *axis_configuration = kct_cnc_shield_get_axis_configuration(shield, axis);
     if(axis_configuration == NULL || limit_is_active == NULL)
     {
         return ESP_ERR_INVALID_ARG;
@@ -637,8 +608,7 @@ static esp_err_t kct_cnc_shield_read_limit(kct_cnc_shield *shield,
         return ESP_ERR_INVALID_STATE;
     }
 
-    gpio_num_t limit_gpio_number = read_minimum_limit ?
-        axis_configuration->minimum_limit_gpio_number :
+    gpio_num_t limit_gpio_number = read_minimum_limit ? axis_configuration->minimum_limit_gpio_number :
         axis_configuration->maximum_limit_gpio_number;
     if(limit_gpio_number < 0)
     {
@@ -650,8 +620,7 @@ static esp_err_t kct_cnc_shield_read_limit(kct_cnc_shield *shield,
     {
         return ESP_FAIL;
     }
-    *limit_is_active = axis_configuration->limit_switch_active_low ?
-        limit_level == 0 : limit_level != 0;
+    *limit_is_active = axis_configuration->limit_switch_active_low ? limit_level == 0 : limit_level != 0;
 
     return ESP_OK;
 }
@@ -661,8 +630,7 @@ static esp_err_t kct_cnc_shield_read_limit(kct_cnc_shield *shield,
 /// @param axis Selected CNC axis.
 /// @param limit_is_active Output reporting whether the requested limit input is active.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
-esp_err_t kct_cnc_shield_read_minimum_limit(kct_cnc_shield *shield, kct_cnc_axis axis,
-    bool *limit_is_active)
+esp_err_t kct_cnc_shield_read_minimum_limit(kct_cnc_shield *shield, kct_cnc_axis axis, bool *limit_is_active)
 {
     return kct_cnc_shield_read_limit(shield, axis, true, limit_is_active);
 }
@@ -672,8 +640,7 @@ esp_err_t kct_cnc_shield_read_minimum_limit(kct_cnc_shield *shield, kct_cnc_axis
 /// @param axis Selected CNC axis.
 /// @param limit_is_active Output reporting whether the requested limit input is active.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
-esp_err_t kct_cnc_shield_read_maximum_limit(kct_cnc_shield *shield, kct_cnc_axis axis,
-    bool *limit_is_active)
+esp_err_t kct_cnc_shield_read_maximum_limit(kct_cnc_shield *shield, kct_cnc_axis axis, bool *limit_is_active)
 {
     /// @brief Reads a selected minimum or maximum limit switch and applies active-level polarity.
     /// @return ESP_OK on success or an ESP-IDF error code on failure.
@@ -684,10 +651,9 @@ esp_err_t kct_cnc_shield_read_maximum_limit(kct_cnc_shield *shield, kct_cnc_axis
 esp_err_t kct_cnc_shield_get_default_configuration(kct_cnc_shield_model shield_model,
     kct_motor_driver_model motor_driver_model, kct_cnc_shield_configuration *configuration)
 {
-    if(configuration == NULL || (shield_model != KCT_CNC_SHIELD_CNC_V3 &&
-        shield_model != KCT_CNC_SHIELD_KEYESTUDIO_CNC_V3) ||
-        (motor_driver_model != KCT_MOTOR_DRIVER_A4988 &&
-        motor_driver_model != KCT_MOTOR_DRIVER_DRV8825))
+    if(configuration == NULL ||
+        (shield_model != KCT_CNC_SHIELD_CNC_V3 && shield_model != KCT_CNC_SHIELD_KEYESTUDIO_CNC_V3) ||
+        (motor_driver_model != KCT_MOTOR_DRIVER_A4988 && motor_driver_model != KCT_MOTOR_DRIVER_DRV8825))
     {
         return ESP_ERR_INVALID_ARG;
     }

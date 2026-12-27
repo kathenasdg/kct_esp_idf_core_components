@@ -31,7 +31,8 @@ typedef struct kct_mock_task *TaskHandle_t;
 
 static const TickType_t portMAX_DELAY = UINT32_MAX;
 
-enum {
+enum
+{
     pdFALSE = 0,
     pdTRUE = 1
 };

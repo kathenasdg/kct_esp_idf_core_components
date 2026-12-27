@@ -95,9 +95,9 @@ touch:
   # Whether this profile supports touch at runtime.
   runtime_supported: 1
 
-# Audio belongs to the display board; never guess GPIOs for a template. The onboard NS4168 is a mono
-# I2S amplifier; use stereo bus slots and duplicate mono samples to left and right if both should
-# sound identical. I2S format, channel directions, clock/data wiring and amplifier control.
+# Audio belongs to the display board; never guess GPIOs for a template. The onboard NS4168 is a mono I2S amplifier; use
+# stereo bus slots and duplicate mono samples to left and right if both should sound identical. I2S format, channel
+# directions, clock/data wiring and amplifier control.
 audio:
   # Communication interface.
   interface: I2S

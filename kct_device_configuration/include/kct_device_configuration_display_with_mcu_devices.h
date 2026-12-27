@@ -16,21 +16,21 @@
 #include "driver/gpio.h"
 
 /// @brief Identifies a known or generic device profile.
-/// @details These enum values identify compiled profile families; their presence does not imply
-/// that the connected hardware has been autodetected.
+/// @details These enum values identify compiled profile families; their presence does not imply that the connected
+/// hardware has been autodetected.
 typedef enum
 {
     // Unwired or deliberately non-specific display template.
     KCT_DEVICE_CONFIGURATION_MODEL_GENERIC = 0,
-     // Integrated GUITION display and controller-board profile.
+    // Integrated GUITION display and controller-board profile.
     KCT_DEVICE_CONFIGURATION_MODEL_GUITION_JC4827W543C,
     /// @brief Waveshare integrated 480 by 480 RGB display board.
     KCT_DEVICE_CONFIGURATION_MODEL_WAVESHARE_ESP32_S3_TOUCH_LCD_4B
 } kct_display_with_mcu_configuration_device_model;
 
 /// @brief Identifies the touch-controller selection stored in a device profile.
-/// @details A concrete controller chooses a driver, whereas AUTOMATIC permits probing of supported
-/// controllers and NONE disables touch selection.
+/// @details A concrete controller chooses a driver, whereas AUTOMATIC permits probing of supported controllers and NONE
+/// disables touch selection.
 typedef enum
 {
     /// @brief Probe the supported automatically detectable controllers.
@@ -52,9 +52,8 @@ typedef enum
 } kct_device_configuration_touch_selection;
 
 /// @brief Optional I2S audio wiring belonging to a display-with-MCU device.
-/// @details An unwired device has both directions disabled. A single I2S port supplies the same
-/// bit and word clocks to both directions when both are enabled. GPIO_NUM_NC (-1) means a
-/// connection does not exist.
+/// @details An unwired device has both directions disabled. A single I2S port supplies the same bit and word clocks to
+/// both directions when both are enabled. GPIO_NUM_NC (-1) means a connection does not exist.
 typedef struct
 {
     const char *interface_name; ///< "I2S" or "none" from the device YAML.
@@ -75,8 +74,8 @@ typedef struct
 } kct_device_configuration_audio_configuration;
 
 /// @brief Describes the selected device YAML profile compiled into the firmware.
-/// @details GPIO fields use gpio_num_t, with GPIO_NUM_NC indicating an unassigned connection.
-/// String values are borrowed from generated read-only storage and must not be freed.
+/// @details GPIO fields use gpio_num_t, with GPIO_NUM_NC indicating an unassigned connection. String values are
+/// borrowed from generated read-only storage and must not be freed.
 /// @note A complete GPIO map is not by itself evidence of working hardware.
 typedef struct
 {
@@ -157,10 +156,9 @@ typedef struct
 } kct_device_configuration_profile;
 
 /// @brief Access the generated display-with-MCU device configuration.
-/// @details The build selects exactly one display YAML profile; the generated C object is
-/// immutable and lives for the duration of the firmware.
+/// @details The build selects exactly one display YAML profile; the generated C object is immutable and lives for the
+/// duration of the firmware.
 /// @return The selected display profile; no physical autodetection is performed.
-const kct_device_configuration_profile *
-    kct_device_configuration_get_display_with_mcu_devices_build_profile(void);
+const kct_device_configuration_profile *kct_device_configuration_get_display_with_mcu_devices_build_profile(void);
 
 // End of file.

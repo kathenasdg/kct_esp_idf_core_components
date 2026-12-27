@@ -13,8 +13,7 @@
 #include "kct_device_configuration_display_with_mcu_devices.h"
 
 /// @brief The generated display board uses the shared typed display profile.
-typedef kct_device_configuration_profile
-    kct_device_configuration_display_with_mcu_devices_build_configuration;
+typedef kct_device_configuration_profile kct_device_configuration_display_with_mcu_devices_build_configuration;
 
 /// @brief Immutable display profile object emitted by the host-side generator.
 /// @note Its contents reflect the selected YAML at build time.

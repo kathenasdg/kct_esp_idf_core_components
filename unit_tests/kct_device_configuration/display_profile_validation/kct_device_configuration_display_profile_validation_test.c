@@ -14,7 +14,8 @@
 /// @brief Construct a valid SPI4 display profile with an optional I2C touch controller.
 static void test_display_profile(void)
 {
-    kct_device_configuration_profile profile = {
+    kct_device_configuration_profile profile =
+    {
         .device_id = "native_test",
         .microcontroller_chip = "ESP32-S3",
         .display_controller_name = "ST7796S",
@@ -46,30 +47,38 @@ static void test_display_profile(void)
         .touch_runtime_supported = true
     };
     kct_unit_test_check(KCT_DEVICE_CONFIGURATION_VALID ==
-        kct_device_configuration_validate_display_profile(&profile, "ESP32-S3"), __FILE__, __LINE__);
+            kct_device_configuration_validate_display_profile(&profile, "ESP32-S3"),
+        __FILE__, __LINE__);
     kct_unit_test_check(KCT_DEVICE_CONFIGURATION_INCOMPATIBLE_CHIP ==
-        kct_device_configuration_validate_display_profile(&profile, "ESP32-C3"), __FILE__, __LINE__);
+            kct_device_configuration_validate_display_profile(&profile, "ESP32-C3"),
+        __FILE__, __LINE__);
     profile.default_rotation = 45u;
     kct_unit_test_check(KCT_DEVICE_CONFIGURATION_INCOMPLETE ==
-        kct_device_configuration_validate_display_profile(&profile, NULL), __FILE__, __LINE__);
+            kct_device_configuration_validate_display_profile(&profile, NULL),
+        __FILE__, __LINE__);
     profile.default_rotation = 90u;
     profile.display_qspi_clock_frequency_hertz = 40000001u;
     kct_unit_test_check(KCT_DEVICE_CONFIGURATION_INCOMPLETE ==
-        kct_device_configuration_validate_display_profile(&profile, NULL), __FILE__, __LINE__);
+            kct_device_configuration_validate_display_profile(&profile, NULL),
+        __FILE__, __LINE__);
     profile.display_qspi_clock_frequency_hertz = 1000000u;
     profile.touch_i2c_data_gpio_number = 5;
     kct_unit_test_check(KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO ==
-        kct_device_configuration_validate_display_profile(&profile, NULL), __FILE__, __LINE__);
+            kct_device_configuration_validate_display_profile(&profile, NULL),
+        __FILE__, __LINE__);
     profile.touch_i2c_data_gpio_number = 8;
     profile.touch_i2c_address = 0x15u;
     kct_unit_test_check(KCT_DEVICE_CONFIGURATION_INCOMPLETE ==
-        kct_device_configuration_validate_display_profile(&profile, NULL), __FILE__, __LINE__);
+            kct_device_configuration_validate_display_profile(&profile, NULL),
+        __FILE__, __LINE__);
     profile.touch_i2c_address = 0x5du;
     kct_unit_test_check(KCT_DEVICE_CONFIGURATION_VALID ==
-        kct_device_configuration_validate_display_profile(&profile, NULL), __FILE__, __LINE__);
+            kct_device_configuration_validate_display_profile(&profile, NULL),
+        __FILE__, __LINE__);
     profile.display_controller_name = "Unknown";
     kct_unit_test_check(KCT_DEVICE_CONFIGURATION_UNSUPPORTED_CONTROLLER ==
-        kct_device_configuration_validate_display_profile(&profile, NULL), __FILE__, __LINE__);
+            kct_device_configuration_validate_display_profile(&profile, NULL),
+        __FILE__, __LINE__);
 }
 
 /// @brief Run the native component test scenarios.

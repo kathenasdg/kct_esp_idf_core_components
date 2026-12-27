@@ -1,8 +1,7 @@
 ///
 /// @file kct_display_with_mcu_devices_build_profile.c
 ///
-/// @brief Converts the selected YAML display profile into a ready-to-use driver
-/// configuration.
+/// @brief Converts the selected YAML display profile into a ready-to-use driver configuration.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///
@@ -33,8 +32,8 @@ static esp_err_t kct_display_with_mcu_devices_profile_controller(const char *nam
     }
     else
     {
-        // RGB panels require additional timing and pin fields that are not in the current
-        // display-board YAML schema. Never invent those settings.
+        // RGB panels require additional timing and pin fields that are not in the current display-board YAML schema.
+        // Never invent those settings.
         return ESP_ERR_NOT_SUPPORTED;
     }
 
@@ -83,17 +82,15 @@ esp_err_t kct_display_with_mcu_devices_get_build_configuration(
     const kct_device_configuration_profile *profile =
         kct_device_configuration_get_display_with_mcu_devices_build_profile();
 
-    if(profile == NULL || !profile->display_driver_supported ||
-        !profile->display_gpio_mapping_complete ||
-        profile->display_controller_name == NULL ||
-        profile->display_interface == NULL ||
+    if(profile == NULL || !profile->display_driver_supported || !profile->display_gpio_mapping_complete ||
+        profile->display_controller_name == NULL || profile->display_interface == NULL ||
         profile->panel_width_pixels == 0u || profile->panel_height_pixels == 0u)
     {
         return ESP_ERR_NOT_SUPPORTED;
     }
 
-    // The RGB serial wiring is on a shared I2C expander. A plain profile initialiser cannot safely
-    // own or silently create that shared device.
+    // The RGB serial wiring is on a shared I2C expander. A plain profile initialiser cannot safely own or silently
+    // create that shared device.
     if(profile->device_model == KCT_DEVICE_CONFIGURATION_MODEL_WAVESHARE_ESP32_S3_TOUCH_LCD_4B)
     {
         return ESP_ERR_NOT_SUPPORTED;
@@ -101,15 +98,14 @@ esp_err_t kct_display_with_mcu_devices_get_build_configuration(
 
     kct_display_with_mcu_devices_configuration prepared = {0};
 
-    esp_err_t result = kct_display_with_mcu_devices_profile_controller(
-        profile->display_controller_name, &prepared.controller);
+    esp_err_t result =
+        kct_display_with_mcu_devices_profile_controller(profile->display_controller_name, &prepared.controller);
     if(result != ESP_OK)
     {
         return result;
     }
 
-    result = kct_display_with_mcu_devices_profile_rotation(profile->default_rotation,
-        &prepared.rotation);
+    result = kct_display_with_mcu_devices_profile_rotation(profile->default_rotation, &prepared.rotation);
     if(result != ESP_OK)
     {
         return result;
@@ -120,27 +116,22 @@ esp_err_t kct_display_with_mcu_devices_get_build_configuration(
         prepared.bus = KCT_DISPLAY_WITH_MCU_DEVICES_BUS_QSPI;
 
         if(prepared.controller != KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_NV3041A ||
-            profile->display_data_in_gpio_number < 0 ||
-            profile->display_qspi_data2_gpio_number < 0 ||
-            profile->display_qspi_data3_gpio_number < 0 ||
-            profile->display_qspi_clock_frequency_hertz == 0u)
+            profile->display_data_in_gpio_number < 0 || profile->display_qspi_data2_gpio_number < 0 ||
+            profile->display_qspi_data3_gpio_number < 0 || profile->display_qspi_clock_frequency_hertz == 0u)
         {
             return ESP_ERR_NOT_SUPPORTED;
         }
     }
-    else if(strcmp(profile->display_interface, "SPI") == 0 ||
-        strcmp(profile->display_interface, "SPI4") == 0)
+    else if(strcmp(profile->display_interface, "SPI") == 0 || strcmp(profile->display_interface, "SPI4") == 0)
     {
-            prepared.bus = strcmp(profile->display_interface, "SPI4") == 0 ?
-            KCT_DISPLAY_WITH_MCU_DEVICES_BUS_HARDWARE_SPI :
+        prepared.bus = strcmp(profile->display_interface, "SPI4") == 0 ? KCT_DISPLAY_WITH_MCU_DEVICES_BUS_HARDWARE_SPI :
             KCT_DISPLAY_WITH_MCU_DEVICES_BUS_SOFTWARE_SPI;
 
         if(profile->display_data_command_gpio_number < 0 ||
             prepared.controller != KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_ST7796S ||
             (prepared.bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_HARDWARE_SPI &&
-            (profile->display_qspi_clock_frequency_hertz < 1000000u ||
-            profile->display_qspi_clock_frequency_hertz > 40000000u ||
-            profile->display_qspi_host > 2u)))
+                (profile->display_qspi_clock_frequency_hertz < 1000000u ||
+                    profile->display_qspi_clock_frequency_hertz > 40000000u || profile->display_qspi_host > 2u)))
         {
             return ESP_ERR_NOT_SUPPORTED;
         }
@@ -175,16 +166,15 @@ esp_err_t kct_display_with_mcu_devices_get_build_configuration(
     prepared.panel_height_pixels = profile->panel_height_pixels;
     prepared.clock_half_period_microseconds = 1u;
 
-    // Optional manual RGB settings and custom startup commands remain NULL. The generated profile
-    // supplies everything required by SPI/QSPI boards.
+    // Optional manual RGB settings and custom startup commands remain NULL. The generated profile supplies everything
+    // required by SPI/QSPI boards.
     *configuration = prepared;
 
     return ESP_OK;
 }
 
 /// @brief Initialise a display directly from the generated YAML profile.
-esp_err_t kct_display_with_mcu_devices_initialize_from_build_profile(
-    kct_display_with_mcu_devices *display)
+esp_err_t kct_display_with_mcu_devices_initialize_from_build_profile(kct_display_with_mcu_devices *display)
 {
     if(display == NULL)
     {
@@ -208,8 +198,8 @@ esp_err_t kct_display_with_mcu_devices_initialize_from_build_profile(
     if(result == ESP_OK)
     {
         // Start with a black display before enabling the configured backlight.
-        result = kct_display_with_mcu_devices_fill_rectangle(display, 0u, 0u,
-            display->active_width_pixels - 1u, display->active_height_pixels - 1u, 0x0000u);
+        result = kct_display_with_mcu_devices_fill_rectangle(display, 0u, 0u, display->active_width_pixels - 1u,
+            display->active_height_pixels - 1u, 0x0000u);
     }
 
     if(result == ESP_OK && configuration.backlight_gpio_configured)

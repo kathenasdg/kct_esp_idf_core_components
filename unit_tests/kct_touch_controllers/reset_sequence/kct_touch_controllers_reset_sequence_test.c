@@ -38,8 +38,8 @@ esp_err_t gpio_set_level(gpio_num_t pin, unsigned level)
 void vTaskDelay(TickType_t ticks)
 {
     ++step;
-    kct_unit_test_check((step == 3u && ticks == pdMS_TO_TICKS(10u)) ||
-        (step == 5u && ticks == ready_delay), __FILE__, __LINE__);
+    kct_unit_test_check((step == 3u && ticks == pdMS_TO_TICKS(10u)) || (step == 5u && ticks == ready_delay), __FILE__,
+        __LINE__);
 }
 
 static void check_controller(esp_err_t (*prepare)(gpio_num_t), uint32_t milliseconds)

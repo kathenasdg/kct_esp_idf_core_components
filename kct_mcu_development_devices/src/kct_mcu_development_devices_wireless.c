@@ -24,37 +24,35 @@ static esp_err_t kct_mcu_development_devices_check_board_wireless(kct_mcu_develo
 }
 
 /// @brief Check local Wi-Fi without changing its settings.
-esp_err_t kct_mcu_development_devices_check_wifi(
-    kct_mcu_development_devices_wireless_report *report)
+esp_err_t kct_mcu_development_devices_check_wifi(kct_mcu_development_devices_wireless_report *report)
 {
     if(report == NULL)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    const kct_device_configuration_mcu_development_devices_build_configuration
-        *profile = kct_device_configuration_get_mcu_development_devices_build_profile();
+    const kct_device_configuration_mcu_development_devices_build_configuration *profile =
+        kct_device_configuration_get_mcu_development_devices_build_profile();
     if(profile == NULL)
     {
         memset(report, 0, sizeof(*report));
         return ESP_ERR_INVALID_STATE;
     }
 
-    return kct_mcu_development_devices_check_board_wireless(
-        report, profile->wifi_support, kct_esp_microcontrollers_check_wifi);
+    return kct_mcu_development_devices_check_board_wireless(report, profile->wifi_support,
+        kct_esp_microcontrollers_check_wifi);
 }
 
 /// @brief Check local Bluetooth Classic without changing the driver.
-esp_err_t kct_mcu_development_devices_check_bluetooth_classic(
-    kct_mcu_development_devices_wireless_report *report)
+esp_err_t kct_mcu_development_devices_check_bluetooth_classic(kct_mcu_development_devices_wireless_report *report)
 {
     if(report == NULL)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    const kct_device_configuration_mcu_development_devices_build_configuration
-        *profile = kct_device_configuration_get_mcu_development_devices_build_profile();
+    const kct_device_configuration_mcu_development_devices_build_configuration *profile =
+        kct_device_configuration_get_mcu_development_devices_build_profile();
     if(profile == NULL)
     {
         memset(report, 0, sizeof(*report));
@@ -67,8 +65,7 @@ esp_err_t kct_mcu_development_devices_check_bluetooth_classic(
 }
 
 /// @brief Check local BLE without changing the driver.
-esp_err_t kct_mcu_development_devices_check_bluetooth_ble(
-    kct_mcu_development_devices_wireless_report *report)
+esp_err_t kct_mcu_development_devices_check_bluetooth_ble(kct_mcu_development_devices_wireless_report *report)
 {
     if(report == NULL)
     {
@@ -89,8 +86,7 @@ esp_err_t kct_mcu_development_devices_check_bluetooth_ble(
 }
 
 /// @brief Explain the profile capability in simple English.
-const char *kct_mcu_development_devices_get_wireless_support_name(
-    kct_mcu_development_devices_wireless_support support)
+const char *kct_mcu_development_devices_get_wireless_support_name(kct_mcu_development_devices_wireless_support support)
 {
     switch(support)
     {

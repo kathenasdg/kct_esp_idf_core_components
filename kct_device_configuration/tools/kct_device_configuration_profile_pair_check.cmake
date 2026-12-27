@@ -6,19 +6,18 @@
 # License: GPL-3.0-or-later
 #
 
-# Check that an integrated display device is not paired with a different
-# named microcontroller board at configuration time.
+# Check that an integrated display device is not paired with a different named microcontroller board at configuration
+# time.
 #
-# The display YAML schema has a single boolean integrated_controller field.
-# Read only the explicit value 1; full profile validation remains the
-# responsibility of the host-side YAML generators.
+# The display YAML schema has a single boolean integrated_controller field. Read only the explicit value 1; full profile
+# validation remains the responsibility of the host-side YAML generators.
 
 file(STRINGS "${_kct_display_with_mcu_devices_yaml}"
     _kct_integrated_controller_entries
     REGEX "^[ \t]*integrated_controller:[ \t]*1([ \t]*#.*)?[ \t]*$")
 
-# A generic board declares no specific hardware identity. For a named board, an integrated display's
-# device identity must match the board identity.
+# A generic board declares no specific hardware identity. For a named board, an integrated display's device identity
+# must match the board identity.
 if(_kct_integrated_controller_entries AND
    NOT "${KCT_MCU_DEVELOPMENT_DEVICES_PROFILE}" STREQUAL "generic" AND
    NOT "${KCT_DISPLAY_WITH_MCU_DEVICES_PROFILE}" STREQUAL "${KCT_MCU_DEVELOPMENT_DEVICES_PROFILE}")

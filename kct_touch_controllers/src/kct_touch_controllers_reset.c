@@ -17,8 +17,7 @@
 
 /// @brief Perform a GPIO reset pulse using the known controller startup delay.
 /// @note Board-specific GPIO assignment remains the caller's responsibility.
-static esp_err_t kct_touch_controllers_reset_active_low(gpio_num_t reset_gpio_number,
-    uint32_t ready_delay_milliseconds)
+static esp_err_t kct_touch_controllers_reset_active_low(gpio_num_t reset_gpio_number, uint32_t ready_delay_milliseconds)
 {
     if(!GPIO_IS_VALID_OUTPUT_GPIO(reset_gpio_number))
     {

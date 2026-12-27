@@ -6,8 +6,8 @@
 # License: GPL-3.0-or-later
 #
 
-# Component: kct_mcu_development_devices
-# Runtime MCU board mapping; YAML generation is owned by kct_device_configuration.
+# Component: kct_mcu_development_devices Runtime MCU board mapping; YAML generation is owned by
+# kct_device_configuration.
 
 idf_component_register(
     SRCS

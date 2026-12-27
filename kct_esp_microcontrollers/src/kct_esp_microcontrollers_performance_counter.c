@@ -17,11 +17,10 @@ int64_t kct_esp_microcontrollers_begin_performance_counter(void)
     return esp_timer_get_time();
 }
 
-void kct_esp_microcontrollers_end_performance_counter(
-    kct_esp_microcontrollers_performance_counter *counter, int64_t start_microseconds)
+void kct_esp_microcontrollers_end_performance_counter(kct_esp_microcontrollers_performance_counter *counter,
+    int64_t start_microseconds)
 {
-    kct_esp_microcontrollers_record_performance_counter(counter,
-        (uint64_t)(esp_timer_get_time() - start_microseconds));
+    kct_esp_microcontrollers_record_performance_counter(counter, (uint64_t)(esp_timer_get_time() - start_microseconds));
 }
 
 // End of file.

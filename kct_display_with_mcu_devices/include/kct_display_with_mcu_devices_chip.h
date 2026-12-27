@@ -24,7 +24,6 @@ esp_err_t kct_display_with_mcu_devices_chip_set_rotation(kct_display_with_mcu_de
     kct_display_with_mcu_devices_rotation rotation);
 
 /// @brief Send caller-owned startup commands without retaining their buffers.
-esp_err_t kct_display_with_mcu_devices_chip_run_initialization_table(
-    kct_display_with_mcu_devices *display);
+esp_err_t kct_display_with_mcu_devices_chip_run_initialization_table(kct_display_with_mcu_devices *display);
 
 // End of file.

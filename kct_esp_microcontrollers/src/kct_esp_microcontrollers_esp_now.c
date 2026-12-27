@@ -16,12 +16,12 @@
 #include "kct_esp_microcontrollers.h"
 
 // CMake selects this implementation only for a build with local Wi-Fi.
-// A separate unavailable implementation handles targets without that
-// driver. No compile-time branches are needed inside these C functions.
+// A separate unavailable implementation handles targets without that driver. No compile-time branches are needed inside
+// these C functions.
 
 /// @brief Keep a driver failure and its error code in one place.
-static esp_err_t kct_esp_microcontrollers_esp_now_driver_failure(
-    kct_esp_microcontrollers_esp_now_snapshot *information, esp_err_t result)
+static esp_err_t kct_esp_microcontrollers_esp_now_driver_failure(kct_esp_microcontrollers_esp_now_snapshot *information,
+    esp_err_t result)
 {
     information->state = KCT_ESP_MICROCONTROLLERS_ESP_NOW_ERROR;
     information->error = result;
@@ -30,8 +30,7 @@ static esp_err_t kct_esp_microcontrollers_esp_now_driver_failure(
 }
 
 /// @brief Inspect Wi-Fi and ESP-NOW after chip and build checks have passed.
-static esp_err_t kct_esp_microcontrollers_check_local_esp_now(
-    kct_esp_microcontrollers_esp_now_snapshot *information)
+static esp_err_t kct_esp_microcontrollers_check_local_esp_now(kct_esp_microcontrollers_esp_now_snapshot *information)
 {
     wifi_mode_t mode = WIFI_MODE_NULL;
     esp_err_t result = esp_wifi_get_mode(&mode);
@@ -101,8 +100,7 @@ static esp_err_t kct_esp_microcontrollers_check_local_esp_now(
 }
 
 /// @brief Inspect ESP-NOW without starting Wi-Fi or changing its state.
-esp_err_t kct_esp_microcontrollers_inspect_esp_now(
-    kct_esp_microcontrollers_esp_now_snapshot *information)
+esp_err_t kct_esp_microcontrollers_inspect_esp_now(kct_esp_microcontrollers_esp_now_snapshot *information)
 {
     if(information == NULL)
     {

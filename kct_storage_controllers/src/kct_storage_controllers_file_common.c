@@ -24,10 +24,8 @@ static bool kct_storage_controllers_file_filename_is_valid(const char *name)
     {
         char character = name[index];
 
-        if(!((character >= 'a' && character <= 'z') ||
-            (character >= 'A' && character <= 'Z') ||
-            (character >= '0' && character <= '9') ||
-            character == '_' || character == '-' || character == '.'))
+        if(!((character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
+                (character >= '0' && character <= '9') || character == '_' || character == '-' || character == '.'))
         {
             return false;
         }
@@ -36,8 +34,8 @@ static bool kct_storage_controllers_file_filename_is_valid(const char *name)
     return true;
 }
 
-esp_err_t kct_storage_controllers_file_make_path(const char *mount_point, const char *filename,
-    char *path, size_t capacity)
+esp_err_t kct_storage_controllers_file_make_path(const char *mount_point, const char *filename, char *path,
+    size_t capacity)
 {
     if(mount_point == NULL || path == NULL || !kct_storage_controllers_file_filename_is_valid(filename))
     {
@@ -53,8 +51,7 @@ esp_err_t kct_storage_controllers_file_make_path(const char *mount_point, const 
     return (size_t)written >= capacity ? ESP_ERR_INVALID_SIZE : ESP_OK;
 }
 
-esp_err_t kct_storage_controllers_file_write_text(FILE *file, const char *contents, size_t length,
-    bool flush)
+esp_err_t kct_storage_controllers_file_write_text(FILE *file, const char *contents, size_t length, bool flush)
 {
     if(file == NULL)
     {
@@ -81,8 +78,7 @@ esp_err_t kct_storage_controllers_file_write_text(FILE *file, const char *conten
     return success ? ESP_OK : ESP_FAIL;
 }
 
-esp_err_t kct_storage_controllers_file_read_text(FILE *file, char *contents, size_t capacity,
-    bool strict_close)
+esp_err_t kct_storage_controllers_file_read_text(FILE *file, char *contents, size_t capacity, bool strict_close)
 {
     if(file == NULL || contents == NULL || capacity == 0u)
     {

@@ -4,8 +4,8 @@ Repository: KCT Framework Core Components.
 
 Default branch: production
 
-A framework of reusable components built on Espressif's ESP-IDF framework and other libraries,
-supporting the development of embedded libraries and applications.
+A framework of reusable components built on Espressif's ESP-IDF framework and other libraries, supporting the
+development of embedded libraries and applications.
 
 ## Components
 
@@ -27,8 +27,8 @@ supporting the development of embedded libraries and applications.
 | `kct_touch_controllers` | Touch controller detection, configuration and contact reporting. |
 | `kct_touch_display_and_mcu_development_devices` | Coordinated touch, display and microcontroller hardware integration. |
 
-Primary interfaces are in each component's `include/` directory. The component-specific header
-is the usual entry point; specialised object families may provide additional headers.
+Primary interfaces are in each component's `include/` directory. The component-specific header is the usual entry point;
+specialised object families may provide additional headers.
 
 Debug is the default build profile; balanced release is optional.
 

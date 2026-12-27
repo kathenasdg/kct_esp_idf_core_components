@@ -16,8 +16,8 @@
 #include "esp_err.h"
 
 /// @brief Text calls handle small files; streams handle larger files.
-/// @details These are per-call limits, not limits on the size of an SD card. Include one extra
-/// byte for the end marker when reading a text file.
+/// @details These are per-call limits, not limits on the size of an SD card. Include one extra byte for the end marker
+/// when reading a text file.
 enum
 {
     KCT_STORAGE_CONTROLLERS_MAX_TEXT_BYTES = 65536,
@@ -25,8 +25,8 @@ enum
 };
 
 /// @brief Find the text length without searching beyond the allowed size.
-/// @details A text write needs a valid zero-terminated string. The caller must keep the source
-/// buffer accessible until the check has finished.
+/// @details A text write needs a valid zero-terminated string. The caller must keep the source buffer accessible until
+/// the check has finished.
 /// @return ESP_ERR_INVALID_SIZE when the text exceeds 64 KiB.
 static inline esp_err_t kct_storage_controllers_check_text_size(const char *text, size_t *length)
 {
@@ -49,8 +49,7 @@ static inline esp_err_t kct_storage_controllers_check_text_size(const char *text
 
 /// @brief Check a caller's text output buffer before accessing a file.
 /// @details No text transfer can exceed the limit, including its end marker.
-static inline esp_err_t kct_storage_controllers_check_text_capacity(const char *data,
-    size_t capacity)
+static inline esp_err_t kct_storage_controllers_check_text_capacity(const char *data, size_t capacity)
 {
     if(data == NULL || capacity == 0u)
     {
@@ -67,8 +66,7 @@ static inline esp_err_t kct_storage_controllers_check_text_capacity(const char *
 
 /// @brief Reject an oversized binary request before any file access.
 /// @details Empty transfers remain valid. Transfer larger files in chunks.
-static inline esp_err_t kct_storage_controllers_check_stream_size(const uint8_t *data,
-    size_t length)
+static inline esp_err_t kct_storage_controllers_check_stream_size(const uint8_t *data, size_t length)
 {
     if(length != 0u && data == NULL)
     {

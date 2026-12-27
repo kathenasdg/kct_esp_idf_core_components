@@ -16,8 +16,8 @@
 esp_err_t kct_display_with_mcu_devices_st7701s_initialize(kct_display_with_mcu_devices *display);
 
 /// @brief Send nine-bit ST7701S command and data frames before RGB scanout.
-esp_err_t kct_display_with_mcu_devices_st7701s_write_command(kct_display_with_mcu_devices *display,
-    uint8_t command, const uint8_t *data_bytes, size_t data_size);
+esp_err_t kct_display_with_mcu_devices_st7701s_write_command(kct_display_with_mcu_devices *display, uint8_t command,
+    const uint8_t *data_bytes, size_t data_size);
 
 /// @brief Require ST7701S RGB scanout with panel-provided timing and commands.
 esp_err_t kct_display_with_mcu_devices_st7701s_validate_configuration(

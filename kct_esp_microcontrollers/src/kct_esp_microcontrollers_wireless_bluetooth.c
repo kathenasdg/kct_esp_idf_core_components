@@ -13,10 +13,10 @@
 #include "kct_esp_microcontrollers_wireless_internal.h"
 
 /// @brief Inspect controller state for a Bluetooth mode built in this image.
-/// @details An uninitialised or stopped controller is a known state, not a failure. No Bluetooth
-/// stack is started by this query.
-esp_err_t kct_esp_microcontrollers_wireless_check_bluetooth(
-    kct_esp_microcontrollers_wireless_information *information, uint32_t feature)
+/// @details An uninitialised or stopped controller is a known state, not a failure. No Bluetooth stack is started by
+/// this query.
+esp_err_t kct_esp_microcontrollers_wireless_check_bluetooth(kct_esp_microcontrollers_wireless_information *information,
+    uint32_t feature)
 {
     if(information == NULL)
     {

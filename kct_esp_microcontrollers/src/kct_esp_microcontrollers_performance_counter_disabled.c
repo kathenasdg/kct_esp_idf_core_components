@@ -15,8 +15,8 @@ int64_t kct_esp_microcontrollers_begin_performance_counter(void)
     return 0;
 }
 
-void kct_esp_microcontrollers_end_performance_counter(
-    kct_esp_microcontrollers_performance_counter *counter, int64_t start_microseconds)
+void kct_esp_microcontrollers_end_performance_counter(kct_esp_microcontrollers_performance_counter *counter,
+    int64_t start_microseconds)
 {
     (void)counter;
     (void)start_microseconds;

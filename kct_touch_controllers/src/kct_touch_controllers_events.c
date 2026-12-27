@@ -11,13 +11,11 @@
 #include "kct_touch_controllers.h"
 
 /// @brief Rotate coordinates without storing a transformed point array.
-esp_err_t kct_touch_controllers_transform_point(kct_touch_controllers_point *point,
-    uint16_t original_width, uint16_t original_height, uint8_t clockwise_quarter_turns)
+esp_err_t kct_touch_controllers_transform_point(kct_touch_controllers_point *point, uint16_t original_width,
+    uint16_t original_height, uint8_t clockwise_quarter_turns)
 {
-    if(point == NULL || original_width == 0u || original_height == 0u ||
-        clockwise_quarter_turns > 3u ||
-        point->x_position >= original_width ||
-        point->y_position >= original_height)
+    if(point == NULL || original_width == 0u || original_height == 0u || clockwise_quarter_turns > 3u ||
+        point->x_position >= original_width || point->y_position >= original_height)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -47,8 +45,7 @@ esp_err_t kct_touch_controllers_transform_point(kct_touch_controllers_point *poi
 
 /// @brief Convert successive polls into a lightweight user-facing event.
 esp_err_t kct_touch_controllers_get_event(kct_touch_controllers_event_state *state,
-    const kct_touch_controllers_point *points, size_t count,
-    kct_touch_controllers_event *event)
+    const kct_touch_controllers_point *points, size_t count, kct_touch_controllers_event *event)
 {
     if(state == NULL || event == NULL || (count != 0u && points == NULL))
     {
@@ -68,8 +65,7 @@ esp_err_t kct_touch_controllers_get_event(kct_touch_controllers_event_state *sta
     }
     else if(pressed && state->previously_pressed)
     {
-        if(state->previous.contact_identifier !=
-            points[0].contact_identifier)
+        if(state->previous.contact_identifier != points[0].contact_identifier)
         {
             *event = KCT_TOUCH_CONTROLLERS_EVENT_PRESS;
         }
@@ -93,31 +89,28 @@ esp_err_t kct_touch_controllers_get_event(kct_touch_controllers_event_state *sta
 static bool kct_touch_controllers_point_has_moved(const kct_touch_controllers_point *previous,
     const kct_touch_controllers_point *current, uint16_t minimum)
 {
-    uint32_t horizontal = previous->x_position > current->x_position ?
-        previous->x_position - current->x_position :
+    uint32_t horizontal = previous->x_position > current->x_position ? previous->x_position - current->x_position :
         current->x_position - previous->x_position;
-    uint32_t vertical = previous->y_position > current->y_position ?
-        previous->y_position - current->y_position :
+    uint32_t vertical = previous->y_position > current->y_position ? previous->y_position - current->y_position :
         current->y_position - previous->y_position;
 
     return horizontal >= minimum || vertical >= minimum;
 }
 
 esp_err_t kct_touch_controllers_get_filtered_event(kct_touch_controllers_filter_state *state,
-    const kct_touch_controllers_filter_configuration *configuration,
-    const kct_touch_controllers_point *points, size_t count, kct_touch_controllers_event *event)
+    const kct_touch_controllers_filter_configuration *configuration, const kct_touch_controllers_point *points,
+    size_t count, kct_touch_controllers_event *event)
 {
     if(state == NULL || event == NULL || (count != 0u && points == NULL))
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    const uint8_t stable = configuration != NULL &&
-        configuration->stable_sample_count > 1u ?
-        configuration->stable_sample_count : 1u;
-    const uint16_t minimum = configuration != NULL &&
-        configuration->minimum_movement_pixels > 1u ?
-        configuration->minimum_movement_pixels : 1u;
+    const uint8_t stable =
+        configuration != NULL && configuration->stable_sample_count > 1u ? configuration->stable_sample_count : 1u;
+    const uint16_t minimum = configuration != NULL && configuration->minimum_movement_pixels > 1u ?
+        configuration->minimum_movement_pixels :
+        1u;
     const bool pressed = count != 0u && points[0].is_pressed;
     *event = KCT_TOUCH_CONTROLLERS_EVENT_NONE;
 
@@ -143,8 +136,7 @@ esp_err_t kct_touch_controllers_get_filtered_event(kct_touch_controllers_filter_
     }
     state->release_sample_count = 0u;
 
-    if(state->events.previously_pressed && state->events.previous.contact_identifier ==
-        points[0].contact_identifier)
+    if(state->events.previously_pressed && state->events.previous.contact_identifier == points[0].contact_identifier)
     {
         state->candidate_sample_count = 0u;
         if(kct_touch_controllers_point_has_moved(&state->events.previous, &points[0], minimum))
@@ -156,8 +148,7 @@ esp_err_t kct_touch_controllers_get_filtered_event(kct_touch_controllers_filter_
         return ESP_OK;
     }
 
-    if(state->candidate_sample_count == 0u || state->candidate.contact_identifier !=
-        points[0].contact_identifier)
+    if(state->candidate_sample_count == 0u || state->candidate.contact_identifier != points[0].contact_identifier)
     {
         state->candidate = points[0];
         state->candidate_sample_count = 1u;

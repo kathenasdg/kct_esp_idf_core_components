@@ -22,11 +22,10 @@
 #include "kct_storage_controllers_file_common.h"
 #include "kct_device_configuration_mcu_development_devices.h"
 
-// The board schema stores ESP-IDF's SPI host indices without importing the SPI driver into every
-// component that reads the generated MCU profile. Catch accidental ABI drift at compile time rather
-// than selecting a wrong bus.
-_Static_assert(KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI2 ==
-    (int)SPI2_HOST, "Board SPI host indices must match ESP-IDF");
+// The board schema stores ESP-IDF's SPI host indices without importing the SPI driver into every component that reads
+// the generated MCU profile. Catch accidental ABI drift at compile time rather than selecting a wrong bus.
+_Static_assert(KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI2 == (int)SPI2_HOST,
+    "Board SPI host indices must match ESP-IDF");
 
 /// @brief Keep filesystem paths on the stack with a known maximum length.
 enum
@@ -63,9 +62,8 @@ static bool kct_storage_controllers_sdcard_mount_path_is_valid(const char *path)
 }
 
 /// @brief Construct a bounded absolute path without storing a heap string.
-static esp_err_t kct_storage_controllers_sdcard_make_path(
-    const kct_storage_controllers_sdcard *storage, const char *filename, char *path,
-    size_t capacity)
+static esp_err_t kct_storage_controllers_sdcard_make_path(const kct_storage_controllers_sdcard *storage,
+    const char *filename, char *path, size_t capacity)
 {
     if(storage == NULL || !storage->mounted)
     {
@@ -78,9 +76,8 @@ static esp_err_t kct_storage_controllers_sdcard_make_path(
 }
 
 /// @brief Reserve an active file operation before reading mount state.
-/// @details This guard closes the race between fopen() and unmounting. The const APIs still modify
-/// the caller-owned instance's internal counters; the object itself must therefore be created as
-/// mutable storage.
+/// @details This guard closes the race between fopen() and unmounting. The const APIs still modify the caller-owned
+/// instance's internal counters; the object itself must therefore be created as mutable storage.
 static esp_err_t kct_storage_controllers_sdcard_begin_operation(const kct_storage_controllers_sdcard *storage)
 {
     if(storage == NULL)
@@ -88,8 +85,8 @@ static esp_err_t kct_storage_controllers_sdcard_begin_operation(const kct_storag
         return ESP_ERR_INVALID_ARG;
     }
 
-    // The public const pointer describes the user's view of a volume. Only the internal atomic
-    // bookkeeping is modified by the implementation.
+    // The public const pointer describes the user's view of a volume. Only the internal atomic bookkeeping is modified
+    // by the implementation.
     kct_storage_controllers_sdcard *instance = (kct_storage_controllers_sdcard *)storage;
 
     if(atomic_load(&instance->closing))
@@ -151,35 +148,29 @@ esp_err_t kct_storage_controllers_sdcard_initialize(kct_storage_controllers_sdca
         return ESP_ERR_INVALID_STATE;
     }
 
-    // Check the selected controller against the ESP-IDF target's actual host enumeration, before
-    // touching pins or allocating any SPI bus. SPI3 is absent from SPI_HOST_MAX on smaller ESP
-    // chips.
+    // Check the selected controller against the ESP-IDF target's actual host enumeration, before touching pins or
+    // allocating any SPI bus. SPI3 is absent from SPI_HOST_MAX on smaller ESP chips.
     if(configuration->host_id < SPI2_HOST || configuration->host_id >= SPI_HOST_MAX)
     {
         return ESP_ERR_NOT_SUPPORTED;
     }
 
-    if(!kct_storage_controllers_sdcard_mount_path_is_valid(
-        configuration->mount_point) ||
+    if(!kct_storage_controllers_sdcard_mount_path_is_valid(configuration->mount_point) ||
         configuration->maximum_open_files == 0u ||
-        !kct_storage_controllers_sdcard_gpio_is_valid(
-            configuration->chip_select_gpio_number, true) ||
-        !kct_storage_controllers_sdcard_gpio_is_valid(
-            configuration->clock_gpio_number, true) ||
-        !kct_storage_controllers_sdcard_gpio_is_valid(
-            configuration->mosi_gpio_number, true) ||
-        !kct_storage_controllers_sdcard_gpio_is_valid(
-            configuration->miso_gpio_number, false))
+        !kct_storage_controllers_sdcard_gpio_is_valid(configuration->chip_select_gpio_number, true) ||
+        !kct_storage_controllers_sdcard_gpio_is_valid(configuration->clock_gpio_number, true) ||
+        !kct_storage_controllers_sdcard_gpio_is_valid(configuration->mosi_gpio_number, true) ||
+        !kct_storage_controllers_sdcard_gpio_is_valid(configuration->miso_gpio_number, false))
     {
         return ESP_ERR_INVALID_ARG;
     }
 
     if(configuration->chip_select_gpio_number == configuration->clock_gpio_number ||
-            configuration->chip_select_gpio_number == configuration->mosi_gpio_number ||
-            configuration->chip_select_gpio_number == configuration->miso_gpio_number ||
-            configuration->clock_gpio_number == configuration->mosi_gpio_number ||
-            configuration->clock_gpio_number == configuration->miso_gpio_number ||
-            configuration->mosi_gpio_number == configuration->miso_gpio_number)
+        configuration->chip_select_gpio_number == configuration->mosi_gpio_number ||
+        configuration->chip_select_gpio_number == configuration->miso_gpio_number ||
+        configuration->clock_gpio_number == configuration->mosi_gpio_number ||
+        configuration->clock_gpio_number == configuration->miso_gpio_number ||
+        configuration->mosi_gpio_number == configuration->miso_gpio_number)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -196,9 +187,8 @@ esp_err_t kct_storage_controllers_sdcard_initialize(kct_storage_controllers_sdca
 
     esp_err_t result = ESP_OK;
 
-    // An existing host belongs to its creator. Mounting a device onto a borrowed bus must not call
-    // spi_bus_initialize() a second time. Only an independently created host is released by this
-    // instance.
+    // An existing host belongs to its creator. Mounting a device onto a borrowed bus must not call spi_bus_initialize()
+    // a second time. Only an independently created host is released by this instance.
     if(!configuration->borrow_spi_bus)
     {
         result = spi_bus_initialize(configuration->host_id, &bus_config, SPI_DMA_CH_AUTO);
@@ -253,8 +243,7 @@ esp_err_t kct_storage_controllers_sdcard_initialize(kct_storage_controllers_sdca
 }
 
 /// @brief Read the SD-card connections from the generated MCU-board object.
-esp_err_t kct_storage_controllers_sdcard_initialize_from_build_profile(
-    kct_storage_controllers_sdcard *storage)
+esp_err_t kct_storage_controllers_sdcard_initialize_from_build_profile(kct_storage_controllers_sdcard *storage)
 {
     if(storage == NULL)
     {
@@ -266,7 +255,7 @@ esp_err_t kct_storage_controllers_sdcard_initialize_from_build_profile(
 
     if(profile == NULL ||
         (profile->sd_card_spi_host != KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI2 &&
-        profile->sd_card_spi_host != KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI3))
+            profile->sd_card_spi_host != KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI3))
     {
         return ESP_ERR_NOT_SUPPORTED;
     }
@@ -281,24 +270,18 @@ esp_err_t kct_storage_controllers_sdcard_initialize_from_build_profile(
         return result;
     }
 
-    configuration.chip_select_gpio_number =
-        pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CHIP_SELECT];
-    configuration.mosi_gpio_number =
-        pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_COMMAND];
-    configuration.clock_gpio_number =
-        pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CLOCK];
-    configuration.miso_gpio_number =
-        pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_DATA_ZERO];
+    configuration.chip_select_gpio_number = pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CHIP_SELECT];
+    configuration.mosi_gpio_number = pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_COMMAND];
+    configuration.clock_gpio_number = pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CLOCK];
+    configuration.miso_gpio_number = pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_DATA_ZERO];
 
-    // Profile values map to ESP-IDF's SPI2/SPI3 indices. Do not guess a controller from the number
-    // of peripherals; the mount checks the target's SPI_HOST_MAX before acquiring resources.
+    // Profile values map to ESP-IDF's SPI2/SPI3 indices. Do not guess a controller from the number of peripherals; the
+    // mount checks the target's SPI_HOST_MAX before acquiring resources.
     configuration.host_id = (spi_host_device_t)profile->sd_card_spi_host;
 
     // A generic or incomplete YAML is not a physical SD-card pinout.
-    if(configuration.chip_select_gpio_number == GPIO_NUM_NC ||
-        configuration.mosi_gpio_number == GPIO_NUM_NC ||
-        configuration.clock_gpio_number == GPIO_NUM_NC ||
-        configuration.miso_gpio_number == GPIO_NUM_NC)
+    if(configuration.chip_select_gpio_number == GPIO_NUM_NC || configuration.mosi_gpio_number == GPIO_NUM_NC ||
+        configuration.clock_gpio_number == GPIO_NUM_NC || configuration.miso_gpio_number == GPIO_NUM_NC)
     {
         return ESP_ERR_NOT_SUPPORTED;
     }
@@ -307,16 +290,15 @@ esp_err_t kct_storage_controllers_sdcard_initialize_from_build_profile(
 }
 
 /// @brief Unmount the card before releasing a bus owned by this driver.
-esp_err_t kct_storage_controllers_sdcard_deinitialize(
-    kct_storage_controllers_sdcard *storage)
+esp_err_t kct_storage_controllers_sdcard_deinitialize(kct_storage_controllers_sdcard *storage)
 {
     if(storage == NULL)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    // Only one shutdown owns the volume. File operations double-check this flag after reserving a
-    // slot, so they cannot touch a released FAT mount.
+    // Only one shutdown owns the volume. File operations double-check this flag after reserving a slot, so they cannot
+    // touch a released FAT mount.
     if(atomic_exchange(&storage->closing, true))
     {
         return ESP_ERR_INVALID_STATE;
@@ -328,11 +310,10 @@ esp_err_t kct_storage_controllers_sdcard_deinitialize(
     {
         result = ESP_ERR_INVALID_STATE;
     }
-    else if(atomic_load(&storage->active_operations) != 0u ||
-        atomic_load(&storage->open_streams) != 0u)
+    else if(atomic_load(&storage->active_operations) != 0u || atomic_load(&storage->open_streams) != 0u)
     {
-        // An open stream or a text operation still uses the filesystem. Preserve the mount, release
-        // the shutdown gate, and allow a retry.
+        // An open stream or a text operation still uses the filesystem. Preserve the mount, release the shutdown gate,
+        // and allow a retry.
         result = ESP_ERR_INVALID_STATE;
     }
     else
@@ -359,15 +340,15 @@ esp_err_t kct_storage_controllers_sdcard_deinitialize(
         }
     }
 
-    // If a hardware cleanup failed, ownership remains recorded. Returning to the usable state lets
-    // the caller retry deinitialisation safely.
+    // If a hardware cleanup failed, ownership remains recorded. Returning to the usable state lets the caller retry
+    // deinitialisation safely.
     atomic_store(&storage->closing, false);
     return result;
 }
 
 /// @brief Write a text file, checking the write result and close status.
-esp_err_t kct_storage_controllers_sdcard_write_text(const kct_storage_controllers_sdcard *storage,
-    const char *filename, const char *contents)
+esp_err_t kct_storage_controllers_sdcard_write_text(const kct_storage_controllers_sdcard *storage, const char *filename,
+    const char *contents)
 {
     // Reject an oversized write before opening or replacing the file.
     size_t length = 0u;
@@ -404,11 +385,10 @@ esp_err_t kct_storage_controllers_sdcard_write_text(const kct_storage_controller
 }
 
 /// @brief Stage a replacement file and publish it only after synchronisation.
-/// @details The current file is not opened or truncated. A failed publish leaves it untouched;
-/// leftover staging data is removed where possible.
-/// @note FAT rename semantics depend on ESP-IDF configuration. Replacing an existing filename may
-/// return ESP_FAIL rather than being atomic. Power-loss durability is not guaranteed by FAT or by
-/// the SD card hardware.
+/// @details The current file is not opened or truncated. A failed publish leaves it untouched; leftover staging data is
+/// removed where possible.
+/// @note FAT rename semantics depend on ESP-IDF configuration. Replacing an existing filename may return ESP_FAIL
+/// rather than being atomic. Power-loss durability is not guaranteed by FAT or by the SD card hardware.
 esp_err_t kct_storage_controllers_sdcard_write_text_staged(const kct_storage_controllers_sdcard *storage,
     const char *filename, const char *contents)
 {
@@ -428,8 +408,7 @@ esp_err_t kct_storage_controllers_sdcard_write_text_staged(const kct_storage_con
 
     char destination[KCT_STORAGE_CONTROLLERS_SDCARD_PATH_CAPACITY] = {0};
     char staging[KCT_STORAGE_CONTROLLERS_SDCARD_PATH_CAPACITY] = {0};
-    result = kct_storage_controllers_sdcard_make_path(storage, filename, destination,
-        sizeof(destination));
+    result = kct_storage_controllers_sdcard_make_path(storage, filename, destination, sizeof(destination));
 
     if(result == ESP_OK)
     {
@@ -442,8 +421,8 @@ esp_err_t kct_storage_controllers_sdcard_write_text_staged(const kct_storage_con
 
     if(result == ESP_OK)
     {
-        // Take ownership only if this call created the staging file. An existing
-        // file could contain caller data or belong to an earlier interrupted write.
+        // Take ownership only if this call created the staging file. An existing file could contain caller data or
+        // belong to an earlier interrupted write.
         int descriptor = open(staging, O_WRONLY | O_CREAT | O_EXCL, 0666);
         FILE *file = descriptor < 0 ? NULL : fdopen(descriptor, "w");
         if(file == NULL)
@@ -488,8 +467,8 @@ esp_err_t kct_storage_controllers_sdcard_write_text_staged(const kct_storage_con
 }
 
 /// @brief Read an entire text file and explicitly reject truncation.
-esp_err_t kct_storage_controllers_sdcard_read_text(const kct_storage_controllers_sdcard *storage,
-    const char *filename, char *contents, size_t capacity)
+esp_err_t kct_storage_controllers_sdcard_read_text(const kct_storage_controllers_sdcard *storage, const char *filename,
+    char *contents, size_t capacity)
 {
     esp_err_t size_result = kct_storage_controllers_check_text_capacity(contents, capacity);
     if(size_result != ESP_OK)
@@ -525,8 +504,7 @@ esp_err_t kct_storage_controllers_sdcard_read_text(const kct_storage_controllers
 }
 
 /// @brief Return the borrowed mount-point string while mounted.
-const char *kct_storage_controllers_sdcard_get_mount_point(
-    const kct_storage_controllers_sdcard *storage)
+const char *kct_storage_controllers_sdcard_get_mount_point(const kct_storage_controllers_sdcard *storage)
 {
     if(kct_storage_controllers_sdcard_begin_operation(storage) != ESP_OK)
     {
@@ -540,8 +518,8 @@ const char *kct_storage_controllers_sdcard_get_mount_point(
 }
 
 /// @brief Return the logical mount state without accessing the SPI bus.
-kct_storage_controllers_sdcard_status
-kct_storage_controllers_sdcard_get_status(const kct_storage_controllers_sdcard *storage)
+kct_storage_controllers_sdcard_status kct_storage_controllers_sdcard_get_status(
+    const kct_storage_controllers_sdcard *storage)
 {
     if(kct_storage_controllers_sdcard_begin_operation(storage) != ESP_OK)
     {
@@ -592,8 +570,8 @@ esp_err_t kct_storage_controllers_sdcard_stream_open(kct_storage_controllers_sdc
         }
         else
         {
-            // Count the stream BEFORE dropping the operation reservation. That prevents shutdown
-            // between fopen and publishing ownership.
+            // Count the stream BEFORE dropping the operation reservation. That prevents shutdown between fopen and
+            // publishing ownership.
             atomic_fetch_add(&storage->open_streams, 1u);
             stream->file = file;
             stream->storage = storage;
@@ -606,16 +584,15 @@ esp_err_t kct_storage_controllers_sdcard_stream_open(kct_storage_controllers_sdc
 }
 
 /// @brief Read data from a stream, distinguishing EOF from stream errors.
-esp_err_t kct_storage_controllers_sdcard_stream_read(kct_storage_controllers_sdcard_stream *stream,
-    uint8_t *data, size_t capacity, size_t *bytes_read)
+esp_err_t kct_storage_controllers_sdcard_stream_read(kct_storage_controllers_sdcard_stream *stream, uint8_t *data,
+    size_t capacity, size_t *bytes_read)
 {
     if(bytes_read != NULL)
     {
         *bytes_read = 0u;
     }
 
-    if(stream == NULL || stream->file == NULL || bytes_read == NULL ||
-        stream->writable || data == NULL)
+    if(stream == NULL || stream->file == NULL || bytes_read == NULL || stream->writable || data == NULL)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -683,12 +660,12 @@ esp_err_t kct_storage_controllers_sdcard_stream_close(kct_storage_controllers_sd
 
     int close_result = fclose(stream->file);
 
-    // fclose() invalidates the FILE handle even when it reports a failure. Decrement once and clear
-    // the borrowed references on every close path.
+    // fclose() invalidates the FILE handle even when it reports a failure. Decrement once and clear the borrowed
+    // references on every close path.
     if(stream->storage != NULL)
     {
-        // A stream is registered exactly once by a successful open. Keep this final decrement after
-        // fclose(), not before it.
+        // A stream is registered exactly once by a successful open. Keep this final decrement after fclose(), not
+        // before it.
         atomic_fetch_sub(&stream->storage->open_streams, 1u);
     }
 

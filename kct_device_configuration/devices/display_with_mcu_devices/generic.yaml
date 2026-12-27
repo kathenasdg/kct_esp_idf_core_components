@@ -94,9 +94,8 @@ touch:
   # Whether this profile supports touch at runtime.
   runtime_supported: 0
 
-# Audio belongs to the display board; never guess GPIOs for a template. The generic profile is
-# disabled until the exact hardware is documented. I2S format, channel directions, clock/data wiring
-# and amplifier control.
+# Audio belongs to the display board; never guess GPIOs for a template. The generic profile is disabled until the exact
+# hardware is documented. I2S format, channel directions, clock/data wiring and amplifier control.
 audio:
   # Communication interface.
   interface: none

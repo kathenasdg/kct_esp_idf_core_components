@@ -22,7 +22,8 @@ static TickType_t last_wait_ticks;
 /// @brief Provide one simulated binary semaphore with deterministic nonblocking behaviour.
 SemaphoreHandle_t xSemaphoreCreateBinary(void)
 {
-    if(allocation_fails) {
+    if(allocation_fails)
+    {
         return NULL;
     }
     kct_unit_test_check(!semaphore_live, __FILE__, __LINE__);
@@ -34,7 +35,8 @@ SemaphoreHandle_t xSemaphoreCreateBinary(void)
 int xSemaphoreGive(SemaphoreHandle_t semaphore)
 {
     kct_unit_test_check(semaphore_live && semaphore == &semaphore_instance, __FILE__, __LINE__);
-    if(pending_signal) {
+    if(pending_signal)
+    {
         return pdFALSE;
     }
     pending_signal = true;
@@ -52,7 +54,8 @@ int xSemaphoreTake(SemaphoreHandle_t semaphore, TickType_t ticks)
 {
     kct_unit_test_check(semaphore_live && semaphore == &semaphore_instance, __FILE__, __LINE__);
     last_wait_ticks = ticks;
-    if(!pending_signal) {
+    if(!pending_signal)
+    {
         return pdFALSE;
     }
     pending_signal = false;
@@ -71,34 +74,29 @@ void vSemaphoreDelete(SemaphoreHandle_t semaphore)
 static void test_wake_event(void)
 {
     kct_lvgl_system_event event = {0};
-    kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_lvgl_system_event_initialize(NULL),
-        __FILE__, __LINE__);
-    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_lvgl_system_event_wait(&event, 0u),
-        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_lvgl_system_event_initialize(NULL), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_lvgl_system_event_wait(&event, 0u), __FILE__, __LINE__);
     kct_lvgl_system_event_signal(NULL);
     kct_lvgl_system_event_signal(&event);
     allocation_fails = true;
-    kct_unit_test_check(ESP_ERR_NO_MEM == kct_lvgl_system_event_initialize(&event),
-        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_NO_MEM == kct_lvgl_system_event_initialize(&event), __FILE__, __LINE__);
     kct_unit_test_check(event.semaphore == NULL, __FILE__, __LINE__);
     allocation_fails = false;
     kct_unit_test_check(ESP_OK == kct_lvgl_system_event_initialize(&event), __FILE__, __LINE__);
-    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_lvgl_system_event_initialize(&event),
-        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_lvgl_system_event_initialize(&event), __FILE__, __LINE__);
     kct_lvgl_system_event_signal(&event);
     kct_lvgl_system_event_signal(&event);
     kct_unit_test_check(ESP_OK == kct_lvgl_system_event_wait(&event, 0u), __FILE__, __LINE__);
     kct_unit_test_check(consumed_signals == 1u && last_wait_ticks == 0u, __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_lvgl_system_event_wait(&event, 2000u), __FILE__, __LINE__);
-    kct_unit_test_check(consumed_signals == 1u && last_wait_ticks == pdMS_TO_TICKS(1000u),
-        __FILE__, __LINE__);
+    kct_unit_test_check(consumed_signals == 1u && last_wait_ticks == pdMS_TO_TICKS(1000u), __FILE__, __LINE__);
     bool signalled = true;
-    kct_unit_test_check(ESP_OK == kct_lvgl_system_event_wait_signal(&event, 2u, &signalled) &&
-        !signalled, __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_lvgl_system_event_wait_signal(&event, 2u, &signalled) && !signalled, __FILE__,
+        __LINE__);
     kct_unit_test_check(kct_lvgl_system_event_signal_from_isr(&event), __FILE__, __LINE__);
     kct_unit_test_check(!kct_lvgl_system_event_signal_from_isr(&event), __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_lvgl_system_event_wait_signal(&event, 2u, &signalled) &&
-        signalled, __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_lvgl_system_event_wait_signal(&event, 2u, &signalled) && signalled, __FILE__,
+        __LINE__);
     kct_lvgl_system_event_deinitialize(&event);
     kct_lvgl_system_event_deinitialize(&event);
     kct_unit_test_check(delete_count == 1u && event.semaphore == NULL, __FILE__, __LINE__);

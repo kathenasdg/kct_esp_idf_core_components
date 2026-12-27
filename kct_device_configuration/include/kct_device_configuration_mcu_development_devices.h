@@ -100,9 +100,8 @@ typedef enum
 } kct_mcu_development_devices_wireless_support;
 
 /// @brief SPI host chosen explicitly for an SD card on this board.
-/// @details SPI2 and SPI3 use ESP-IDF's stable host indices, 1 and 2. None means that this board
-/// does not declare an SD-card SPI bus. The actual chip's SPI_HOST_MAX is checked before any bus
-/// is allocated.
+/// @details SPI2 and SPI3 use ESP-IDF's stable host indices, 1 and 2. None means that this board does not declare an
+/// SD-card SPI bus. The actual chip's SPI_HOST_MAX is checked before any bus is allocated.
 typedef enum
 {
     KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_NONE = 0,
@@ -111,8 +110,8 @@ typedef enum
 } kct_mcu_development_devices_sd_card_spi_host;
 
 /// @brief Generated MCU-board identity, pinout and dedicated connections.
-/// @details The selected YAML values are compiled into an immutable object. Unknown or undocumented
-/// GPIO assignments use -1.
+/// @details The selected YAML values are compiled into an immutable object. Unknown or undocumented GPIO assignments
+/// use -1.
 typedef struct
 {
     /// @brief Unique identifier used for selecting this board profile.
@@ -154,15 +153,14 @@ extern const kct_device_configuration_mcu_development_devices_build_configuratio
 /// @details C object represents boards chosen at configure time, not board identified at run time.
 /// @return An immutable MCU-board profile selected for this build.
 const kct_device_configuration_mcu_development_devices_build_configuration *
-    kct_device_configuration_get_mcu_development_devices_build_profile(void);
+kct_device_configuration_get_mcu_development_devices_build_profile(void);
 
 /// @brief Compare a configured chip requirement with a detected chip name.
-/// @details A configured value of any accepts a non-empty detected chip; otherwise chip names mus
-/// match exactly. Missing names are rejected.
+/// @details A configured value of any accepts a non-empty detected chip; otherwise chip names mus match exactly.
+/// Missing names are rejected.
 /// @param configured_chip Requested chip model, or the literal string any.
 /// @param detected_chip Detected chip model name.
 /// @return true if the detected chip satisfies the configured requirement.
-bool kct_device_configuration_chip_is_compatible( const char *configured_chip,
-     const char *detected_chip);
+bool kct_device_configuration_chip_is_compatible(const char *configured_chip, const char *detected_chip);
 
 // End of file.

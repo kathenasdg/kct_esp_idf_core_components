@@ -33,10 +33,8 @@ typedef struct
     uint32_t checksum;
 } kct_storage_controllers_settings_record;
 
-_Static_assert(sizeof(kct_storage_controllers_settings_record) == 140u,
-    "Unexpected settings record size");
-_Static_assert(offsetof(kct_storage_controllers_settings_record, payload) == 6u,
-    "Unexpected settings payload offset");
+_Static_assert(sizeof(kct_storage_controllers_settings_record) == 140u, "Unexpected settings record size");
+_Static_assert(offsetof(kct_storage_controllers_settings_record, payload) == 6u, "Unexpected settings payload offset");
 _Static_assert(offsetof(kct_storage_controllers_settings_record, reserved) == 134u,
     "Unexpected settings reserved offset");
 _Static_assert(offsetof(kct_storage_controllers_settings_record, checksum) == 136u,
@@ -61,8 +59,7 @@ static uint32_t kct_storage_controllers_settings_checksum(const kct_storage_cont
     uint32_t crc = UINT32_MAX;
     for(size_t index = 0u; index < 4u; index++)
     {
-        crc = kct_storage_controllers_settings_crc_byte(crc,
-            (uint8_t)(record->sequence >> (index * 8u)));
+        crc = kct_storage_controllers_settings_crc_byte(crc, (uint8_t)(record->sequence >> (index * 8u)));
     }
 
     crc = kct_storage_controllers_settings_crc_byte(crc, (uint8_t)record->payload_length_bytes);
@@ -104,8 +101,7 @@ static esp_err_t kct_storage_controllers_settings_read_slot(nvs_handle_t handle,
         return ESP_OK;
     }
 
-    if(result == ESP_ERR_NVS_NOT_FOUND || result == ESP_ERR_NVS_TYPE_MISMATCH ||
-        result == ESP_ERR_NVS_INVALID_LENGTH)
+    if(result == ESP_ERR_NVS_NOT_FOUND || result == ESP_ERR_NVS_TYPE_MISMATCH || result == ESP_ERR_NVS_INVALID_LENGTH)
     {
         return ESP_OK;
     }
@@ -114,13 +110,12 @@ static esp_err_t kct_storage_controllers_settings_read_slot(nvs_handle_t handle,
 }
 
 static esp_err_t kct_storage_controllers_settings_read_slots(nvs_handle_t handle,
-    kct_storage_controllers_settings_record *first, bool *has_first,
-        kct_storage_controllers_settings_record *second, bool *has_second)
+    kct_storage_controllers_settings_record *first, bool *has_first, kct_storage_controllers_settings_record *second,
+    bool *has_second)
 {
     esp_err_t result = kct_storage_controllers_settings_read_slot(handle, "slot_a", first, has_first);
 
-    return result == ESP_OK ?
-        kct_storage_controllers_settings_read_slot(handle, "slot_b", second, has_second) : result;
+    return result == ESP_OK ? kct_storage_controllers_settings_read_slot(handle, "slot_b", second, has_second) : result;
 }
 
 /// @brief The caller supplies a namespace, not an arbitrary NVS key.
@@ -140,8 +135,7 @@ static esp_err_t kct_storage_controllers_settings_open(const char *name, nvs_ope
     return nvs_open(name, mode, handle);
 }
 
-esp_err_t kct_storage_controllers_settings_save(
-    const char *namespace_name, const uint8_t *data, size_t length)
+esp_err_t kct_storage_controllers_settings_save(const char *namespace_name, const uint8_t *data, size_t length)
 {
     if(length != 0u && data == NULL)
     {
@@ -172,10 +166,9 @@ esp_err_t kct_storage_controllers_settings_save(
         return result;
     }
 
-    const bool first_is_newer = has_first && (!has_second ||
-        kct_storage_controllers_settings_newer(first.sequence, second.sequence));
-    const uint32_t next_sequence = first_is_newer ? first.sequence + 1u :
-        has_second ? second.sequence + 1u : 1u;
+    const bool first_is_newer =
+        has_first && (!has_second || kct_storage_controllers_settings_newer(first.sequence, second.sequence));
+    const uint32_t next_sequence = first_is_newer ? first.sequence + 1u : has_second ? second.sequence + 1u : 1u;
     const char *target = first_is_newer ? "slot_b" : "slot_a";
     // Both old records have been checked. Reuse one instead of adding a third to the stack.
     memset(&first, 0, sizeof(first));
@@ -198,8 +191,8 @@ esp_err_t kct_storage_controllers_settings_save(
     return result;
 }
 
-esp_err_t kct_storage_controllers_settings_load(const char *namespace_name, uint8_t *data,
-    size_t capacity, size_t *length)
+esp_err_t kct_storage_controllers_settings_load(const char *namespace_name, uint8_t *data, size_t capacity,
+    size_t *length)
 {
     if(length == NULL || (capacity > 0u && data == NULL))
     {
@@ -236,8 +229,9 @@ esp_err_t kct_storage_controllers_settings_load(const char *namespace_name, uint
         return ESP_ERR_NOT_FOUND;
     }
 
-    const kct_storage_controllers_settings_record *newest = has_first && (!has_second ||
-        kct_storage_controllers_settings_newer(first.sequence, second.sequence)) ? &first : &second;
+    const kct_storage_controllers_settings_record *newest =
+        has_first && (!has_second || kct_storage_controllers_settings_newer(first.sequence, second.sequence)) ? &first :
+            &second;
     *length = newest->payload_length_bytes;
     if(newest->payload_length_bytes > capacity)
     {

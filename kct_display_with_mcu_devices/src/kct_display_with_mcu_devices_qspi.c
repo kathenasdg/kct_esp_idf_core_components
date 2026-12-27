@@ -1,8 +1,7 @@
 ///
 /// @file kct_display_with_mcu_devices_qspi.c
 ///
-/// @brief Synchronous SPI2 hardware-QSPI transport for NV3041A and CO5300
-/// displays.
+/// @brief Synchronous SPI2 hardware-QSPI transport for NV3041A and CO5300 displays.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///
@@ -22,16 +21,15 @@
 #include "kct_display_with_mcu_devices_serial_common.h"
 #include "kct_esp_microcontrollers.h"
 
-_Static_assert(KCT_QSPI_BUFFER_COUNT == 1u || KCT_QSPI_BUFFER_COUNT == 2u,
-    "QSPI needs one or two persistent buffers");
+_Static_assert(KCT_QSPI_BUFFER_COUNT == 1u || KCT_QSPI_BUFFER_COUNT == 2u, "QSPI needs one or two persistent buffers");
 
-_Static_assert(KCT_QSPI_CONFIGURED_CHUNK_BYTES >= 64u &&
-    KCT_QSPI_CONFIGURED_CHUNK_BYTES % 4u == 0u, "Invalid QSPI chunk size");
+_Static_assert(KCT_QSPI_CONFIGURED_CHUNK_BYTES >= 64u && KCT_QSPI_CONFIGURED_CHUNK_BYTES % 4u == 0u,
+    "Invalid QSPI chunk size");
 
 enum
 {
-    // Larger DMA blocks reduce setup time for repeated LVGL pixel writes. If an 8 KiB block is
-    // unavailable, the existing fallback tries less.
+    // Larger DMA blocks reduce setup time for repeated LVGL pixel writes. If an 8 KiB block is unavailable, the
+    // existing fallback tries less.
     KCT_QSPI_CHUNK_BYTES = KCT_QSPI_CONFIGURED_CHUNK_BYTES,
     // Register writes and caller-owned scratch memory keep their old limits.
     KCT_QSPI_REGISTER_MAXIMUM_BYTES = 512,
@@ -53,15 +51,14 @@ enum
 /// @note The display records bus ownership so failure cleanup can retry.
 static esp_err_t kct_display_with_mcu_devices_qspi_open_bus(kct_display_with_mcu_devices *display)
 {
-    esp_err_t result =
-        kct_display_with_mcu_devices_serial_common_open_bus(display, true);
+    esp_err_t result = kct_display_with_mcu_devices_serial_common_open_bus(display, true);
     if(result != ESP_OK)
     {
         return result;
     }
 
-    // Reserve the configured number of reusable DMA buffers. If reservation fails, the bounded
-    // synchronous transfer path remains usable.
+    // Reserve the configured number of reusable DMA buffers. If reservation fails, the bounded synchronous transfer
+    // path remains usable.
     (void)kct_display_with_mcu_devices_qspi_prepare_fast_buffers(display);
 
     return ESP_OK;
@@ -89,8 +86,7 @@ void kct_display_with_mcu_devices_qspi_release_fast_buffers(kct_display_with_mcu
 
 /// @brief Reserve one or two same-sized DMA buffers before activating fast mode.
 /// @details A failed allocation leaves the display on its original path.
-esp_err_t kct_display_with_mcu_devices_qspi_prepare_fast_buffers(
-    kct_display_with_mcu_devices *display)
+esp_err_t kct_display_with_mcu_devices_qspi_prepare_fast_buffers(kct_display_with_mcu_devices *display)
 {
     if(display == NULL || display->qspi_device == NULL)
     {
@@ -113,8 +109,7 @@ esp_err_t kct_display_with_mcu_devices_qspi_prepare_fast_buffers(
     while(capacity >= 256u)
     {
         capacity -= capacity % KCT_QSPI_MINIMUM_CHUNK_BYTES;
-        if(free_bytes < capacity * KCT_QSPI_BUFFER_COUNT +
-            KCT_QSPI_INTERNAL_RESERVE_BYTES)
+        if(free_bytes < capacity * KCT_QSPI_BUFFER_COUNT + KCT_QSPI_INTERNAL_RESERVE_BYTES)
         {
             capacity /= 2u;
             continue;
@@ -136,8 +131,8 @@ esp_err_t kct_display_with_mcu_devices_qspi_prepare_fast_buffers(
             }
         }
 
-        // Neither a successful first buffer nor a failed second allocation may leave reserved
-        // memory behind. Retry with smaller buffers.
+        // Neither a successful first buffer nor a failed second allocation may leave reserved memory behind. Retry with
+        // smaller buffers.
         kct_display_with_mcu_devices_qspi_release_fast_buffers(display);
         capacity /= 2u;
     }
@@ -146,20 +141,19 @@ esp_err_t kct_display_with_mcu_devices_qspi_prepare_fast_buffers(
 }
 
 /// @brief Release buffers, device and bus in their safe ownership order.
-static esp_err_t kct_display_with_mcu_devices_qspi_close_bus(
-        kct_display_with_mcu_devices *display)
+static esp_err_t kct_display_with_mcu_devices_qspi_close_bus(kct_display_with_mcu_devices *display)
 {
-    // Transfers are synchronous to the caller even in queued mode. There cannot be an outstanding
-    // DMA transaction after a draw call returns.
+    // Transfers are synchronous to the caller even in queued mode. There cannot be an outstanding DMA transaction after
+    // a draw call returns.
     kct_display_with_mcu_devices_qspi_release_fast_buffers(display);
     return kct_display_with_mcu_devices_serial_common_close_bus(display);
 }
 
 /// @brief Send a register command using reusable or temporary DMA storage.
-/// @note Long parameters must fit one transaction. Prepare the buffer before asserting CS so
-/// memory exhaustion cannot leave a partial register command.
-static esp_err_t kct_display_with_mcu_devices_qspi_transfer(kct_display_with_mcu_devices *display,
-    uint8_t prefix, uint8_t command, const uint8_t *bytes, size_t length)
+/// @note Long parameters must fit one transaction. Prepare the buffer before asserting CS so memory exhaustion cannot
+/// leave a partial register command.
+static esp_err_t kct_display_with_mcu_devices_qspi_transfer(kct_display_with_mcu_devices *display, uint8_t prefix,
+    uint8_t command, const uint8_t *bytes, size_t length)
 {
     if(display == NULL || display->qspi_device == NULL || (length > 0u && bytes == NULL) ||
         length > KCT_QSPI_REGISTER_MAXIMUM_BYTES)
@@ -171,20 +165,18 @@ static esp_err_t kct_display_with_mcu_devices_qspi_transfer(kct_display_with_mcu
     uint8_t *dma_bytes = NULL;
     if(length > sizeof(data_transaction.tx_data))
     {
-        // The display mutex excludes pixel transfers and buffer changes.
-        // Borrowed scratch takes precedence over the owned pixel buffers.
+        // The display mutex excludes pixel transfers and buffer changes. Borrowed scratch takes precedence over the
+        // owned pixel buffers.
         uint8_t *buffer = display->qspi_scratch_buffer;
-        if(buffer == NULL && display->qspi_fast_transfers_enabled &&
-            length <= display->qspi_dma_capacity_bytes)
+        if(buffer == NULL && display->qspi_fast_transfers_enabled && length <= display->qspi_dma_capacity_bytes)
         {
             buffer = display->qspi_dma_buffers[0];
         }
 
         if(buffer == NULL)
         {
-            // Register parameters cannot be split across arbitrary chunks. Require the whole
-            // allocation AND a free-space reserve before sending any command bytes that would
-            // change hardware state.
+            // Register parameters cannot be split across arbitrary chunks. Require the whole allocation AND a
+            // free-space reserve before sending any command bytes that would change hardware state.
             const uint32_t capabilities = MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL;
             const kct_esp_microcontrollers_adaptive_buffer_request request =
             {
@@ -195,9 +187,9 @@ static esp_err_t kct_display_with_mcu_devices_qspi_transfer(kct_display_with_mcu
             };
 
             size_t selected_bytes = 0u;
-            esp_err_t buffer_result = kct_esp_microcontrollers_choose_adaptive_buffer_size(
-                heap_caps_get_free_size(capabilities),
-                heap_caps_get_largest_free_block(capabilities), &request, &selected_bytes);
+            esp_err_t buffer_result =
+                kct_esp_microcontrollers_choose_adaptive_buffer_size(heap_caps_get_free_size(capabilities),
+                    heap_caps_get_largest_free_block(capabilities), &request, &selected_bytes);
 
             if(buffer_result != ESP_OK)
             {
@@ -223,8 +215,7 @@ static esp_err_t kct_display_with_mcu_devices_qspi_transfer(kct_display_with_mcu
     data_transaction.length = length * 8u;
 
     spi_device_handle_t device = display->qspi_device;
-    // NV3041A uses (prefix << 24) | (command << 8): 02 00 CMD 00, or 32 00 3C 00 for four-lane
-    // pixel continuation.
+    // NV3041A uses (prefix << 24) | (command << 8): 02 00 CMD 00, or 32 00 3C 00 for four-lane pixel continuation.
     const uint8_t header[4] =
     {
         prefix, 0x00u, command, 0x00u
@@ -261,21 +252,19 @@ static esp_err_t kct_display_with_mcu_devices_qspi_transfer(kct_display_with_mcu
     return result;
 }
 
-esp_err_t kct_display_with_mcu_devices_qspi_write_command(kct_display_with_mcu_devices
-    *display, uint8_t command, const uint8_t *data, size_t length)
+esp_err_t kct_display_with_mcu_devices_qspi_write_command(kct_display_with_mcu_devices *display, uint8_t command,
+    const uint8_t *data, size_t length)
 {
     // Register writes fit one transaction: the command prefix and its data share CS.
-    return kct_display_with_mcu_devices_qspi_transfer(display, KCT_QSPI_COMMAND_PREFIX, command,
-        data, length);
+    return kct_display_with_mcu_devices_qspi_transfer(display, KCT_QSPI_COMMAND_PREFIX, command, data, length);
 }
 
 /// @brief Queue two DMA chunks while retaining ownership of their storage.
-/// @details Wait for the oldest transfer before writing into its buffer again. All queued
-/// transactions are completed before the buffers can be released. This function is called with the
-/// SPI bus already acquired, after the pixel header was sent. The final chunk releases chip select.
-static esp_err_t kct_display_with_mcu_devices_qspi_queue_pixels(
-    kct_display_with_mcu_devices *display, const uint8_t *bytes, size_t length, bool fill,
-    uint16_t pixel_colour, const uint16_t *host_pixels)
+/// @details Wait for the oldest transfer before writing into its buffer again. All queued transactions are completed
+/// before the buffers can be released. This function is called with the SPI bus already acquired, after the pixel
+/// header was sent. The final chunk releases chip select.
+static esp_err_t kct_display_with_mcu_devices_qspi_queue_pixels(kct_display_with_mcu_devices *display,
+    const uint8_t *bytes, size_t length, bool fill, uint16_t pixel_colour, const uint16_t *host_pixels)
 {
     spi_transaction_t transfers[2] = {{0}, {0}};
     size_t pending = 0u;
@@ -307,8 +296,8 @@ static esp_err_t kct_display_with_mcu_devices_qspi_queue_pixels(
         uint8_t *destination = display->qspi_dma_buffers[next_buffer];
         if(host_pixels != NULL)
         {
-            kct_display_with_mcu_devices_serial_common_convert_rgb565(destination,
-                host_pixels + offset / 2u, chunk / 2u);
+            kct_display_with_mcu_devices_serial_common_convert_rgb565(destination, host_pixels + offset / 2u,
+                chunk / 2u);
         }
         else if(!fill)
         {
@@ -316,16 +305,14 @@ static esp_err_t kct_display_with_mcu_devices_qspi_queue_pixels(
         }
         else if(offset == capacity)
         {
-            // The first buffer was prepared by the caller. Prepare the second only
-            // on its first use, and do not initialise unused bytes of a short final chunk.
-            kct_display_with_mcu_devices_serial_common_fill_rgb565(destination, chunk / 2u,
-                pixel_colour);
+            // The first buffer was prepared by the caller. Prepare the second only on its first use, and do not
+            // initialise unused bytes of a short final chunk.
+            kct_display_with_mcu_devices_serial_common_fill_rgb565(destination, chunk / 2u, pixel_colour);
         }
 
         spi_transaction_t *transfer = &transfers[next_buffer];
         memset(transfer, 0, sizeof(*transfer));
-        transfer->flags = SPI_TRANS_MODE_QIO | (offset + chunk < length ?
-            SPI_TRANS_CS_KEEP_ACTIVE : 0u);
+        transfer->flags = SPI_TRANS_MODE_QIO | (offset + chunk < length ? SPI_TRANS_CS_KEEP_ACTIVE : 0u);
         transfer->length = chunk * 8u;
         transfer->tx_buffer = destination;
         result = spi_device_queue_trans(display->qspi_device, transfer, portMAX_DELAY);
@@ -340,14 +327,13 @@ static esp_err_t kct_display_with_mcu_devices_qspi_queue_pixels(
         next_buffer = (next_buffer + 1u) % 2u;
     }
 
-    // A collection failure does not transfer ownership back from the driver. The descriptors
-    // live on this stack, so we cannot return or release the bus until every accepted transaction
-    // has been collected. Preserve the first error and yield between failed collection attempts.
+    // A collection failure does not transfer ownership back from the driver. The descriptors live on this stack, so we
+    // cannot return or release the bus until every accepted transaction has been collected. Preserve the first error
+    // and yield between failed collection attempts.
     while(pending > 0u)
     {
         spi_transaction_t *finished = NULL;
-        const esp_err_t finished_result = spi_device_get_trans_result(
-            display->qspi_device, &finished, portMAX_DELAY);
+        const esp_err_t finished_result = spi_device_get_trans_result(display->qspi_device, &finished, portMAX_DELAY);
 
         if(finished_result != ESP_OK)
         {
@@ -363,9 +349,9 @@ static esp_err_t kct_display_with_mcu_devices_qspi_queue_pixels(
 
     if(result != ESP_OK && offset < length)
     {
-        // The header already asserted CS, even if submitting the very first chunk failed.
-        // End the partial stream only after all accepted chunks are collected. If the final
-        // chunk was accepted it already releases CS; do not send an extra pixel in that case.
+        // The header already asserted CS, even if submitting the very first chunk failed. End the partial stream only
+        // after all accepted chunks are collected. If the final chunk was accepted it already releases CS; do not send
+        // an extra pixel in that case.
         spi_transaction_t end = {0};
         end.flags = SPI_TRANS_MODE_QIO;
         end.length = 16u;
@@ -379,11 +365,10 @@ static esp_err_t kct_display_with_mcu_devices_qspi_queue_pixels(
 }
 
 /// @brief Stream an entire RGB565 write under one CS assertion.
-/// @note Repeating the 0x3C header on every DMA block can restart or misalign the NV3041A gram
-/// write. Each chunk continues the same stream.
-static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(
-    kct_display_with_mcu_devices *display, const uint8_t *bytes, size_t length, bool fill,
-    uint16_t pixel_colour, const uint16_t *host_pixels)
+/// @note Repeating the 0x3C header on every DMA block can restart or misalign the NV3041A gram write. Each chunk
+/// continues the same stream.
+static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(kct_display_with_mcu_devices *display,
+    const uint8_t *bytes, size_t length, bool fill, uint16_t pixel_colour, const uint16_t *host_pixels)
 {
     if(display == NULL || display->qspi_device == NULL || (length & 1u) != 0u ||
         (!fill && length > 0u && bytes == NULL && host_pixels == NULL))
@@ -396,46 +381,44 @@ static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(
         return ESP_OK;
     }
 
-    // A borrowed DMA buffer keeps the original 512-byte synchronous path. Otherwise, QSPI
-    // automatically reuses its configured DMA buffers. A board with insufficient memory uses bounded
-    // temporary allocations as before.
-    const bool fast_mode = display->qspi_fast_transfers_enabled &&
-        display->qspi_scratch_buffer == NULL;
+    // A borrowed DMA buffer keeps the original 512-byte synchronous path. Otherwise, QSPI automatically reuses its
+    // configured DMA buffers. A board with insufficient memory uses bounded temporary allocations as before.
+    const bool fast_mode = display->qspi_fast_transfers_enabled && display->qspi_scratch_buffer == NULL;
     const bool temporary_buffer = display->qspi_scratch_buffer == NULL && !fast_mode;
     uint8_t *buffer = fast_mode ? display->qspi_dma_buffers[0] : display->qspi_scratch_buffer;
-    size_t buffer_bytes = fast_mode ?
-        display->qspi_dma_capacity_bytes : KCT_QSPI_BORROWED_SCRATCH_BYTES;
+    size_t buffer_bytes = fast_mode ? display->qspi_dma_capacity_bytes : KCT_QSPI_BORROWED_SCRATCH_BYTES;
 
     if(temporary_buffer)
     {
-        // Small updates use small buffers. Larger areas prefer 8 KiB, avoiding hundreds of
-        // unnecessary SPI transactions. Round up only small requests; large streams retain the
-        // usual cap.
-        const size_t wanted_bytes = length < KCT_QSPI_MINIMUM_CHUNK_BYTES ?
-            KCT_QSPI_MINIMUM_CHUNK_BYTES : length;
+        // Small updates use small buffers. Larger areas prefer 8 KiB, avoiding hundreds of unnecessary SPI
+        // transactions. Round up only small requests; large streams retain the usual cap.
+        const size_t wanted_bytes = length < KCT_QSPI_MINIMUM_CHUNK_BYTES ? KCT_QSPI_MINIMUM_CHUNK_BYTES : length;
         const size_t preferred_bytes = wanted_bytes < KCT_QSPI_CHUNK_BYTES ?
-            ((wanted_bytes + KCT_QSPI_MINIMUM_CHUNK_BYTES - 1u) /
-            KCT_QSPI_MINIMUM_CHUNK_BYTES) * KCT_QSPI_MINIMUM_CHUNK_BYTES : KCT_QSPI_CHUNK_BYTES;
+            ((wanted_bytes + KCT_QSPI_MINIMUM_CHUNK_BYTES - 1u) / KCT_QSPI_MINIMUM_CHUNK_BYTES) *
+                KCT_QSPI_MINIMUM_CHUNK_BYTES :
+            KCT_QSPI_CHUNK_BYTES;
         const uint32_t capabilities = MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL;
         const size_t minimum_bytes = length > KCT_QSPI_LARGE_TRANSFER_THRESHOLD_BYTES ?
-            KCT_QSPI_LARGE_TRANSFER_MINIMUM_BYTES : KCT_QSPI_MINIMUM_CHUNK_BYTES;
-        const kct_esp_microcontrollers_adaptive_buffer_request request = {
+            KCT_QSPI_LARGE_TRANSFER_MINIMUM_BYTES :
+            KCT_QSPI_MINIMUM_CHUNK_BYTES;
+        const kct_esp_microcontrollers_adaptive_buffer_request request =
+        {
             .preferred_bytes = preferred_bytes,
             .minimum_bytes = minimum_bytes,
             .alignment_bytes = KCT_QSPI_MINIMUM_CHUNK_BYTES,
             .free_reserve_bytes = KCT_QSPI_INTERNAL_RESERVE_BYTES
         };
 
-        esp_err_t buffer_result = kct_esp_microcontrollers_choose_adaptive_buffer_size(
-            heap_caps_get_free_size(capabilities), heap_caps_get_largest_free_block(capabilities),
-            &request, &buffer_bytes);
+        esp_err_t buffer_result =
+            kct_esp_microcontrollers_choose_adaptive_buffer_size(heap_caps_get_free_size(capabilities),
+                heap_caps_get_largest_free_block(capabilities), &request, &buffer_bytes);
         if(buffer_result != ESP_OK)
         {
             return buffer_result;
         }
 
-        // Heap measurements can be stale or fragmented. Try smaller valid chunks rather than
-        // failing a transfer that needs very little RAM.
+        // Heap measurements can be stale or fragmented. Try smaller valid chunks rather than failing a transfer that
+        // needs very little RAM.
         while(buffer_bytes >= minimum_bytes)
         {
             buffer = heap_caps_malloc(buffer_bytes, capabilities);
@@ -456,8 +439,7 @@ static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(
     if(fill)
     {
         const size_t fill_bytes = length < buffer_bytes ? length : buffer_bytes;
-        kct_display_with_mcu_devices_serial_common_fill_rgb565(buffer, fill_bytes / 2u,
-            pixel_colour);
+        kct_display_with_mcu_devices_serial_common_fill_rgb565(buffer, fill_bytes / 2u, pixel_colour);
     }
 
     spi_device_handle_t device = display->qspi_device;
@@ -472,28 +454,27 @@ static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(
         return result;
     }
 
-    // DBI quad-write header is sent on D0, with the following RGB565 data transmitted on all four
-    // lanes. Keep CS asserted until the final byte.
+    // DBI quad-write header is sent on D0, with the following RGB565 data transmitted on all four lanes. Keep CS
+    // asserted until the final byte.
     spi_transaction_t header = {0};
     // CO5300 starts a fresh RAMWR window (2C); the NV3041A path uses 3C.
-    const uint8_t pixel_command = display->configuration.controller ==
-        KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_CO5300 ? 0x2Cu : 0x3Cu;
+    const uint8_t pixel_command =
+        display->configuration.controller == KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_CO5300 ? 0x2Cu : 0x3Cu;
     const uint8_t prefix[4] = {KCT_QSPI_PIXEL_PREFIX, 0x00u, pixel_command, 0x00u};
     header.flags = SPI_TRANS_USE_TXDATA | SPI_TRANS_CS_KEEP_ACTIVE;
     header.length = 32u;
     memcpy(header.tx_data, prefix, sizeof(prefix));
 
     result = spi_device_polling_transmit(device, &header);
-    if(result == ESP_OK && fast_mode && length > buffer_bytes &&
-        display->qspi_dma_buffers[1] != NULL)
+    if(result == ESP_OK && fast_mode && length > buffer_bytes && display->qspi_dma_buffers[1] != NULL)
     {
-            // The header has finished before any interrupt-driven transactions enter the queue.
-            // Do not mix polling and pending queue operations.
-            result = kct_display_with_mcu_devices_qspi_queue_pixels(display, bytes,
-                length, fill, pixel_colour, host_pixels);
-            spi_device_release_bus(device);
+        // The header has finished before any interrupt-driven transactions enter the queue. Do not mix polling and
+        // pending queue operations.
+        result =
+            kct_display_with_mcu_devices_qspi_queue_pixels(display, bytes, length, fill, pixel_colour, host_pixels);
+        spi_device_release_bus(device);
 
-            return result;
+        return result;
     }
 
     size_t offset = 0u;
@@ -507,10 +488,9 @@ static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(
 
         if(host_pixels != NULL)
         {
-            // LVGL stores RGB565 in native byte order. The panel expects the most significant
-            // colour byte first on the QSPI bus.
-            kct_display_with_mcu_devices_serial_common_convert_rgb565(buffer,
-                host_pixels + offset / 2u, chunk / 2u);
+            // LVGL stores RGB565 in native byte order. The panel expects the most significant colour byte first on the
+            // QSPI bus.
+            kct_display_with_mcu_devices_serial_common_convert_rgb565(buffer, host_pixels + offset / 2u, chunk / 2u);
         }
         else if(!fill)
         {
@@ -534,14 +514,14 @@ static esp_err_t kct_display_with_mcu_devices_qspi_stream_pixels(
     return result;
 }
 
-esp_err_t kct_display_with_mcu_devices_qspi_write_data(kct_display_with_mcu_devices *display,
-    const uint8_t *data, size_t length)
+esp_err_t kct_display_with_mcu_devices_qspi_write_data(kct_display_with_mcu_devices *display, const uint8_t *data,
+    size_t length)
 {
     return kct_display_with_mcu_devices_qspi_stream_pixels(display, data, length, false, 0u, NULL);
 }
 
-esp_err_t kct_display_with_mcu_devices_qspi_fill_pixels(kct_display_with_mcu_devices *display,
-    uint16_t pixel_colour, uint32_t pixels)
+esp_err_t kct_display_with_mcu_devices_qspi_fill_pixels(kct_display_with_mcu_devices *display, uint16_t pixel_colour,
+    uint32_t pixels)
 {
     size_t bytes;
     if(__builtin_mul_overflow((size_t)pixels, (size_t)2u, &bytes))
@@ -549,21 +529,19 @@ esp_err_t kct_display_with_mcu_devices_qspi_fill_pixels(kct_display_with_mcu_dev
         return ESP_ERR_INVALID_ARG;
     }
 
-    return kct_display_with_mcu_devices_qspi_stream_pixels(display, NULL, bytes, true,
-        pixel_colour, NULL);
+    return kct_display_with_mcu_devices_qspi_stream_pixels(display, NULL, bytes, true, pixel_colour, NULL);
 }
 
 /// @brief Transfer native RGB565 pixel values without splitting chip select.
-esp_err_t kct_display_with_mcu_devices_qspi_write_rgb565(
-    kct_display_with_mcu_devices *display, const uint16_t *pixels, size_t count)
+esp_err_t kct_display_with_mcu_devices_qspi_write_rgb565(kct_display_with_mcu_devices *display, const uint16_t *pixels,
+    size_t count)
 {
     if(pixels == NULL || count > SIZE_MAX / 2u)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    return kct_display_with_mcu_devices_qspi_stream_pixels(display, NULL, count * 2u, false,
-        0u, pixels);
+    return kct_display_with_mcu_devices_qspi_stream_pixels(display, NULL, count * 2u, false, 0u, pixels);
 }
 
 /// @brief Acquire this transport's GPIO lines and optional bus resources.
@@ -581,8 +559,8 @@ esp_err_t kct_display_with_mcu_devices_qspi_initialize(kct_display_with_mcu_devi
 /// @brief Release the transport and leave the backlight disabled.
 esp_err_t kct_display_with_mcu_devices_qspi_deinitialize(kct_display_with_mcu_devices *display)
 {
-    // Keep the backlight off even after bus teardown. Resetting the backlight pin would leave
-    // some panels with a floating enable signal.
+    // Keep the backlight off even after bus teardown. Resetting the backlight pin would leave some panels with a
+    // floating enable signal.
     esp_err_t first_error = kct_display_with_mcu_devices_serial_common_disable_backlight(display);
 
     esp_err_t result = kct_display_with_mcu_devices_qspi_close_bus(display);
@@ -612,8 +590,8 @@ esp_err_t kct_display_with_mcu_devices_qspi_async_validate(kct_display_with_mcu_
 esp_err_t kct_display_with_mcu_devices_qspi_async_submit(kct_display_with_mcu_devices *display,
     const uint8_t *wire_pixels, size_t wire_bytes, kct_display_with_mcu_devices_transfer *transfer)
 {
-    // One hardware transaction sends the header on D0 then pixels on D0-D3. No bus lease or
-    // CS_KEEP_ACTIVE is needed, so a failed queue admission cannot strand an asserted CS.
+    // One hardware transaction sends the header on D0 then pixels on D0-D3. No bus lease or CS_KEEP_ACTIVE is needed,
+    // so a failed queue admission cannot strand an asserted CS.
     transfer->transaction = (spi_transaction_ext_t)
     {
         .base =
@@ -633,8 +611,7 @@ esp_err_t kct_display_with_mcu_devices_qspi_async_submit(kct_display_with_mcu_de
     return kct_display_with_mcu_devices_serial_common_async_queue(display, transfer);
 }
 
-esp_err_t kct_display_with_mcu_devices_qspi_async_wait(kct_display_with_mcu_devices *display,
-    TickType_t timeout_ticks)
+esp_err_t kct_display_with_mcu_devices_qspi_async_wait(kct_display_with_mcu_devices *display, TickType_t timeout_ticks)
 {
     return kct_display_with_mcu_devices_serial_common_async_wait(display, timeout_ticks);
 }

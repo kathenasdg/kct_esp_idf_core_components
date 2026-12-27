@@ -10,8 +10,7 @@
 
 #include "kct_esp_microcontrollers_wireless_internal.h"
 
-esp_err_t kct_esp_microcontrollers_check_bluetooth_classic(
-    kct_esp_microcontrollers_wireless_information *information)
+esp_err_t kct_esp_microcontrollers_check_bluetooth_classic(kct_esp_microcontrollers_wireless_information *information)
 {
     if(information == NULL)
     {

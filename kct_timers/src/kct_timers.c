@@ -38,8 +38,8 @@ static void kct_timer_shared_alarm(void *arg)
     (void)xSemaphoreGive((SemaphoreHandle_t)arg);
 }
 
-static bool IRAM_ATTR kct_timer_dedicated_alarm(gptimer_handle_t timer,
-    const gptimer_alarm_event_data_t *event, void *arg)
+static bool IRAM_ATTR kct_timer_dedicated_alarm(gptimer_handle_t timer, const gptimer_alarm_event_data_t *event,
+    void *arg)
 {
     (void)timer;
     (void)event;
@@ -101,8 +101,8 @@ esp_err_t kct_timer_delete(kct_timer **handle)
 
     if(timer->shared != NULL)
     {
-        // After a timeout, cancel an armed alarm or collect its late signal.
-        // If the callback has not finished signalling, keep the storage alive for a retry.
+        // After a timeout, cancel an armed alarm or collect its late signal. If the callback has not finished
+        // signalling, keep the storage alive for a retry.
         if(timer->shared_pending)
         {
             result = esp_timer_stop(timer->shared);
@@ -121,7 +121,8 @@ esp_err_t kct_timer_delete(kct_timer **handle)
         }
 
         result = esp_timer_delete(timer->shared);
-        if(result != ESP_OK) return result;
+        if(result != ESP_OK)
+            return result;
         timer->shared = NULL;
     }
 
@@ -187,7 +188,7 @@ esp_err_t kct_timer_create(kct_timer **handle, kct_timer_backend backend)
             result = ESP_ERR_NOT_SUPPORTED;
         }
 
-        const gptimer_event_callbacks_t callbacks = { .on_alarm = kct_timer_dedicated_alarm };
+        const gptimer_event_callbacks_t callbacks = {.on_alarm = kct_timer_dedicated_alarm};
         if(result == ESP_OK)
         {
             result = gptimer_register_event_callbacks(timer->dedicated, &callbacks, timer->wake);
@@ -237,7 +238,7 @@ esp_err_t kct_timer_wait_until(kct_timer *timer, uint64_t deadline)
         }
         else
         {
-            const gptimer_alarm_config_t alarm = { .alarm_count = delay };
+            const gptimer_alarm_config_t alarm = {.alarm_count = delay};
             result = gptimer_set_raw_count(timer->dedicated, 0u);
             if(result == ESP_OK)
             {

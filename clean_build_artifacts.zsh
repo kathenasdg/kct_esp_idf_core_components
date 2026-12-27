@@ -19,19 +19,17 @@ end_colour_text='\033[0m'
 if ! [ "${ZSH_VERSION:-}" ]
 then
     printf "\n%b=== WARNING ===%b\n" "${yellow_text}" "${end_colour_text}"
-    printf "\nPlease do not use %bsh%b to run this script %b%s%b. Run directly \
-e.g. %b./%s%b if the script is set executable or use %bzsh %s%b instead \
-of %bsh %s%b.\n\n" 1>&2 "${yellow_text}" "${end_colour_text}" "${yellow_text}" \
-"$0" "${end_colour_text}" "${green_text}" "$0" "${end_colour_text}" \
-"${green_text}" "$0" "${end_colour_text}" "${yellow_text}" "$0" \
-"${end_colour_text}"
+    printf "\nPlease do not use %bsh%b to run this script %b%s%b. Run directly e.g. %b./%s%b if the script is set \
+    executable or use %bzsh %s%b instead of %bsh %s%b.\n\n" 1>&2 "${yellow_text}" "${end_colour_text}" \
+    "${yellow_text}" "$0" "${end_colour_text}" "${green_text}" "$0" "${end_colour_text}" "${green_text}" "$0" \
+    "${end_colour_text}" "${yellow_text}" "$0" "${end_colour_text}"
     exit 1
 fi
 
 cd -- "$(dirname -- "$0")"
 
-# Remove current build folders and leftovers from the old hidden layout.
-# Do not descend into generated trees or Git's internal metadata.
+# Remove current build folders and leftovers from the old hidden layout. Do not descend into generated trees or Git's
+# internal metadata.
 find . -name ".git" -prune -o -type d \( \
     -name "build" -o \
     -name "build-release" -o \

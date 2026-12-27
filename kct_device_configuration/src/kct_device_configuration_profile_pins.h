@@ -21,10 +21,14 @@ typedef struct
 static inline kct_device_configuration_profile_pin_list kct_device_configuration_profile_audio_pins(
     const kct_device_configuration_audio_configuration *audio)
 {
-    return (kct_device_configuration_profile_pin_list){
-        .values = {audio->bit_clock_gpio_number, audio->word_select_gpio_number,
+    return (kct_device_configuration_profile_pin_list)
+    {
+        .values =
+        {
+            audio->bit_clock_gpio_number, audio->word_select_gpio_number,
             audio->data_out_gpio_number, audio->data_in_gpio_number,
-            audio->master_clock_gpio_number, audio->amplifier_enable_gpio_number},
+            audio->master_clock_gpio_number, audio->amplifier_enable_gpio_number
+        },
         .count = 6u
     };
 }
@@ -32,9 +36,13 @@ static inline kct_device_configuration_profile_pin_list kct_device_configuration
 static inline kct_device_configuration_profile_pin_list kct_device_configuration_profile_touch_pins(
     const kct_device_configuration_profile *profile)
 {
-    return (kct_device_configuration_profile_pin_list){
-        .values = {profile->touch_i2c_data_gpio_number, profile->touch_i2c_clock_gpio_number,
-            profile->touch_reset_gpio_number, profile->touch_interrupt_gpio_number},
+    return (kct_device_configuration_profile_pin_list)
+    {
+        .values =
+        {
+            profile->touch_i2c_data_gpio_number, profile->touch_i2c_clock_gpio_number,
+            profile->touch_reset_gpio_number, profile->touch_interrupt_gpio_number
+        },
         .count = 4u
     };
 }
@@ -43,11 +51,17 @@ static inline kct_device_configuration_profile_pin_list kct_device_configuration
 static inline kct_device_configuration_profile_pin_list kct_device_configuration_profile_screen_pins(
     const kct_device_configuration_profile *profile, bool quad)
 {
-    kct_device_configuration_profile_pin_list list = {
-        .values = {profile->display_chip_select_gpio_number, profile->display_clock_gpio_number,
-            profile->display_data_out_gpio_number, quad ? profile->display_data_in_gpio_number :
-            profile->display_data_command_gpio_number}, .count = 4u
+    kct_device_configuration_profile_pin_list list =
+    {
+        .values =
+        {
+            profile->display_chip_select_gpio_number, profile->display_clock_gpio_number,
+            profile->display_data_out_gpio_number,
+            quad ? profile->display_data_in_gpio_number : profile->display_data_command_gpio_number
+        },
+        .count = 4u
     };
+
     if(quad)
     {
         list.values[list.count++] = profile->display_qspi_data2_gpio_number;

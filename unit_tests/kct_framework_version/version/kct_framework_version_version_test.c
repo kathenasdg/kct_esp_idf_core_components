@@ -23,9 +23,8 @@ int main(void)
     assert(version.day >= 1u && version.day <= 31u);
 
     char expected_number[80];
-    int length = snprintf(expected_number, sizeof(expected_number), "%u.%u.%u.%u.%u",
-        version.year, version.month, version.day, version.development_version,
-        (unsigned int)version.supported_version);
+    int length = snprintf(expected_number, sizeof(expected_number), "%u.%u.%u.%u.%u", version.year, version.month,
+        version.day, version.development_version, (unsigned int)version.supported_version);
     assert(length > 0 && (size_t)length < sizeof(expected_number));
 
     char number[80];

@@ -55,9 +55,7 @@ kct_test_resource_configuration(motion_psram 0 1)
 
 function(kct_test component name)
     set(target "${component}__${name}")
-    set(sources
-        "${CMAKE_CURRENT_SOURCE_DIR}/${component}/${name}/${component}_${name}_test.c"
-    )
+    set(sources "${CMAKE_CURRENT_SOURCE_DIR}/${component}/${name}/${component}_${name}_test.c")
     foreach(source IN LISTS ARGN)
         list(APPEND sources "${KCT_ROOT}/${component}/src/${source}")
     endforeach()
@@ -74,8 +72,8 @@ function(kct_test component name)
     add_test(NAME "${component}/${name}" COMMAND ${target})
 endfunction()
 
-# Compile the actual SPI and QSPI translation units with production resource headers.
-# These targets check compilation only; the host fixtures do not implement hardware I/O.
+# Compile the actual SPI and QSPI translation units with production resource headers. These targets check compilation
+# only; the host fixtures do not implement hardware I/O.
 include("${KCT_ROOT}/cmake/kct_resource_configuration.cmake")
 function(kct_test_serial_transport_compile KCT_QSPI_BUFFER_COUNT KCT_DISPLAY_NATIVE_ASYNC KCT_SPI_REUSE_BUFFER)
     set(target "kct_serial_transport_compile_${KCT_QSPI_BUFFER_COUNT}")
@@ -146,10 +144,11 @@ target_include_directories(kct_display_with_mcu_devices__serial_common_disabled 
 target_include_directories(kct_display_with_mcu_devices__serial_common BEFORE PRIVATE
     "${CMAKE_CURRENT_BINARY_DIR}/resource_configuration/display_async")
 target_compile_options(kct_display_with_mcu_devices__serial_common_disabled PRIVATE -Wall -Wextra -Werror)
-add_test(NAME kct_display_with_mcu_devices/serial_common_disabled COMMAND kct_display_with_mcu_devices__serial_common_disabled)
+add_test(NAME kct_display_with_mcu_devices/serial_common_disabled
+    COMMAND kct_display_with_mcu_devices__serial_common_disabled)
 
-# Exercise complete serial transports with a mocked SPI driver and generated resource headers.
-# Cover both persistent-buffer counts and the native asynchronous/reuse options.
+# Exercise complete serial transports with a mocked SPI driver and generated resource headers. Cover both
+# persistent-buffer counts and the native asynchronous/reuse options.
 function(kct_serial_transport_stream_test name buffer_count chunk_bytes async reuse)
     set(KCT_DISPLAY_BUS_TRANSFER_BYTES 8192)
     set(KCT_DISPLAY_NATIVE_TRANSFER_BYTES 8192)
@@ -263,8 +262,8 @@ kct_test(
     kct_touch_display_and_mcu_development_devices.c
 )
 
-# These profile tests share validation and generated-profile mocks. Only pin ownership
-# also needs the pin-claim implementation.
+# These profile tests share validation and generated-profile mocks. Only pin ownership also needs the pin-claim
+# implementation.
 set(kct_profile_test_sources
     kct_device_configuration.c
     kct_device_configuration_validation.c

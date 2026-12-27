@@ -52,8 +52,8 @@ then
 fi
 build_directory=${KCT_TEST_BUILD_DIR:-"${default_build_directory}"}
 
-# Keep native assertions/debug symbols active in both profiles; the shared KCT
-# configuration supplies the final optimisation flag.
+# Keep native assertions/debug symbols active in both profiles; the shared KCT configuration supplies the final
+# optimisation flag.
 cmake -S "${script_directory}" -B "${build_directory}" -DCMAKE_BUILD_TYPE=Debug \
     -D "KCT_BUILD_PROFILE=${build_profile}" \
     -D "KCT_TEST_COVERAGE=${coverage}" -D "KCT_TEST_SANITIZERS=${sanitizers}"

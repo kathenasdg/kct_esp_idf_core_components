@@ -24,17 +24,15 @@ esp_err_t kct_display_with_mcu_devices_chip_run_initialization_table(kct_display
 {
     esp_err_t result;
 
-    // Caller-owned command buffers are borrowed for startup only; they are released by the caller
-    // after the common initialise path returns.
-    for(size_t command_index = 0u;
-        command_index < display->configuration.initialization_command_count; command_index++)
+    // Caller-owned command buffers are borrowed for startup only; they are released by the caller after the common
+    // initialise path returns.
+    for(size_t command_index = 0u; command_index < display->configuration.initialization_command_count; command_index++)
     {
-            const kct_display_with_mcu_devices_initialization_command *initialization_command =
-                &display->configuration.initialization_commands[command_index];
+        const kct_display_with_mcu_devices_initialization_command *initialization_command =
+            &display->configuration.initialization_commands[command_index];
 
-        result = kct_display_with_mcu_devices_protocol_write_command(display,
-            initialization_command->command, initialization_command->data_bytes,
-            initialization_command->data_size);
+        result = kct_display_with_mcu_devices_protocol_write_command(display, initialization_command->command,
+            initialization_command->data_bytes, initialization_command->data_size);
         if(result != ESP_OK)
         {
             return result;
@@ -42,8 +40,7 @@ esp_err_t kct_display_with_mcu_devices_chip_run_initialization_table(kct_display
 
         if(initialization_command->delay_after_milliseconds > 0u)
         {
-            kct_display_with_mcu_devices_protocol_delay(
-                initialization_command->delay_after_milliseconds);
+            kct_display_with_mcu_devices_protocol_delay(initialization_command->delay_after_milliseconds);
         }
     }
 
@@ -57,23 +54,17 @@ esp_err_t kct_display_with_mcu_devices_chip_validate_configuration(
     switch(configuration->controller)
     {
         case KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_NV3041A:
-            return kct_display_with_mcu_devices_nv3041a_validate_configuration(
-                configuration);
+            return kct_display_with_mcu_devices_nv3041a_validate_configuration(configuration);
         case KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_ILI6485:
-            return kct_display_with_mcu_devices_ili6485_validate_configuration(
-                configuration);
+            return kct_display_with_mcu_devices_ili6485_validate_configuration(configuration);
         case KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_ST7701S:
-            return kct_display_with_mcu_devices_st7701s_validate_configuration(
-                configuration);
+            return kct_display_with_mcu_devices_st7701s_validate_configuration(configuration);
         case KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_ST7796S:
-            return kct_display_with_mcu_devices_st7796s_validate_configuration(
-                configuration);
+            return kct_display_with_mcu_devices_st7796s_validate_configuration(configuration);
         case KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_ST7262:
-            return kct_display_with_mcu_devices_st7262_validate_configuration(
-                configuration);
+            return kct_display_with_mcu_devices_st7262_validate_configuration(configuration);
         case KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_CO5300:
-            return kct_display_with_mcu_devices_co5300_validate_configuration(
-                configuration);
+            return kct_display_with_mcu_devices_co5300_validate_configuration(configuration);
         default:
             return ESP_ERR_INVALID_ARG;
     }
@@ -114,8 +105,7 @@ esp_err_t kct_display_with_mcu_devices_chip_set_rotation(kct_display_with_mcu_de
         case KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_ST7701S:
         case KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_ST7262:
         case KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_CO5300:
-            return rotation == KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_ZERO
-                ? ESP_OK : ESP_ERR_NOT_SUPPORTED;
+            return rotation == KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_ZERO ? ESP_OK : ESP_ERR_NOT_SUPPORTED;
         default:
             return ESP_ERR_NOT_SUPPORTED;
     }

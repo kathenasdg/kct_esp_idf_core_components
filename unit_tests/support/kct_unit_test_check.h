@@ -19,7 +19,8 @@
 /// @details This check remains active when NDEBUG is defined.
 static inline void kct_unit_test_check(bool condition, const char *file_name, int line_number)
 {
-    if(!condition) {
+    if(!condition)
+    {
         fprintf(stderr, "%s:%d: unit test check failed\n", file_name, line_number);
         exit(EXIT_FAILURE);
     }

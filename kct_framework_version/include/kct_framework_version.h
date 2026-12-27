@@ -46,8 +46,8 @@ static inline kct_framework_version kct_framework_version_get(void)
 /// @param capacity Destination capacity in bytes, including the terminator.
 /// @param include_name Include the framework name before the numeric version.
 /// @return Number of characters required, excluding the terminator, or a negative value on error.
-/// @details As with snprintf(), a return value of at least capacity indicates truncation when
-/// capacity is nonzero. Pass NULL and zero capacity to determine the required string length.
+/// @details As with snprintf(), a return value of at least capacity indicates truncation when capacity is nonzero. Pass
+/// NULL and zero capacity to determine the required string length.
 static inline int kct_framework_version_format(char *buffer, size_t capacity, bool include_name)
 {
     if(buffer == NULL && capacity != 0u)
@@ -57,10 +57,8 @@ static inline int kct_framework_version_format(char *buffer, size_t capacity, bo
 
     const kct_framework_version version = kct_framework_version_get();
 
-    return snprintf(buffer, capacity, "%s%u.%u.%u.%u.%u",
-        include_name ? "KCT Framework by Phil Wyett: " : "",
-        version.year, version.month, version.day, version.development_version,
-        (uint8_t)version.supported_version);
+    return snprintf(buffer, capacity, "%s%u.%u.%u.%u.%u", include_name ? "KCT Framework by Phil Wyett: " : "",
+        version.year, version.month, version.day, version.development_version, (uint8_t)version.supported_version);
 }
 
 /// @brief Format the numeric version as year.month.day.development_version.supported_version.

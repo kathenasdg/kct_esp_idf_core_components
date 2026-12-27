@@ -57,8 +57,8 @@ static void kct_lvgl_system_flush_worker(void *argument)
             break;
         }
 
-        kct_lvgl_system_async.result = kct_display_with_mcu_devices_draw_rgb565(
-            job.display, job.x1, job.y1, job.x2, job.y2, job.pixels, job.count);
+        kct_lvgl_system_async.result = kct_display_with_mcu_devices_draw_rgb565(job.display, job.x1, job.y1, job.x2,
+            job.y2, job.pixels, job.count);
         xSemaphoreGive(kct_lvgl_system_async.complete);
     }
     xSemaphoreGive(kct_lvgl_system_async.complete);
@@ -96,8 +96,8 @@ static bool kct_lvgl_system_collect_flush(lv_display_t *display, bool blocking)
 
     if(kct_lvgl_system_async.native)
     {
-        // LVGL's wait callback cannot return an error or leave its buffer borrowed.
-        // Never release memory on a failed collection. Yield and retry, even on teardown.
+        // LVGL's wait callback cannot return an error or leave its buffer borrowed. Never release memory on a failed
+        // collection. Yield and retry, even on teardown.
         esp_err_t result;
         do
         {
@@ -175,17 +175,16 @@ static bool kct_lvgl_system_start_native_flush(kct_lvgl_system *ui)
     const size_t limit = KCT_DISPLAY_NATIVE_TRANSFER_BYTES;
     size_t bytes = ui->draw_buffer_bytes < limit ? ui->draw_buffer_bytes : limit;
     bytes -= bytes % row_bytes;
-    if(bytes == 0u || lv_draw_buf_width_to_stride(ui->display->active_width_pixels,
-        LV_COLOR_FORMAT_RGB565) != row_bytes)
+    if(bytes == 0u ||
+        lv_draw_buf_width_to_stride(ui->display->active_width_pixels, LV_COLOR_FORMAT_RGB565) != row_bytes)
     {
-            return false;
+        return false;
     }
 
     const unsigned int caps = MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
     uint8_t *first = heap_caps_malloc(bytes, caps);
     uint8_t *second = heap_caps_malloc(bytes, caps);
-    if(first == NULL || second == NULL || ((uintptr_t)first & 3u) != 0u ||
-        ((uintptr_t)second & 3u) != 0u ||
+    if(first == NULL || second == NULL || ((uintptr_t)first & 3u) != 0u || ((uintptr_t)second & 3u) != 0u ||
         lv_draw_buf_align(first, LV_COLOR_FORMAT_RGB565) != first ||
         lv_draw_buf_align(second, LV_COLOR_FORMAT_RGB565) != second)
     {
@@ -228,8 +227,8 @@ void kct_lvgl_system_start_flush_worker(kct_lvgl_system *ui)
         return;
     }
 
-    kct_lvgl_system_async.second_buffer = kct_cpu_memory_allocate(1u, ui->draw_buffer_bytes,
-        !KCT_LVGL_INTERNAL_FIRST, false);
+    kct_lvgl_system_async.second_buffer =
+        kct_cpu_memory_allocate(1u, ui->draw_buffer_bytes, !KCT_LVGL_INTERNAL_FIRST, false);
     if(kct_lvgl_system_async.second_buffer == NULL)
     {
         return;
@@ -238,8 +237,8 @@ void kct_lvgl_system_start_flush_worker(kct_lvgl_system *ui)
     kct_lvgl_system_async.queue = xQueueCreate(1u, sizeof(kct_lvgl_system_flush_job));
     kct_lvgl_system_async.complete = xSemaphoreCreateBinary();
     if(kct_lvgl_system_async.queue == NULL || kct_lvgl_system_async.complete == NULL ||
-        xTaskCreatePinnedToCore(kct_lvgl_system_flush_worker, "kct_lvgl_flush", 4096u, NULL, 5u,
-            NULL, kct_task_configuration_resolve_core(KCT_LVGL_FLUSH_TASK_CORE)) != pdPASS)
+        xTaskCreatePinnedToCore(kct_lvgl_system_flush_worker, "kct_lvgl_flush", 4096u, NULL, 5u, NULL,
+            kct_task_configuration_resolve_core(KCT_LVGL_FLUSH_TASK_CORE)) != pdPASS)
     {
         if(kct_lvgl_system_async.queue != NULL)
         {
@@ -252,7 +251,7 @@ void kct_lvgl_system_start_flush_worker(kct_lvgl_system *ui)
         }
         heap_caps_free(kct_lvgl_system_async.second_buffer);
         memset(&kct_lvgl_system_async, 0, sizeof(kct_lvgl_system_async));
-    
+
         return;
     }
 
@@ -283,8 +282,8 @@ void kct_lvgl_system_stop_flush_worker(kct_lvgl_system *ui)
     (void)xSemaphoreTake(kct_lvgl_system_async.complete, portMAX_DELAY);
     vQueueDelete(kct_lvgl_system_async.queue);
     vSemaphoreDelete(kct_lvgl_system_async.complete);
-    // LVGL's display object must be deleted before freeing its draw memory.
-    // release_lvgl_objects frees the second buffer after deleting display.
+    // LVGL's display object must be deleted before freeing its draw memory. release_lvgl_objects frees the second
+    // buffer after deleting display.
     kct_lvgl_system_async.queue = NULL;
     kct_lvgl_system_async.complete = NULL;
 }
@@ -298,8 +297,8 @@ void kct_lvgl_system_release_flush_buffer(void)
     }
 }
 
-bool kct_lvgl_system_submit_flush(kct_lvgl_system *ui,
-    const lv_area_t *area, const uint16_t *pixels, size_t width, size_t height)
+bool kct_lvgl_system_submit_flush(kct_lvgl_system *ui, const lv_area_t *area, const uint16_t *pixels, size_t width,
+    size_t height)
 {
     if(kct_lvgl_system_async.native)
     {
@@ -316,18 +315,17 @@ bool kct_lvgl_system_submit_flush(kct_lvgl_system *ui,
         }
 
         const size_t bytes = width * height * 2u;
-        if((bytes & 3u) != 0u || lv_draw_buf_width_to_stride(
-            width, LV_COLOR_FORMAT_RGB565) != width * 2u)
+        if((bytes & 3u) != 0u || lv_draw_buf_width_to_stride(width, LV_COLOR_FORMAT_RGB565) != width * 2u)
         {
             return false;
         }
 
         uint8_t *wire_pixels = (uint8_t *)pixels;
         kct_lvgl_system_swap_pixels(wire_pixels, bytes);
-    
-        esp_err_t result = kct_display_with_mcu_devices_transfer_submit(ui->display,
-            (uint16_t)area->x1, (uint16_t)area->y1, (uint16_t)area->x2,
-            (uint16_t)area->y2, wire_pixels, bytes, &kct_lvgl_system_async.transfer);
+
+        esp_err_t result =
+            kct_display_with_mcu_devices_transfer_submit(ui->display, (uint16_t)area->x1, (uint16_t)area->y1,
+                (uint16_t)area->x2, (uint16_t)area->y2, wire_pixels, bytes, &kct_lvgl_system_async.transfer);
         if(result == ESP_OK)
         {
             kct_lvgl_system_async.native_pixels = wire_pixels;
@@ -336,12 +334,12 @@ bool kct_lvgl_system_submit_flush(kct_lvgl_system *ui,
 
             return true;
         }
-    
+
         kct_lvgl_system_swap_pixels(wire_pixels, bytes);
-        // Admission failure leaves no queued transfer. Use the ordinary drawing path
-        // for unsupported buffers or transient queue pressure; report other errors.
-        if(result == ESP_ERR_INVALID_ARG || result == ESP_ERR_INVALID_SIZE ||
-            result == ESP_ERR_NOT_SUPPORTED || result == ESP_ERR_TIMEOUT)
+        // Admission failure leaves no queued transfer. Use the ordinary drawing path for unsupported buffers or
+        // transient queue pressure; report other errors.
+        if(result == ESP_ERR_INVALID_ARG || result == ESP_ERR_INVALID_SIZE || result == ESP_ERR_NOT_SUPPORTED ||
+            result == ESP_ERR_TIMEOUT)
         {
             return false;
         }

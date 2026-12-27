@@ -10,6 +10,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <stdlib.h>
+
 #include "esp_heap_caps.h"
 
 // The host has no separate PSRAM heap. Exercise the normal fallback path.

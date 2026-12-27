@@ -45,8 +45,7 @@ typedef enum
     KCT_CNC_MICROSTEP_THIRTY_SECOND
 } kct_cnc_microstep_resolution;
 
-/// @brief Configures one physical CNC axis. Disable unused axes; all may be disabled for
-/// commissioning.
+/// @brief Configures one physical CNC axis. Disable unused axes; all may be disabled for commissioning.
 typedef struct
 {
     /// @brief STEP pulse output for the configured stepper driver.
@@ -71,8 +70,7 @@ typedef struct
     bool limit_switch_active_low;
 } kct_cnc_axis_configuration;
 
-/// @brief Stores the shared enable signal, driver model, pulse timing, and four optional axis
-/// records.
+/// @brief Stores the shared enable signal, driver model, pulse timing, and four optional axis records.
 typedef struct
 {
     /// @brief Configured shield model value owned by this record.
@@ -89,8 +87,7 @@ typedef struct
     kct_cnc_axis_configuration y_axis;
     /// @brief Independent Z-axis configuration; it can be disabled.
     kct_cnc_axis_configuration z_axis;
-    /// @brief Independent A-axis configuration; it can be disabled or
-    /// electrically cloned by shield jumpers.
+    /// @brief Independent A-axis configuration; it can be disabled or electrically cloned by shield jumpers.
     kct_cnc_axis_configuration a_axis;
     /// @brief True if a high logic level enables the driver.
     bool enable_active_high;
@@ -108,27 +105,23 @@ typedef struct
 } kct_cnc_shield;
 
 /// @brief Validates and initialises the selected CNC Shield V3 axes and shared enable signal.
-/// @note With all axes disabled, only shared ENABLE is configured inactive. This standby
-/// instance cannot enable motor outputs; an external fail-safe pull remains necessary.
+/// @note With all axes disabled, only shared ENABLE is configured inactive. This standby instance cannot enable motor
+/// outputs; an external fail-safe pull remains necessary.
 /// @param shield Caller-owned CNC shield object; initialise it to all-zero before first use.
-/// @param configuration Configuration copied into the component; hardware pin ownership begins
-/// during initialisation.
+/// @param configuration Configuration copied into the component; hardware pin ownership begins during initialisation.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
-esp_err_t kct_cnc_shield_initialize(kct_cnc_shield *shield,
-    const kct_cnc_shield_configuration *configuration);
+esp_err_t kct_cnc_shield_initialize(kct_cnc_shield *shield, const kct_cnc_shield_configuration *configuration);
 
 /// @brief Disables shared driver enable and releases non-enable CNC GPIOs.
-/// @note The shared ENABLE pin remains actively driven inactive after teardown.
-/// Provide an external fail-safe pull for reset/power loss; do not repurpose the pin while motor
-/// power is present.
+/// @note The shared ENABLE pin remains actively driven inactive after teardown. Provide an external fail-safe pull for
+/// reset/power loss; do not repurpose the pin while motor power is present.
 /// @param shield Caller-owned CNC shield object; initialise it to all-zero before first use.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
 esp_err_t kct_cnc_shield_deinitialize(kct_cnc_shield *shield);
 
 /// @brief Enables or disables all stepper drivers connected to the shared enable line.
 /// @param shield Caller-owned CNC shield object; initialise it to all-zero before first use.
-/// @param enabled True to enable the shared motor outputs; false to place them in the disabled
-/// state.
+/// @param enabled True to enable the shared motor outputs; false to place them in the disabled state.
 /// @note Enabling requires at least one configured axis; a standby instance rejects it.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
 esp_err_t kct_cnc_shield_set_motors_enabled(kct_cnc_shield *shield, bool enabled);
@@ -136,11 +129,9 @@ esp_err_t kct_cnc_shield_set_motors_enabled(kct_cnc_shield *shield, bool enabled
 /// @brief Sets direction for one enabled X, Y, Z, or A axis.
 /// @param shield Caller-owned CNC shield object; initialise it to all-zero before first use.
 /// @param axis One of the independently configurable X, Y, Z, or A axes.
-/// @param positive_direction True for the configured positive direction; false for the opposite
-/// direction.
+/// @param positive_direction True for the configured positive direction; false for the opposite direction.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
-esp_err_t kct_cnc_shield_set_axis_direction(kct_cnc_shield *shield, kct_cnc_axis axis,
-    bool positive_direction);
+esp_err_t kct_cnc_shield_set_axis_direction(kct_cnc_shield *shield, kct_cnc_axis axis, bool positive_direction);
 
 /// @brief Generates one configured STEP pulse on one enabled axis.
 /// @param shield Caller-owned CNC shield object; initialise it to all-zero before first use.
@@ -151,8 +142,7 @@ esp_err_t kct_cnc_shield_pulse_axis(kct_cnc_shield *shield, kct_cnc_axis axis);
 /// @brief Selects the configured microstep resolution for one enabled axis.
 /// @param shield Caller-owned CNC shield object; initialise it to all-zero before first use.
 /// @param axis One of the independently configurable X, Y, Z, or A axes.
-/// @param resolution Requested microstep mode; all three microstep pins must be configured to use
-/// it.
+/// @param resolution Requested microstep mode; all three microstep pins must be configured to use it.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
 esp_err_t kct_cnc_shield_set_axis_microstep(kct_cnc_shield *shield, kct_cnc_axis axis,
     kct_cnc_microstep_resolution resolution);
@@ -162,20 +152,18 @@ esp_err_t kct_cnc_shield_set_axis_microstep(kct_cnc_shield *shield, kct_cnc_axis
 /// @param axis One of the independently configurable X, Y, Z, or A axes.
 /// @param limit_is_active Output set to true when the selected limit input is electrically active.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
-esp_err_t kct_cnc_shield_read_minimum_limit(kct_cnc_shield *shield, kct_cnc_axis axis,
-    bool *limit_is_active);
+esp_err_t kct_cnc_shield_read_minimum_limit(kct_cnc_shield *shield, kct_cnc_axis axis, bool *limit_is_active);
 
 /// @brief Reads the maximum-travel limit switch assigned to one axis.
 /// @param shield Caller-owned CNC shield object; initialise it to all-zero before first use.
 /// @param axis One of the independently configurable X, Y, Z, or A axes.
 /// @param limit_is_active Output set to true when the selected limit input is electrically active.
 /// @return ESP_OK on success; otherwise an ESP-IDF error code.
-esp_err_t kct_cnc_shield_read_maximum_limit(kct_cnc_shield *shield, kct_cnc_axis axis,
-    bool *limit_is_active);
+esp_err_t kct_cnc_shield_read_maximum_limit(kct_cnc_shield *shield, kct_cnc_axis axis, bool *limit_is_active);
 
 /// @brief Prepare safe, unassigned GPIO defaults for a CNC shield.
-/// @details All axes are disabled and no GPIO is assigned. The application must supply verified
-/// pins. Leave all axes disabled to initialise only the inactive shared enable signal.
+/// @details All axes are disabled and no GPIO is assigned. The application must supply verified pins. Leave all axes
+/// disabled to initialise only the inactive shared enable signal.
 /// @param shield_model Supported CNC shield model.
 /// @param motor_driver_model Supported STEP/DIR model (A4988 or DRV8825).
 /// @param configuration Caller-owned output configuration.

@@ -7,12 +7,10 @@
 #
 
 # ESPduino S3 profile.
-# Pinout source: user-supplied DIYables ESP32-S3 Uno Form Factor diagram, 29/03/2026.
-# D0-D13 and A0-A5 are UNO R3 connector positions, not ESP32-S3 GPIO numbers.
-# The diagram gives dedicated I2C SDA/SCL separately from A4/A5.
-# Preserve UART0 (GPIO43/44) for the console and use the labelled UART1 (GPIO17/18)
-# as the primary application UART. UART2 shares GPIO10/11 with SPI CS/MOSI.
-# GPIO0/3/45/46 are strapping pins; GPIO46 is input-only. GPIO19/20 also carry
+# Pinout source: user-supplied DIYables ESP32-S3 Uno Form Factor diagram, 29/03/2026. D0-D13 and A0-A5 are UNO R3
+# connector positions, not ESP32-S3 GPIO numbers. The diagram gives dedicated I2C SDA/SCL separately from A4/A5.
+# Preserve UART0 (GPIO43/44) for the console and use the labelled UART1 (GPIO17/18) as the primary application UART.
+# UART2 shares GPIO10/11 with SPI CS/MOSI. GPIO0/3/45/46 are strapping pins; GPIO46 is input-only. GPIO19/20 also carry
 # native USB signals. GPIO47/48 may be 1.8 V on some module variants.
 
 # Board and target chip details.
@@ -34,9 +32,8 @@ device:
   # Board profile ID used to generate the configuration.
   profile: espduino_s3
 
-# Wireless capabilities describe the board, not a running radio. auto checks the running chip. Wi-Fi
-# passwords do not belong in this file. Declared board radio capabilities; these are not a request
-# to start the radios.
+# Wireless capabilities describe the board, not a running radio. auto checks the running chip. Wi-Fi passwords do not
+# belong in this file. Declared board radio capabilities; these are not a request to start the radios.
 wireless:
   # Whether the board supports Wi-Fi.
   wifi: supported
@@ -47,8 +44,8 @@ wireless:
   # Whether the board supports ESP-NOW.
   esp_now: supported
 
-# Choose the SD-card SPI controller explicitly, independently of pin counts. Use none where the
-# board has no documented SD-card bus. Storage transport selection and board-specific settings.
+# Choose the SD-card SPI controller explicitly, independently of pin counts. Use none where the board has no documented
+# SD-card bus. Storage transport selection and board-specific settings.
 storage:
   # SPI host for the SD card. Use none if there is no host.
   sd_card_spi_host: none

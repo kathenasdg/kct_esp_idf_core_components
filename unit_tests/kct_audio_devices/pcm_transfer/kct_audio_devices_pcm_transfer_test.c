@@ -60,8 +60,8 @@ kct_device_configuration_validation_status kct_device_configuration_validate_aud
 
 /// @brief Test double for kct_device_configuration_check_active_peripherals().
 kct_device_configuration_validation_status kct_device_configuration_check_active_peripherals(
-    const kct_device_configuration_active_profiles *profiles, bool storage_enabled,
-    bool usb_enabled, bool audio_enabled, kct_device_configuration_pin_conflict *conflict)
+    const kct_device_configuration_active_profiles *profiles, bool storage_enabled, bool usb_enabled,
+    bool audio_enabled, kct_device_configuration_pin_conflict *conflict)
 {
     (void)profiles;
     (void)storage_enabled;
@@ -72,22 +72,23 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
 }
 
 /// @brief Test double for i2s_new_channel().
-esp_err_t i2s_new_channel(const i2s_chan_config_t *configuration,
-    i2s_chan_handle_t *transmit_channel, i2s_chan_handle_t *receive_channel)
+esp_err_t i2s_new_channel(const i2s_chan_config_t *configuration, i2s_chan_handle_t *transmit_channel,
+    i2s_chan_handle_t *receive_channel)
 {
     (void)configuration;
-    if(transmit_channel) {
+    if(transmit_channel)
+    {
         *transmit_channel = &channel_token;
     }
-    if(receive_channel) {
+    if(receive_channel)
+    {
         *receive_channel = &channel_token;
     }
     return ESP_OK;
 }
 
 /// @brief Test double for i2s_channel_init_std_mode().
-esp_err_t i2s_channel_init_std_mode(i2s_chan_handle_t channel,
-    const i2s_std_config_t *configuration)
+esp_err_t i2s_channel_init_std_mode(i2s_chan_handle_t channel, const i2s_std_config_t *configuration)
 {
     kct_unit_test_check(channel == &channel_token, __FILE__, __LINE__);
     kct_unit_test_check(configuration->clk_cfg.sample_rate_hz > 0, __FILE__, __LINE__);
@@ -127,8 +128,8 @@ esp_err_t i2s_channel_write(i2s_chan_handle_t channel, const uint8_t *buffer, si
 }
 
 /// @brief Test double for i2s_channel_read().
-esp_err_t i2s_channel_read(i2s_chan_handle_t channel, uint8_t *buffer, size_t byte_count,
-    size_t *transferred_bytes, uint32_t timeout_value)
+esp_err_t i2s_channel_read(i2s_chan_handle_t channel, uint8_t *buffer, size_t byte_count, size_t *transferred_bytes,
+    uint32_t timeout_value)
 {
     kct_unit_test_check(channel == &channel_token && buffer, __FILE__, __LINE__);
     ++read_count;
@@ -146,12 +147,13 @@ static void test_pcm_transfer_lifecycle(void)
     size_t transferred_bytes = 99;
 
     // Reject transfers before the audio device is initialised.
-    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_audio_devices_write(&audio, pcm, 8,
-        &transferred_bytes, 1), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_audio_devices_write(&audio, pcm, 8, &transferred_bytes, 1),
+        __FILE__, __LINE__);
     kct_unit_test_check(0u == transferred_bytes, __FILE__, __LINE__);
 
     // Configure stereo PCM and initialise both I2S channels.
-    kct_device_configuration_audio_configuration configuration = {
+    kct_device_configuration_audio_configuration configuration =
+    {
         .bits_per_sample = 16,
         .channels = 2,
         .sample_rate_hertz = 44100,
@@ -159,33 +161,31 @@ static void test_pcm_transfer_lifecycle(void)
         .output_enabled = true,
         .amplifier_enable_gpio_number = -1
     };
-    kct_unit_test_check(ESP_OK == kct_audio_devices_initialize(&audio, &configuration),
-        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_audio_devices_initialize(&audio, &configuration), __FILE__, __LINE__);
     kct_unit_test_check(audio.initialized, __FILE__, __LINE__);
 
     // Reject a transfer that does not contain a complete PCM frame.
-    kct_unit_test_check(ESP_ERR_INVALID_SIZE == kct_audio_devices_write(&audio, pcm, 3,
-        &transferred_bytes, 1), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_INVALID_SIZE == kct_audio_devices_write(&audio, pcm, 3, &transferred_bytes, 1),
+        __FILE__, __LINE__);
     kct_unit_test_check(0u == transferred_bytes, __FILE__, __LINE__);
     kct_unit_test_check(0u == write_count, __FILE__, __LINE__);
 
     // Verify the transferred byte count and the unlimited timeout.
-    kct_unit_test_check(ESP_OK == kct_audio_devices_write(&audio, pcm, 8, &transferred_bytes,
-        UINT32_MAX), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_audio_devices_write(&audio, pcm, 8, &transferred_bytes, UINT32_MAX), __FILE__,
+        __LINE__);
     kct_unit_test_check(8u == transferred_bytes, __FILE__, __LINE__);
     kct_unit_test_check(UINT32_MAX == driver_timeout_milliseconds, __FILE__, __LINE__);
     kct_unit_test_check(1u == write_count, __FILE__, __LINE__);
 
     // The audio test uses 10 ms RTOS ticks. I2S takes milliseconds, not ticks:
-    // forwarding a positive timeout below one tick must not turn it into a nonblocking call.
-    // Check both finite write and read timeouts without changing their units.
-    kct_unit_test_check(ESP_OK == kct_audio_devices_write(&audio, pcm, 4u,
-        &transferred_bytes, 25u), __FILE__, __LINE__);
+    // forwarding a positive timeout below one tick must not turn it into a nonblocking call. Check both finite write
+    // and read timeouts without changing their units.
+    kct_unit_test_check(ESP_OK == kct_audio_devices_write(&audio, pcm, 4u, &transferred_bytes, 25u), __FILE__,
+        __LINE__);
     kct_unit_test_check(25u == driver_timeout_milliseconds, __FILE__, __LINE__);
 
     // Verify received bytes and finite timeout forwarding.
-    kct_unit_test_check(ESP_OK == kct_audio_devices_read(&audio, pcm, 4, &transferred_bytes, 5),
-        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_audio_devices_read(&audio, pcm, 4, &transferred_bytes, 5), __FILE__, __LINE__);
     kct_unit_test_check(4u == transferred_bytes, __FILE__, __LINE__);
     kct_unit_test_check(5u == driver_timeout_milliseconds, __FILE__, __LINE__);
     kct_unit_test_check(1u == read_count, __FILE__, __LINE__);
@@ -193,8 +193,8 @@ static void test_pcm_transfer_lifecycle(void)
 
     // Release both channels and check the cleared device state.
     kct_unit_test_check(ESP_OK == kct_audio_devices_deinitialize(&audio), __FILE__, __LINE__);
-    kct_unit_test_check(!audio.initialized && audio.transmit_channel == NULL &&
-        audio.receive_channel == NULL, __FILE__, __LINE__);
+    kct_unit_test_check(!audio.initialized && audio.transmit_channel == NULL && audio.receive_channel == NULL, __FILE__,
+        __LINE__);
 }
 
 /// @brief Run the native component test scenarios.

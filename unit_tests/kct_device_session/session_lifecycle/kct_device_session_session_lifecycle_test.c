@@ -28,8 +28,8 @@ const kct_device_configuration_active_profiles *kct_device_configuration_get_pro
 
 /// @brief Test double for kct_device_configuration_check_active_peripherals().
 kct_device_configuration_validation_status kct_device_configuration_check_active_peripherals(
-    const kct_device_configuration_active_profiles *profiles, bool sdcard_enabled,
-    bool usb_enabled, bool audio_enabled, kct_device_configuration_pin_conflict *conflict)
+    const kct_device_configuration_active_profiles *profiles, bool sdcard_enabled, bool usb_enabled, bool audio_enabled,
+    kct_device_configuration_pin_conflict *conflict)
 {
     (void)profiles;
     (void)sdcard_enabled;
@@ -76,8 +76,8 @@ esp_err_t kct_storage_controllers_deinitialize(kct_storage_controllers *storage)
 
 /// @brief Test double for kct_touch_display_and_mcu_development_devices_read_touch_points().
 esp_err_t kct_touch_display_and_mcu_development_devices_read_touch_points(
-    kct_touch_display_and_mcu_development_devices *display, kct_touch_controllers_point *points,
-    size_t capacity, size_t *point_count)
+    kct_touch_display_and_mcu_development_devices *display, kct_touch_controllers_point *points, size_t capacity,
+    size_t *point_count)
 {
     (void)display;
     (void)points;
@@ -98,8 +98,8 @@ esp_err_t kct_touch_display_and_mcu_development_devices_get_dimensions(
 
 /// @brief Test double for kct_touch_display_and_mcu_development_devices_fill_rectangle().
 esp_err_t kct_touch_display_and_mcu_development_devices_fill_rectangle(
-    kct_touch_display_and_mcu_development_devices *display, uint16_t start_x, uint16_t start_y,
-    uint16_t end_x, uint16_t end_y, uint16_t colour)
+    kct_touch_display_and_mcu_development_devices *display, uint16_t start_x, uint16_t start_y, uint16_t end_x,
+    uint16_t end_y, uint16_t colour)
 {
     kct_unit_test_check(display->initialized, __FILE__, __LINE__);
     kct_unit_test_check(0 == start_x, __FILE__, __LINE__);
@@ -116,23 +116,20 @@ static void test_session_lifecycle(void)
 {
     kct_device_session session = {0};
     kct_device_session_error error;
-    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_device_session_set_background(&session, 0x1234),
-        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_device_session_set_background(&session, 0x1234), __FILE__,
+        __LINE__);
 
     // A missing SD card must not prevent the display from starting.
     storage_failure = true;
     kct_unit_test_check(ESP_OK == kct_device_session_initialize_from_build_profile(&session, true), __FILE__, __LINE__);
     kct_unit_test_check(session.display_ready, __FILE__, __LINE__);
     kct_unit_test_check(!kct_device_session_storage_is_ready(&session), __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_device_session_get_last_error(&session, &error),
-        __FILE__, __LINE__);
-    kct_unit_test_check(KCT_DEVICE_SESSION_OPERATION_STORAGE_MOUNT == error.operation,
-        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_device_session_get_last_error(&session, &error), __FILE__, __LINE__);
+    kct_unit_test_check(KCT_DEVICE_SESSION_OPERATION_STORAGE_MOUNT == error.operation, __FILE__, __LINE__);
     kct_unit_test_check(ESP_ERR_TIMEOUT == error.result, __FILE__, __LINE__);
 
     // Verify the complete display bounds are passed to the fill operation.
-    kct_unit_test_check(ESP_OK == kct_device_session_set_background(&session, 0x1234),
-        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_device_session_set_background(&session, 0x1234), __FILE__, __LINE__);
     kct_unit_test_check(1u == fill_count, __FILE__, __LINE__);
     kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_device_session_initialize_from_build_profile(&session, true),
         __FILE__, __LINE__);
@@ -150,7 +147,8 @@ static void test_session_lifecycle(void)
 
     // Retain the cleanup requirement after a failed display start.
     display_failure = true;
-    kct_unit_test_check(ESP_FAIL == kct_device_session_initialize_from_build_profile(&session, false), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_FAIL == kct_device_session_initialize_from_build_profile(&session, false), __FILE__,
+        __LINE__);
     kct_unit_test_check(session.display_cleanup_needed, __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_device_session_deinitialize(&session), __FILE__, __LINE__);
     kct_unit_test_check(3u == display_stop_count, __FILE__, __LINE__);
@@ -160,15 +158,15 @@ static void test_session_lifecycle(void)
     kct_unit_test_check(ESP_OK == kct_device_session_initialize_from_build_profile(&session, true), __FILE__, __LINE__);
     storage_stop_failure = true;
     kct_unit_test_check(ESP_FAIL == kct_device_session_deinitialize(&session), __FILE__, __LINE__);
-    kct_unit_test_check(!session.storage_ready && session.storage_cleanup_needed &&
-        session.display_ready, __FILE__, __LINE__);
+    kct_unit_test_check(!session.storage_ready && session.storage_cleanup_needed && session.display_ready, __FILE__,
+        __LINE__);
     storage_stop_failure = false;
     display_stop_failure = true;
     kct_unit_test_check(ESP_FAIL == kct_device_session_deinitialize(&session), __FILE__, __LINE__);
-    kct_unit_test_check(!session.display_ready && session.display_cleanup_needed &&
-        !session.storage_cleanup_needed, __FILE__, __LINE__);
-    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_device_session_set_background(&session, 0x1234),
+    kct_unit_test_check(!session.display_ready && session.display_cleanup_needed && !session.storage_cleanup_needed,
         __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_device_session_set_background(&session, 0x1234), __FILE__,
+        __LINE__);
     kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_device_session_initialize_from_build_profile(&session, true),
         __FILE__, __LINE__);
     display_stop_failure = false;

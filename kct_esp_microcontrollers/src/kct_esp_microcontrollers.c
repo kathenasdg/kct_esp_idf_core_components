@@ -1,8 +1,7 @@
 ///
 /// @file kct_esp_microcontrollers.c
 ///
-/// @brief Implements chip detection, capability snapshots, and companion
-/// probing.
+/// @brief Implements chip detection, capability snapshots, and companion probing.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///
@@ -24,10 +23,8 @@
 #include "kct_esp_microcontrollers.h"
 
 static const char *kct_esp_microcontrollers_log_tag = "kct_esp_microcontrollers";
-static kct_esp_microcontrollers_companion_probe_function
-    kct_esp_microcontrollers_registered_companion_probe;
-static portMUX_TYPE kct_esp_microcontrollers_companion_probe_lock =
-    portMUX_INITIALIZER_UNLOCKED;
+static kct_esp_microcontrollers_companion_probe_function kct_esp_microcontrollers_registered_companion_probe;
+static portMUX_TYPE kct_esp_microcontrollers_companion_probe_lock = portMUX_INITIALIZER_UNLOCKED;
 static bool kct_esp_microcontrollers_companion_probe_is_ready;
 
 /// @brief Returns the framework capability flags known for a specific ESP-IDF chip model.
@@ -35,12 +32,11 @@ static bool kct_esp_microcontrollers_companion_probe_is_ready;
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 static uint32_t kct_esp_microcontrollers_get_features_for_model(esp_chip_model_t chip_model)
 {
-    switch (chip_model)
+    switch(chip_model)
     {
         case CHIP_ESP32:
-            return KCT_ESP_MICROCONTROLLERS_FEATURE_WIFI |
-                   KCT_ESP_MICROCONTROLLERS_FEATURE_BLUETOOTH_LOW_ENERGY |
-                   KCT_ESP_MICROCONTROLLERS_FEATURE_BLUETOOTH_CLASSIC;
+            return KCT_ESP_MICROCONTROLLERS_FEATURE_WIFI | KCT_ESP_MICROCONTROLLERS_FEATURE_BLUETOOTH_LOW_ENERGY |
+                KCT_ESP_MICROCONTROLLERS_FEATURE_BLUETOOTH_CLASSIC;
         case CHIP_ESP32S2:
             return KCT_ESP_MICROCONTROLLERS_FEATURE_WIFI;
         case CHIP_ESP32S3:
@@ -48,15 +44,12 @@ static uint32_t kct_esp_microcontrollers_get_features_for_model(esp_chip_model_t
         case CHIP_ESP32C3:
         case CHIP_ESP32C5:
         case CHIP_ESP32C61:
-            return KCT_ESP_MICROCONTROLLERS_FEATURE_WIFI |
-                   KCT_ESP_MICROCONTROLLERS_FEATURE_BLUETOOTH_LOW_ENERGY;
+            return KCT_ESP_MICROCONTROLLERS_FEATURE_WIFI | KCT_ESP_MICROCONTROLLERS_FEATURE_BLUETOOTH_LOW_ENERGY;
         case CHIP_ESP32C6:
-            return KCT_ESP_MICROCONTROLLERS_FEATURE_WIFI |
-                   KCT_ESP_MICROCONTROLLERS_FEATURE_BLUETOOTH_LOW_ENERGY |
-                   KCT_ESP_MICROCONTROLLERS_FEATURE_IEEE_802154;
+            return KCT_ESP_MICROCONTROLLERS_FEATURE_WIFI | KCT_ESP_MICROCONTROLLERS_FEATURE_BLUETOOTH_LOW_ENERGY |
+                KCT_ESP_MICROCONTROLLERS_FEATURE_IEEE_802154;
         case CHIP_ESP32H2:
-            return KCT_ESP_MICROCONTROLLERS_FEATURE_BLUETOOTH_LOW_ENERGY |
-                   KCT_ESP_MICROCONTROLLERS_FEATURE_IEEE_802154;
+            return KCT_ESP_MICROCONTROLLERS_FEATURE_BLUETOOTH_LOW_ENERGY | KCT_ESP_MICROCONTROLLERS_FEATURE_IEEE_802154;
         case CHIP_ESP32P4:
         case CHIP_ESP32H21:
         case CHIP_ESP32H4:
@@ -69,8 +62,7 @@ static uint32_t kct_esp_microcontrollers_get_features_for_model(esp_chip_model_t
 
 /// @brief Convert ESP-IDF chip capabilities to the stable KCT feature mask.
 /// @details The ESP-IDF feature bits describe silicon support, not driver readiness.
-static uint32_t kct_esp_microcontrollers_get_features_from_chip_info(uint32_t
-    features)
+static uint32_t kct_esp_microcontrollers_get_features_from_chip_info(uint32_t features)
 {
     uint32_t result = 0u;
 
@@ -98,8 +90,8 @@ static uint32_t kct_esp_microcontrollers_get_features_from_chip_info(uint32_t
 }
 
 /// @brief Sample the actual allocator and flash sizes without guessing from module labels.
-static void kct_esp_microcontrollers_measure_memory(
-    kct_esp_microcontrollers_memory_information *memory, bool include_flash)
+static void kct_esp_microcontrollers_measure_memory(kct_esp_microcontrollers_memory_information *memory,
+    bool include_flash)
 {
     if(include_flash)
     {
@@ -121,21 +113,17 @@ static void kct_esp_microcontrollers_measure_memory(
 
     memory->internal_total_bytes = heap_caps_get_total_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     memory->internal_free_bytes = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-    memory->internal_largest_block_bytes =
-        heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    memory->internal_largest_block_bytes = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     memory->dma_total_bytes = heap_caps_get_total_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
     memory->dma_free_bytes = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
-    memory->dma_largest_block_bytes =
-        heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
+    memory->dma_largest_block_bytes = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
     memory->psram_accessible_bytes = heap_caps_get_total_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     memory->psram_free_bytes = heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    memory->psram_largest_block_bytes =
-        heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    memory->psram_largest_block_bytes = heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
 }
 
 /// @brief Logs the framework warning when a detected chip has fewer than two cores.
-/// @param microcontroller_device_snapshot Per-device snapshot populated or inspected by the
-/// operation.
+/// @param microcontroller_device_snapshot Per-device snapshot populated or inspected by the operation.
 /// @param microcontroller_role_name Log label distinguishing the primary chip from its companion.
 static void kct_esp_microcontrollers_log_core_count(
     const kct_esp_microcontrollers_device_snapshot *microcontroller_device_snapshot,
@@ -143,24 +131,20 @@ static void kct_esp_microcontrollers_log_core_count(
 {
     if(microcontroller_device_snapshot->processor_core_count < 2u)
     {
-        ESP_LOGW(
-            kct_esp_microcontrollers_log_tag,
+        ESP_LOGW(kct_esp_microcontrollers_log_tag,
             "%s microcontroller %s has %" PRIu8 " processor core; "
             "this framework is designed for dual-core or greater devices",
             microcontroller_role_name,
-            kct_esp_microcontrollers_get_model_name(
-                microcontroller_device_snapshot->chip_model),
+            kct_esp_microcontrollers_get_model_name(microcontroller_device_snapshot->chip_model),
             microcontroller_device_snapshot->processor_core_count);
     }
 }
 
 /// @brief Copies chip identity and runtime heap measurements into the primary device snapshot.
-/// @param microcontroller_device_snapshot Per-device snapshot populated or inspected by the
-/// operation.
+/// @param microcontroller_device_snapshot Per-device snapshot populated or inspected by the operation.
 /// @param chip_information ESP-IDF chip information returned for the primary processor.
 static void kct_esp_microcontrollers_copy_primary_information(
-    kct_esp_microcontrollers_device_snapshot *microcontroller_device_snapshot,
-    const esp_chip_info_t *chip_information)
+    kct_esp_microcontrollers_device_snapshot *microcontroller_device_snapshot, const esp_chip_info_t *chip_information)
 {
     microcontroller_device_snapshot->detected = true;
     microcontroller_device_snapshot->chip_model = chip_information->model;
@@ -168,20 +152,16 @@ static void kct_esp_microcontrollers_copy_primary_information(
     microcontroller_device_snapshot->processor_core_count = chip_information->cores;
     microcontroller_device_snapshot->available_feature_flags =
         kct_esp_microcontrollers_get_features_from_chip_info(chip_information->features);
-    microcontroller_device_snapshot->feature_source =
-        KCT_ESP_MICROCONTROLLERS_FEATURE_SOURCE_ESP_IDF;
+    microcontroller_device_snapshot->feature_source = KCT_ESP_MICROCONTROLLERS_FEATURE_SOURCE_ESP_IDF;
     microcontroller_device_snapshot->enabled_feature_flags = 0u;
     microcontroller_device_snapshot->free_heap_bytes = esp_get_free_heap_size();
     microcontroller_device_snapshot->minimum_free_heap_bytes = esp_get_minimum_free_heap_size();
     kct_esp_microcontrollers_measure_memory(&microcontroller_device_snapshot->memory, true);
-    microcontroller_device_snapshot->valid_information_flags =
-        KCT_ESP_MICROCONTROLLERS_INFORMATION_CHIP_MODEL |
-        KCT_ESP_MICROCONTROLLERS_INFORMATION_CHIP_REVISION |
-        KCT_ESP_MICROCONTROLLERS_INFORMATION_PROCESSOR_CORE_COUNT |
+    microcontroller_device_snapshot->valid_information_flags = KCT_ESP_MICROCONTROLLERS_INFORMATION_CHIP_MODEL |
+        KCT_ESP_MICROCONTROLLERS_INFORMATION_CHIP_REVISION | KCT_ESP_MICROCONTROLLERS_INFORMATION_PROCESSOR_CORE_COUNT |
         KCT_ESP_MICROCONTROLLERS_INFORMATION_AVAILABLE_FEATURE_FLAGS |
         KCT_ESP_MICROCONTROLLERS_INFORMATION_FREE_HEAP_BYTES |
-        KCT_ESP_MICROCONTROLLERS_INFORMATION_MINIMUM_FREE_HEAP_BYTES |
-        KCT_ESP_MICROCONTROLLERS_INFORMATION_MEMORY;
+        KCT_ESP_MICROCONTROLLERS_INFORMATION_MINIMUM_FREE_HEAP_BYTES | KCT_ESP_MICROCONTROLLERS_INFORMATION_MEMORY;
 }
 
 /// @brief Invokes the registered board-specific probe and validates its companion-device record.
@@ -206,19 +186,16 @@ static esp_err_t kct_esp_microcontrollers_run_companion_probe(
 
     if(companion_probe_function == NULL)
     {
-        microcontroller_snapshot->companion_search_status =
-            KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_NOT_CONFIGURED;
+        microcontroller_snapshot->companion_search_status = KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_NOT_CONFIGURED;
         microcontroller_snapshot->companion_detection_error = ESP_ERR_NOT_SUPPORTED;
-        ESP_LOGW(kct_esp_microcontrollers_log_tag,
-            "Companion discovery requested but no typed probe is registered");
+        ESP_LOGW(kct_esp_microcontrollers_log_tag, "Companion discovery requested but no typed probe is registered");
 
         return ESP_ERR_NOT_SUPPORTED;
     }
 
     if(!probe_ready)
     {
-        microcontroller_snapshot->companion_search_status =
-            KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_NOT_READY;
+        microcontroller_snapshot->companion_search_status = KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_NOT_READY;
         microcontroller_snapshot->companion_detection_error = ESP_ERR_INVALID_STATE;
 
         return ESP_ERR_INVALID_STATE;
@@ -228,11 +205,9 @@ static esp_err_t kct_esp_microcontrollers_run_companion_probe(
     esp_err_t probe_result = companion_probe_function(companion_microcontroller_snapshot);
     if(probe_result == ESP_ERR_NOT_FOUND)
     {
-        microcontroller_snapshot->companion_search_status =
-            KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_NOT_FOUND;
+        microcontroller_snapshot->companion_search_status = KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_NOT_FOUND;
         microcontroller_snapshot->companion_detection_error = probe_result;
-        ESP_LOGW(
-            kct_esp_microcontrollers_log_tag,
+        ESP_LOGW(kct_esp_microcontrollers_log_tag,
             "Companion probe completed, but no second microcontroller "
             "was found");
 
@@ -241,32 +216,23 @@ static esp_err_t kct_esp_microcontrollers_run_companion_probe(
 
     if(probe_result != ESP_OK)
     {
-        microcontroller_snapshot->companion_search_status =
-            KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_FAILED;
+        microcontroller_snapshot->companion_search_status = KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_FAILED;
         microcontroller_snapshot->companion_detection_error = probe_result;
-        ESP_LOGW(
-            kct_esp_microcontrollers_log_tag,
-            "Companion probe failed: %s",
-            esp_err_to_name(probe_result));
+        ESP_LOGW(kct_esp_microcontrollers_log_tag, "Companion probe failed: %s", esp_err_to_name(probe_result));
 
         return probe_result;
     }
 
     uint32_t required_information_flags =
-        KCT_ESP_MICROCONTROLLERS_INFORMATION_CHIP_MODEL |
-        KCT_ESP_MICROCONTROLLERS_INFORMATION_PROCESSOR_CORE_COUNT;
-    if((companion_microcontroller_snapshot->valid_information_flags &
-         required_information_flags) != required_information_flags ||
+        KCT_ESP_MICROCONTROLLERS_INFORMATION_CHIP_MODEL | KCT_ESP_MICROCONTROLLERS_INFORMATION_PROCESSOR_CORE_COUNT;
+    if((companion_microcontroller_snapshot->valid_information_flags & required_information_flags) !=
+            required_information_flags ||
         companion_microcontroller_snapshot->processor_core_count == 0u)
     {
-        microcontroller_snapshot->companion_search_status =
-            KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_FAILED;
-        microcontroller_snapshot->companion_detection_error =
-            ESP_ERR_INVALID_RESPONSE;
-        memset(companion_microcontroller_snapshot, 0,
-            sizeof(*companion_microcontroller_snapshot));
-        ESP_LOGW(
-            kct_esp_microcontrollers_log_tag,
+        microcontroller_snapshot->companion_search_status = KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_FAILED;
+        microcontroller_snapshot->companion_detection_error = ESP_ERR_INVALID_RESPONSE;
+        memset(companion_microcontroller_snapshot, 0, sizeof(*companion_microcontroller_snapshot));
+        ESP_LOGW(kct_esp_microcontrollers_log_tag,
             "Companion probe returned incomplete identification data; "
             "chip model and core count are required");
 
@@ -274,21 +240,18 @@ static esp_err_t kct_esp_microcontrollers_run_companion_probe(
     }
 
     companion_microcontroller_snapshot->detected = true;
-    companion_microcontroller_snapshot->feature_source =
-        KCT_ESP_MICROCONTROLLERS_FEATURE_SOURCE_COMPANION_REPORT;
+    companion_microcontroller_snapshot->feature_source = KCT_ESP_MICROCONTROLLERS_FEATURE_SOURCE_COMPANION_REPORT;
     if((companion_microcontroller_snapshot->valid_information_flags &
-         KCT_ESP_MICROCONTROLLERS_INFORMATION_AVAILABLE_FEATURE_FLAGS) == 0u)
+            KCT_ESP_MICROCONTROLLERS_INFORMATION_AVAILABLE_FEATURE_FLAGS) == 0u)
     {
         companion_microcontroller_snapshot->available_feature_flags =
-            kct_esp_microcontrollers_get_features_for_model(
-                companion_microcontroller_snapshot->chip_model);
+            kct_esp_microcontrollers_get_features_for_model(companion_microcontroller_snapshot->chip_model);
         companion_microcontroller_snapshot->valid_information_flags |=
             KCT_ESP_MICROCONTROLLERS_INFORMATION_AVAILABLE_FEATURE_FLAGS;
     }
 
     microcontroller_snapshot->detected_microcontroller_count = 2u;
-    microcontroller_snapshot->companion_search_status =
-        KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_FOUND;
+    microcontroller_snapshot->companion_search_status = KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_FOUND;
     microcontroller_snapshot->companion_detection_error = ESP_OK;
 
     if(companion_microcontroller_snapshot->processor_core_count < 2u)
@@ -298,8 +261,7 @@ static esp_err_t kct_esp_microcontrollers_run_companion_probe(
 
     kct_esp_microcontrollers_log_core_count(companion_microcontroller_snapshot, "Companion");
 
-    ESP_LOGI(kct_esp_microcontrollers_log_tag,
-        "Detected companion microcontroller: %s, %" PRIu8 " core(s)",
+    ESP_LOGI(kct_esp_microcontrollers_log_tag, "Detected companion microcontroller: %s, %" PRIu8 " core(s)",
         kct_esp_microcontrollers_get_model_name(companion_microcontroller_snapshot->chip_model),
         companion_microcontroller_snapshot->processor_core_count);
 
@@ -307,8 +269,7 @@ static esp_err_t kct_esp_microcontrollers_run_companion_probe(
 }
 
 /// @brief Registers the typed callback used to discover an ESP32-P4 companion processor.
-/// @param companion_probe_function Typed callback that queries the board-specific companion
-/// transport.
+/// @param companion_probe_function Typed callback that queries the board-specific companion transport.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 esp_err_t kct_esp_microcontrollers_register_companion_probe(
     kct_esp_microcontrollers_companion_probe_function companion_probe_function)
@@ -338,12 +299,10 @@ esp_err_t kct_esp_microcontrollers_unregister_companion_probe(void)
     return ESP_OK;
 }
 
-/// @brief Detects the primary processor and automatically attempts companion discovery for
-/// ESP32-P4.
+/// @brief Detects the primary processor and automatically attempts companion discovery for ESP32-P4.
 /// @param microcontroller_snapshot Snapshot populated with detected processor information.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
-esp_err_t kct_esp_microcontrollers_detect(
-    kct_esp_microcontrollers_snapshot *microcontroller_snapshot)
+esp_err_t kct_esp_microcontrollers_detect(kct_esp_microcontrollers_snapshot *microcontroller_snapshot)
 {
     if(microcontroller_snapshot == NULL)
     {
@@ -353,27 +312,22 @@ esp_err_t kct_esp_microcontrollers_detect(
     memset(microcontroller_snapshot, 0, sizeof(*microcontroller_snapshot));
     esp_chip_info_t chip_information;
     esp_chip_info(&chip_information);
-    kct_esp_microcontrollers_copy_primary_information(
-        &microcontroller_snapshot->primary_microcontroller, &chip_information);
+    kct_esp_microcontrollers_copy_primary_information(&microcontroller_snapshot->primary_microcontroller,
+        &chip_information);
     microcontroller_snapshot->detected_microcontroller_count = 1u;
-    microcontroller_snapshot->companion_search_status =
-        KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_NOT_REQUIRED;
+    microcontroller_snapshot->companion_search_status = KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_NOT_REQUIRED;
     microcontroller_snapshot->companion_detection_error = ESP_OK;
     microcontroller_snapshot->has_single_core_microcontroller = chip_information.cores < 2u;
 
-    ESP_LOGI(kct_esp_microcontrollers_log_tag,
-        "Detected primary microcontroller: %s, %" PRIu8 " core(s)",
-        kct_esp_microcontrollers_get_model_name(chip_information.model),
-        chip_information.cores);
+    ESP_LOGI(kct_esp_microcontrollers_log_tag, "Detected primary microcontroller: %s, %" PRIu8 " core(s)",
+        kct_esp_microcontrollers_get_model_name(chip_information.model), chip_information.cores);
 
-    kct_esp_microcontrollers_log_core_count(&microcontroller_snapshot->primary_microcontroller,
-        "Primary");
+    kct_esp_microcontrollers_log_core_count(&microcontroller_snapshot->primary_microcontroller, "Primary");
 
-    microcontroller_snapshot->companion_detection_required =
-        chip_information.model == CHIP_ESP32P4;
+    microcontroller_snapshot->companion_detection_required = chip_information.model == CHIP_ESP32P4;
 
-    // Never contact an unregistered transport. ESP32-P4 reports that a
-    // companion may be required even when none has been configured.
+    // Never contact an unregistered transport. ESP32-P4 reports that a companion may be required even when none has
+    // been configured.
     portENTER_CRITICAL(&kct_esp_microcontrollers_companion_probe_lock);
     bool has_companion_probe = kct_esp_microcontrollers_registered_companion_probe != NULL;
     portEXIT_CRITICAL(&kct_esp_microcontrollers_companion_probe_lock);
@@ -389,11 +343,9 @@ esp_err_t kct_esp_microcontrollers_detect(
 /// @brief Retries ESP32-P4 companion discovery after the transport has become available.
 /// @param microcontroller_snapshot Snapshot populated with detected processor information.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
-esp_err_t kct_esp_microcontrollers_search_for_companion(
-    kct_esp_microcontrollers_snapshot *microcontroller_snapshot)
+esp_err_t kct_esp_microcontrollers_search_for_companion(kct_esp_microcontrollers_snapshot *microcontroller_snapshot)
 {
-    if(microcontroller_snapshot == NULL ||
-        !microcontroller_snapshot->primary_microcontroller.detected)
+    if(microcontroller_snapshot == NULL || !microcontroller_snapshot->primary_microcontroller.detected)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -416,8 +368,7 @@ esp_err_t kct_esp_microcontrollers_set_companion_probe_ready(bool ready)
 }
 
 /// @brief Return the primary device's actual accessible memory information.
-esp_err_t kct_esp_microcontrollers_get_memory_information(
-    const kct_esp_microcontrollers_snapshot *snapshot,
+esp_err_t kct_esp_microcontrollers_get_memory_information(const kct_esp_microcontrollers_snapshot *snapshot,
     kct_esp_microcontrollers_memory_information *information)
 {
     if(snapshot == NULL || information == NULL || !snapshot->primary_microcontroller.detected)
@@ -430,8 +381,7 @@ esp_err_t kct_esp_microcontrollers_get_memory_information(
 }
 
 /// @brief Refresh live heap metrics without discarding identity or application intent.
-esp_err_t kct_esp_microcontrollers_refresh_runtime_information(
-    kct_esp_microcontrollers_snapshot *snapshot)
+esp_err_t kct_esp_microcontrollers_refresh_runtime_information(kct_esp_microcontrollers_snapshot *snapshot)
 {
     if(snapshot == NULL || !snapshot->primary_microcontroller.detected)
     {
@@ -442,28 +392,22 @@ esp_err_t kct_esp_microcontrollers_refresh_runtime_information(
     primary->free_heap_bytes = esp_get_free_heap_size();
     primary->minimum_free_heap_bytes = esp_get_minimum_free_heap_size();
     kct_esp_microcontrollers_measure_memory(&primary->memory, false);
-    primary->valid_information_flags |=
-        KCT_ESP_MICROCONTROLLERS_INFORMATION_FREE_HEAP_BYTES |
-        KCT_ESP_MICROCONTROLLERS_INFORMATION_MINIMUM_FREE_HEAP_BYTES |
-        KCT_ESP_MICROCONTROLLERS_INFORMATION_MEMORY;
+    primary->valid_information_flags |= KCT_ESP_MICROCONTROLLERS_INFORMATION_FREE_HEAP_BYTES |
+        KCT_ESP_MICROCONTROLLERS_INFORMATION_MINIMUM_FREE_HEAP_BYTES | KCT_ESP_MICROCONTROLLERS_INFORMATION_MEMORY;
 
     return ESP_OK;
 }
 
 /// @brief Return the known support and manually recorded intent for one feature.
 kct_esp_microcontrollers_capability_status kct_esp_microcontrollers_get_capability_status(
-    const kct_esp_microcontrollers_device_snapshot *device,
-    kct_esp_microcontrollers_feature feature)
+    const kct_esp_microcontrollers_device_snapshot *device, kct_esp_microcontrollers_feature feature)
 {
     uint32_t bit = feature;
-    uint32_t known = KCT_ESP_MICROCONTROLLERS_FEATURE_WIFI |
-        KCT_ESP_MICROCONTROLLERS_FEATURE_BLUETOOTH_LOW_ENERGY |
-        KCT_ESP_MICROCONTROLLERS_FEATURE_BLUETOOTH_CLASSIC |
-        KCT_ESP_MICROCONTROLLERS_FEATURE_IEEE_802154;
+    uint32_t known = KCT_ESP_MICROCONTROLLERS_FEATURE_WIFI | KCT_ESP_MICROCONTROLLERS_FEATURE_BLUETOOTH_LOW_ENERGY |
+        KCT_ESP_MICROCONTROLLERS_FEATURE_BLUETOOTH_CLASSIC | KCT_ESP_MICROCONTROLLERS_FEATURE_IEEE_802154;
 
-    if(device == NULL || !device->detected || bit == 0u || (bit & (bit - 1u))
-        != 0u || (bit & known) == 0u || (device->valid_information_flags &
-        KCT_ESP_MICROCONTROLLERS_INFORMATION_AVAILABLE_FEATURE_FLAGS) == 0u)
+    if(device == NULL || !device->detected || bit == 0u || (bit & (bit - 1u)) != 0u || (bit & known) == 0u ||
+        (device->valid_information_flags & KCT_ESP_MICROCONTROLLERS_INFORMATION_AVAILABLE_FEATURE_FLAGS) == 0u)
     {
         return KCT_ESP_MICROCONTROLLERS_CAPABILITY_UNKNOWN;
     }
@@ -473,8 +417,7 @@ kct_esp_microcontrollers_capability_status kct_esp_microcontrollers_get_capabili
         return KCT_ESP_MICROCONTROLLERS_CAPABILITY_UNAVAILABLE;
     }
 
-    return (device->enabled_feature_flags & bit) != 0u ?
-        KCT_ESP_MICROCONTROLLERS_CAPABILITY_RECORDED_ENABLED :
+    return (device->enabled_feature_flags & bit) != 0u ? KCT_ESP_MICROCONTROLLERS_CAPABILITY_RECORDED_ENABLED :
         KCT_ESP_MICROCONTROLLERS_CAPABILITY_AVAILABLE;
 }
 
@@ -490,11 +433,10 @@ bool kct_esp_microcontrollers_gpio_is_usable(gpio_num_t gpio, bool output_requir
 }
 
 /// @brief Render a short non-identifying summary into a caller-owned buffer.
-esp_err_t kct_esp_microcontrollers_format_diagnostic(
-    const kct_esp_microcontrollers_snapshot *snapshot, char *buffer, size_t capacity)
+esp_err_t kct_esp_microcontrollers_format_diagnostic(const kct_esp_microcontrollers_snapshot *snapshot, char *buffer,
+    size_t capacity)
 {
-    if(snapshot == NULL || buffer == NULL || capacity == 0u ||
-        !snapshot->primary_microcontroller.detected)
+    if(snapshot == NULL || buffer == NULL || capacity == 0u || !snapshot->primary_microcontroller.detected)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -504,16 +446,11 @@ esp_err_t kct_esp_microcontrollers_format_diagnostic(
         "Chip: %s, revision %u, %u core(s); features: 0x%08" PRIx32 "; "
         "flash: %" PRIu32 " bytes (%s); accessible PSRAM: %zu bytes; "
         "free internal RAM: %zu bytes; companion: %s",
-        kct_esp_microcontrollers_get_model_name(primary->chip_model),
-        primary->chip_revision,
-        primary->processor_core_count,
-        primary->available_feature_flags,
-        primary->memory.physical_flash_bytes,
-        primary->memory.physical_flash_size_valid ? "measured" : "unknown",
-        primary->memory.psram_accessible_bytes,
+        kct_esp_microcontrollers_get_model_name(primary->chip_model), primary->chip_revision,
+        primary->processor_core_count, primary->available_feature_flags, primary->memory.physical_flash_bytes,
+        primary->memory.physical_flash_size_valid ? "measured" : "unknown", primary->memory.psram_accessible_bytes,
         primary->memory.internal_free_bytes,
-        kct_esp_microcontrollers_get_companion_search_status_name(
-            snapshot->companion_search_status));
+        kct_esp_microcontrollers_get_companion_search_status_name(snapshot->companion_search_status));
 
     if(length < 0)
     {
@@ -525,13 +462,11 @@ esp_err_t kct_esp_microcontrollers_format_diagnostic(
 }
 
 /// @brief Checks that a detected device supports every requested feature flag.
-/// @param microcontroller_device_snapshot Per-device snapshot populated or inspected by the
-/// operation.
+/// @param microcontroller_device_snapshot Per-device snapshot populated or inspected by the operation.
 /// @param required_feature_flags Combined capability mask required from the selected processor.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 esp_err_t kct_esp_microcontrollers_validate_required_features(
-    const kct_esp_microcontrollers_device_snapshot *microcontroller_device_snapshot,
-    uint32_t required_feature_flags)
+    const kct_esp_microcontrollers_device_snapshot *microcontroller_device_snapshot, uint32_t required_feature_flags)
 {
     if(microcontroller_device_snapshot == NULL || !microcontroller_device_snapshot->detected)
     {
@@ -539,13 +474,12 @@ esp_err_t kct_esp_microcontrollers_validate_required_features(
     }
 
     if((microcontroller_device_snapshot->valid_information_flags &
-        KCT_ESP_MICROCONTROLLERS_INFORMATION_AVAILABLE_FEATURE_FLAGS) == 0u)
+            KCT_ESP_MICROCONTROLLERS_INFORMATION_AVAILABLE_FEATURE_FLAGS) == 0u)
     {
         return ESP_ERR_INVALID_STATE;
     }
 
-    if((microcontroller_device_snapshot->available_feature_flags & required_feature_flags) !=
-        required_feature_flags)
+    if((microcontroller_device_snapshot->available_feature_flags & required_feature_flags) != required_feature_flags)
     {
         return ESP_ERR_NOT_SUPPORTED;
     }
@@ -554,22 +488,19 @@ esp_err_t kct_esp_microcontrollers_validate_required_features(
 }
 
 /// @brief Marks one available capability as enabled in the device snapshot.
-/// @param microcontroller_device_snapshot Per-device snapshot populated or inspected by the
-/// operation.
+/// @param microcontroller_device_snapshot Per-device snapshot populated or inspected by the operation.
 /// @param feature Single feature flag to query or update.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 esp_err_t kct_esp_microcontrollers_enable_feature(
-    kct_esp_microcontrollers_device_snapshot *microcontroller_device_snapshot,
-    kct_esp_microcontrollers_feature feature)
+    kct_esp_microcontrollers_device_snapshot *microcontroller_device_snapshot, kct_esp_microcontrollers_feature feature)
 {
-    if(microcontroller_device_snapshot == NULL || !microcontroller_device_snapshot->detected ||
-        feature == 0)
+    if(microcontroller_device_snapshot == NULL || !microcontroller_device_snapshot->detected || feature == 0)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    esp_err_t validation_result = kct_esp_microcontrollers_validate_required_features(
-        microcontroller_device_snapshot, feature);
+    esp_err_t validation_result =
+        kct_esp_microcontrollers_validate_required_features(microcontroller_device_snapshot, feature);
     if(validation_result != ESP_OK)
     {
         return validation_result;
@@ -580,16 +511,13 @@ esp_err_t kct_esp_microcontrollers_enable_feature(
 }
 
 /// @brief Clears one capability from the device snapshot enabled-feature flags.
-/// @param microcontroller_device_snapshot Per-device snapshot populated or inspected by the
-/// operation.
+/// @param microcontroller_device_snapshot Per-device snapshot populated or inspected by the operation.
 /// @param feature Single feature flag to query or update.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 esp_err_t kct_esp_microcontrollers_disable_feature(
-    kct_esp_microcontrollers_device_snapshot *microcontroller_device_snapshot,
-    kct_esp_microcontrollers_feature feature)
+    kct_esp_microcontrollers_device_snapshot *microcontroller_device_snapshot, kct_esp_microcontrollers_feature feature)
 {
-    if(microcontroller_device_snapshot == NULL || !microcontroller_device_snapshot->detected ||
-        feature == 0)
+    if(microcontroller_device_snapshot == NULL || !microcontroller_device_snapshot->detected || feature == 0)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -599,16 +527,14 @@ esp_err_t kct_esp_microcontrollers_disable_feature(
 }
 
 /// @brief Checks whether a capability is listed as available for a detected chip.
-/// @param microcontroller_device_snapshot Per-device snapshot populated or inspected by the
-/// operation.
+/// @param microcontroller_device_snapshot Per-device snapshot populated or inspected by the operation.
 /// @param feature Single feature flag to query or update.
 /// @return true or false according to the documented predicate.
 bool kct_esp_microcontrollers_feature_is_available(
     const kct_esp_microcontrollers_device_snapshot *microcontroller_device_snapshot,
     kct_esp_microcontrollers_feature feature)
 {
-    if(microcontroller_device_snapshot == NULL || !microcontroller_device_snapshot->detected ||
-        feature == 0)
+    if(microcontroller_device_snapshot == NULL || !microcontroller_device_snapshot->detected || feature == 0)
     {
         return false;
     }
@@ -622,7 +548,7 @@ bool kct_esp_microcontrollers_feature_is_available(
 const char *kct_esp_microcontrollers_get_companion_search_status_name(
     kct_esp_microcontrollers_companion_search_status companion_search_status)
 {
-    switch (companion_search_status)
+    switch(companion_search_status)
     {
         case KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_NOT_REQUIRED:
             return "not required";
@@ -646,7 +572,7 @@ const char *kct_esp_microcontrollers_get_companion_search_status_name(
 /// @return A read-only pointer to the requested value, or NULL when unavailable.
 const char *kct_esp_microcontrollers_get_model_name(esp_chip_model_t chip_model)
 {
-    switch (chip_model)
+    switch(chip_model)
     {
         case CHIP_ESP32:
             return "ESP32";

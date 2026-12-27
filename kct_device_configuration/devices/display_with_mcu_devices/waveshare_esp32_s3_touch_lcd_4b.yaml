@@ -6,9 +6,8 @@
 # License: GPL-3.0-or-later
 #
 
-# Source: Waveshare ESP32-S3-Touch-LCD-4B board BSP and pin mapping. The serial addresses below are
-# TCA9554 EXIO pins, NOT ESP32 GPIOs. The display driver supplies the fixed 480 by 480 RGB timing
-# and GPIO map.
+# Source: Waveshare ESP32-S3-Touch-LCD-4B board BSP and pin mapping. The serial addresses below are TCA9554 EXIO pins,
+# NOT ESP32 GPIOs. The display driver supplies the fixed 480 by 480 RGB timing and GPIO map.
 
 device:
   # Device ID used to select this profile.
@@ -96,9 +95,8 @@ touch:
   # Whether this profile supports touch at runtime.
   runtime_supported: 1
 
-# The onboard ES8311 is the playback DAC; ES7210 microphone input is separate. The speaker amplifier
-# is enabled on TCA9554 EXIO3, not an MCU GPIO. I2S format, channel directions, clock/data wiring
-# and amplifier control.
+# The onboard ES8311 is the playback DAC; ES7210 microphone input is separate. The speaker amplifier is enabled on
+# TCA9554 EXIO3, not an MCU GPIO. I2S format, channel directions, clock/data wiring and amplifier control.
 audio:
   # Communication interface.
   interface: I2S

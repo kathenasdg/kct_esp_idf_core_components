@@ -12,8 +12,7 @@
 
 #include "kct_esp_microcontrollers_cpu_diagnostics.h"
 
-esp_err_t kct_esp_microcontrollers_sample_cpu_diagnostics(
-    kct_esp_microcontrollers_cpu_diagnostics *diagnostics)
+esp_err_t kct_esp_microcontrollers_sample_cpu_diagnostics(kct_esp_microcontrollers_cpu_diagnostics *diagnostics)
 {
     if(diagnostics == NULL)
     {

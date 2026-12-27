@@ -23,7 +23,8 @@ static unsigned commit_count;
 /// @brief Map the two expected NVS keys to their simulated storage slots.
 static unsigned get_slot_index(const char *key)
 {
-    if(strcmp(key, "slot_a") == 0) {
+    if(strcmp(key, "slot_a") == 0)
+    {
         return 0;
     }
     kct_unit_test_check(strcmp("slot_b", key) == 0, __FILE__, __LINE__);
@@ -50,10 +51,12 @@ esp_err_t nvs_get_blob(nvs_handle_t handle, const char *key, uint8_t *data, size
 {
     kct_unit_test_check(1u == handle, __FILE__, __LINE__);
     unsigned slot_index = get_slot_index(key);
-    if(!slot_lengths[slot_index]) {
+    if(!slot_lengths[slot_index])
+    {
         return ESP_ERR_NVS_NOT_FOUND;
     }
-    if(*byte_count < slot_lengths[slot_index]) {
+    if(*byte_count < slot_lengths[slot_index])
+    {
         return ESP_ERR_NVS_INVALID_LENGTH;
     }
     *byte_count = slot_lengths[slot_index];
@@ -95,38 +98,44 @@ static void test_settings_recovery(void)
     size_t byte_count = 99;
 
     // An empty namespace must report that no settings exist.
-    kct_unit_test_check(ESP_ERR_NOT_FOUND == kct_storage_controllers_settings_load("test",
-        loaded_settings, sizeof(loaded_settings), &byte_count), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_NOT_FOUND ==
+            kct_storage_controllers_settings_load("test", loaded_settings, sizeof(loaded_settings), &byte_count),
+        __FILE__, __LINE__);
     kct_unit_test_check(0u == byte_count, __FILE__, __LINE__);
 
     // Save two versions in alternating slots.
-    kct_unit_test_check(ESP_OK == kct_storage_controllers_settings_save("test", first_settings,
-        sizeof(first_settings)), __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_storage_controllers_settings_save("test", second_settings,
-        sizeof(second_settings)), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_storage_controllers_settings_save("test", first_settings, sizeof(first_settings)),
+        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK ==
+            kct_storage_controllers_settings_save("test", second_settings, sizeof(second_settings)),
+        __FILE__, __LINE__);
     kct_unit_test_check(2u == commit_count, __FILE__, __LINE__);
 
     // Report the required size without accepting a short destination.
-    kct_unit_test_check(ESP_ERR_INVALID_SIZE == kct_storage_controllers_settings_load("test",
-        loaded_settings, 1, &byte_count), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_INVALID_SIZE ==
+            kct_storage_controllers_settings_load("test", loaded_settings, 1, &byte_count),
+        __FILE__, __LINE__);
     kct_unit_test_check(sizeof(second_settings) == byte_count, __FILE__, __LINE__);
-    kct_unit_test_check(ESP_OK == kct_storage_controllers_settings_load("test", loaded_settings,
-        sizeof(loaded_settings), &byte_count), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK ==
+            kct_storage_controllers_settings_load("test", loaded_settings, sizeof(loaded_settings), &byte_count),
+        __FILE__, __LINE__);
     kct_unit_test_check(sizeof(second_settings) == byte_count, __FILE__, __LINE__);
     kct_unit_test_check(!memcmp(second_settings, loaded_settings, byte_count), __FILE__, __LINE__);
 
     // Corrupt the newest slot sequence; CRC validation must recover the older slot.
     slot_data[1][0] ^= 1;
-    kct_unit_test_check(ESP_OK == kct_storage_controllers_settings_load("test", loaded_settings,
-        sizeof(loaded_settings), &byte_count), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK ==
+            kct_storage_controllers_settings_load("test", loaded_settings, sizeof(loaded_settings), &byte_count),
+        __FILE__, __LINE__);
     kct_unit_test_check(sizeof(first_settings) == byte_count, __FILE__, __LINE__);
     kct_unit_test_check(!memcmp(first_settings, loaded_settings, byte_count), __FILE__, __LINE__);
 
     // Reject an empty namespace or a null settings buffer.
-    kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_storage_controllers_settings_save("",
-        first_settings, sizeof(first_settings)), __FILE__, __LINE__);
-    kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_storage_controllers_settings_save("test", NULL,
-        1), __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_INVALID_ARG ==
+            kct_storage_controllers_settings_save("", first_settings, sizeof(first_settings)),
+        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_storage_controllers_settings_save("test", NULL, 1), __FILE__,
+        __LINE__);
 }
 
 /// @brief Run the native component test scenarios.

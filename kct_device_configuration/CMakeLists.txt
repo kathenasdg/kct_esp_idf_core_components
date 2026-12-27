@@ -10,15 +10,15 @@
 #
 # Unified display-with-MCU device and MCU development device YAML profiles.
 #
-# The display and MCU board are selected independently. Selecting a profile chooses build data; it
-# does not probe or identify hardware at runtime.
+# The display and MCU board are selected independently. Selecting a profile chooses build data; it does not probe or
+# identify hardware at runtime.
 set(KCT_DISPLAY_WITH_MCU_DEVICES_PROFILE "generic" CACHE STRING
     "Display-with-MCU device profile (generic, guition_jc4827w543c, waveshare_esp32_s3_touch_lcd_4b)")
 set_property(CACHE KCT_DISPLAY_WITH_MCU_DEVICES_PROFILE PROPERTY STRINGS
     generic guition_jc4827w543c waveshare_esp32_s3_touch_lcd_4b)
 
-# Reject old selectors instead of silently falling back to the generic profile, which could
-# select incorrect hardware wiring. These are diagnostics only, not compatibility aliases.
+# Reject old selectors instead of silently falling back to the generic profile, which could select incorrect hardware
+# wiring. These are diagnostics only, not compatibility aliases.
 if(DEFINED KCT_DISPLAY_WITH_MCU_CONFIGURATION_DEVICE)
     message(FATAL_ERROR
         "KCT_DISPLAY_WITH_MCU_CONFIGURATION_DEVICE has been renamed to "
@@ -44,8 +44,8 @@ set(_kct_display_with_mcu_devices_yaml
     "${CMAKE_CURRENT_LIST_DIR}/devices/display_with_mcu_devices/${KCT_DISPLAY_WITH_MCU_DEVICES_PROFILE}.yaml")
 set(_kct_mcu_development_devices_yaml
     "${CMAKE_CURRENT_LIST_DIR}/devices/mcu_development_devices/${KCT_MCU_DEVELOPMENT_DEVICES_PROFILE}.yaml")
-# Fail at configure time if either requested profile has no matching YAML. This avoids compiling
-# with silently substituted default wiring.
+# Fail at configure time if either requested profile has no matching YAML. This avoids compiling with silently
+# substituted default wiring.
 if(NOT EXISTS "${_kct_display_with_mcu_devices_yaml}")
     message(FATAL_ERROR
         "Unknown KCT_DISPLAY_WITH_MCU_DEVICES_PROFILE='${KCT_DISPLAY_WITH_MCU_DEVICES_PROFILE}'. "
@@ -61,20 +61,21 @@ if(NOT EXISTS "${_kct_mcu_development_devices_yaml}")
         "Missing: ${_kct_mcu_development_devices_yaml}")
 endif()
 
-# Stop an integrated display/MCU unit being assigned an unrelated named controller board. A generic
-# board remains permissible when unidentified.
+# Stop an integrated display/MCU unit being assigned an unrelated named controller board. A generic board remains
+# permissible when unidentified.
 include("${CMAKE_CURRENT_LIST_DIR}/tools/kct_device_configuration_profile_pair_check.cmake")
 
-# Native generators run on the build host, so executable suffixes depend on that host rather than on
-# the ESP32 target.
+# Native generators run on the build host, so executable suffixes depend on that host rather than on the ESP32 target.
 if(CMAKE_HOST_WIN32)
     set(_kct_exe_suffix ".exe")
 else()
     set(_kct_exe_suffix "")
 endif()
 
-set(_kct_display_with_mcu_devices_generator "${CMAKE_CURRENT_BINARY_DIR}/kct_device_configuration_display_with_mcu_devices_config_generator${_kct_exe_suffix}")
-set(_kct_mcu_development_devices_generator "${CMAKE_CURRENT_BINARY_DIR}/kct_device_configuration_mcu_development_devices_config_generator${_kct_exe_suffix}")
+set(_kct_display_with_mcu_devices_generator
+    "${CMAKE_CURRENT_BINARY_DIR}/kct_device_configuration_display_with_mcu_devices_config_generator${_kct_exe_suffix}")
+set(_kct_mcu_development_devices_generator
+    "${CMAKE_CURRENT_BINARY_DIR}/kct_device_configuration_mcu_development_devices_config_generator${_kct_exe_suffix}")
 set(_kct_display_with_mcu_devices_source
     "${CMAKE_CURRENT_BINARY_DIR}/kct_device_configuration_display_with_mcu_devices_build_config_${KCT_DISPLAY_WITH_MCU_DEVICES_PROFILE}.c")
 set(_kct_mcu_development_devices_source
@@ -84,8 +85,8 @@ set(_kct_display_with_mcu_devices_generator_source
 set(_kct_mcu_development_devices_generator_source
     "${CMAKE_CURRENT_LIST_DIR}/tools/kct_device_configuration_mcu_development_devices_config_generator.c")
 
-# Register before custom commands because ESP-IDF initially loads the component in CMake script mode
-# to discover dependencies.
+# Register before custom commands because ESP-IDF initially loads the component in CMake script mode to discover
+# dependencies.
 idf_component_register(
     SRCS
         "src/kct_device_configuration.c"
@@ -101,8 +102,8 @@ idf_component_register(
         esp_driver_gpio
 )
 
-# Generate typed configuration sources before the target firmware compiles. An ordinary native C
-# compiler builds the tiny YAML-to-C tools.
+# Generate typed configuration sources before the target firmware compiles. An ordinary native C compiler builds the
+# tiny YAML-to-C tools.
 if(NOT KCT_DEVICE_CONFIGURATION_HOST_CC)
     find_program(KCT_DEVICE_CONFIGURATION_HOST_CC NAMES cc gcc clang)
 endif()
@@ -113,18 +114,17 @@ if(NOT KCT_DEVICE_CONFIGURATION_HOST_CC)
         "set KCT_DEVICE_CONFIGURATION_HOST_CC")
 endif()
 
-# Both generators share the same YAML reader and controller capability table. Each device family
-# retains an independent selector and generates its own C profile.
+# Both generators share the same YAML reader and controller capability table. Each device family retains an independent
+# selector and generates its own C profile.
 set(_kct_yaml_common_source
     "${CMAKE_CURRENT_LIST_DIR}/tools/kct_device_configuration_yaml_common.c")
 set(_kct_capabilities_source
     "${CMAKE_CURRENT_LIST_DIR}/src/kct_device_configuration_capabilities.c")
 set(_kct_public_include_dir "${CMAKE_CURRENT_LIST_DIR}/include")
 
-# Create two chained build steps: compile a host utility, then run it against one selected YAML
-# file. DEPENDS ensures profile edits or changes to the common parser/capability table rebuild the
-# affected output. These small tools run only at build time, so skip costly optimisation.
-# This does not affect compiler settings for the ESP32 firmware.
+# Create two chained build steps: compile a host utility, then run it against one selected YAML file. DEPENDS ensures
+# profile edits or changes to the common parser/capability table rebuild the affected output. These small tools run only
+# at build time, so skip costly optimisation. This does not affect compiler settings for the ESP32 firmware.
 function(kct_device_configuration_add_generator generator generated_source generator_source yaml_file label)
     add_custom_command(
         OUTPUT "${generator}"
@@ -160,8 +160,8 @@ kct_device_configuration_add_generator(
     "${_kct_mcu_development_devices_generator_source}"
     "${_kct_mcu_development_devices_yaml}" "MCU development device ${KCT_MCU_DEVELOPMENT_DEVICES_PROFILE}")
 
-# CMake must know these sources are produced during the build rather than expected to exist in the
-# source tree at configure time.
+# CMake must know these sources are produced during the build rather than expected to exist in the source tree at
+# configure time.
 set_source_files_properties("${_kct_display_with_mcu_devices_source}" "${_kct_mcu_development_devices_source}"
     PROPERTIES GENERATED TRUE)
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/kct_build_configuration.cmake")

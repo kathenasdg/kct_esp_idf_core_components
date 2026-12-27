@@ -29,8 +29,7 @@ static bool kct_device_configuration_yaml_is_space(char character)
 }
 
 /// @brief Trim whitespace directly in a mutable scalar buffer.
-/// @details Advance past leading space and replace trailing whitespace with a terminator, without
-/// allocating memory.
+/// @details Advance past leading space and replace trailing whitespace with a terminator, without allocating memory.
 /// @param text Input buffer containing NUL-terminated text.
 /// @return A pointer into the original buffer.
 char *kct_device_configuration_yaml_trim_whitespace(char *text)
@@ -51,9 +50,8 @@ char *kct_device_configuration_yaml_trim_whitespace(char *text)
 }
 
 /// @brief Discard YAML comments outside quoted scalar values.
-/// @details A hash starts a comment only at the beginning or after whitespace, and only when
-/// outside either type of quote. This is a limited YAML subset; escapes and unmatched quotes are
-/// explicitly rejected.
+/// @details A hash starts a comment only at the beginning or after whitespace, and only when outside either type of
+/// quote. This is a limited YAML subset; escapes and unmatched quotes are explicitly rejected.
 /// @param text Writable input line to shorten in place.
 static bool kct_device_configuration_yaml_remove_comment(char *text)
 {
@@ -64,8 +62,8 @@ static bool kct_device_configuration_yaml_remove_comment(char *text)
     {
         if(text[index] == '\\')
         {
-            // Backslash escapes are intentionally outside the supported profile grammar, including
-            // inside quoted strings.
+            // Backslash escapes are intentionally outside the supported profile grammar, including inside quoted
+            // strings.
             return false;
         }
 
@@ -82,8 +80,8 @@ static bool kct_device_configuration_yaml_remove_comment(char *text)
         {
             in_double_quote = !in_double_quote;
         }
-        else if(text[index] == '#' && !in_single_quote && !in_double_quote && (index == 0u ||
-                kct_device_configuration_yaml_is_space(text[index - 1u])))
+        else if(text[index] == '#' && !in_single_quote && !in_double_quote &&
+            (index == 0u || kct_device_configuration_yaml_is_space(text[index - 1u])))
         {
             text[index] = '\0';
             break;
@@ -94,17 +92,17 @@ static bool kct_device_configuration_yaml_remove_comment(char *text)
 }
 
 /// @brief Prepare the state used for reading a YAML profile.
-/// @details Validate the requested section capacity, clear the reader and open the file for textual
-/// input. File errors are reported with the path.
+/// @details Validate the requested section capacity, clear the reader and open the file for textual input. File errors
+/// are reported with the path.
 /// @param reader Storage for the reader state.
 /// @param path Input path.
 /// @param maximum_section_length Allowed top-level section name length.
 /// @return true when the file opens successfully.
-bool kct_device_configuration_yaml_open(kct_device_configuration_yaml_reader *reader,
-    const char *path, size_t maximum_section_length)
+bool kct_device_configuration_yaml_open(kct_device_configuration_yaml_reader *reader, const char *path,
+    size_t maximum_section_length)
 {
     if(reader == NULL || path == NULL || maximum_section_length == 0u ||
-       maximum_section_length > sizeof(reader->section))
+        maximum_section_length > sizeof(reader->section))
     {
         return false;
     }
@@ -124,8 +122,8 @@ bool kct_device_configuration_yaml_open(kct_device_configuration_yaml_reader *re
 }
 
 /// @brief Read one mapping entry from the supported YAML subset.
-/// @details Maintain line numbers and a current section; skip empty lines, reject overlong or
-/// malformed entries and return borrowed slices of the line buffer.
+/// @details Maintain line numbers and a current section; skip empty lines, reject overlong or malformed entries and
+/// return borrowed slices of the line buffer.
 /// @param reader Open, valid YAML reader.
 /// @param entry Receives pointers to the current section, key and value.
 /// @return true when an entry is available; false on end of file or error.
@@ -151,8 +149,7 @@ bool kct_device_configuration_yaml_next(kct_device_configuration_yaml_reader *re
 
         if(!kct_device_configuration_yaml_remove_comment(reader->line))
         {
-            fprintf(stderr, "%s:%u: unsupported YAML quoting or escape\n", reader->path,
-                reader->line_number);
+            fprintf(stderr, "%s:%u: unsupported YAML quoting or escape\n", reader->path, reader->line_number);
             reader->valid = false;
 
             return false;
@@ -166,8 +163,7 @@ bool kct_device_configuration_yaml_next(kct_device_configuration_yaml_reader *re
 
         if(strchr(reader->line, '\t') != NULL)
         {
-            fprintf(stderr, "%s:%u: YAML tabs are not supported\n",
-                reader->path, reader->line_number);
+            fprintf(stderr, "%s:%u: YAML tabs are not supported\n", reader->path, reader->line_number);
             reader->valid = false;
 
             return false;
@@ -182,8 +178,7 @@ bool kct_device_configuration_yaml_next(kct_device_configuration_yaml_reader *re
         char *colon = strchr(text, ':');
         if(colon == NULL)
         {
-            fprintf(stderr, "%s:%u: expected a YAML mapping entry\n",
-                reader->path, reader->line_number);
+            fprintf(stderr, "%s:%u: expected a YAML mapping entry\n", reader->path, reader->line_number);
             reader->valid = false;
 
             return false;
@@ -195,8 +190,7 @@ bool kct_device_configuration_yaml_next(kct_device_configuration_yaml_reader *re
         // A key without a value starts a new top-level mapping section.
         if(*value == '\0')
         {
-            if(indentation != 0u || strlen(key) >=
-                reader->maximum_section_length)
+            if(indentation != 0u || strlen(key) >= reader->maximum_section_length)
             {
                 fprintf(stderr, "%s:%u: invalid YAML section\n", reader->path, reader->line_number);
                 reader->valid = false;
@@ -207,8 +201,7 @@ bool kct_device_configuration_yaml_next(kct_device_configuration_yaml_reader *re
             if(strlen(key) >= KCT_DEVICE_CONFIGURATION_YAML_SECTION_NAME_CAPACITY ||
                 reader->section_count >= KCT_DEVICE_CONFIGURATION_YAML_SECTION_COUNT)
             {
-                fprintf(stderr, "%s:%u: too many or overlong sections\n",
-                    reader->path, reader->line_number);
+                fprintf(stderr, "%s:%u: too many or overlong sections\n", reader->path, reader->line_number);
                 reader->valid = false;
 
                 return false;
@@ -218,8 +211,7 @@ bool kct_device_configuration_yaml_next(kct_device_configuration_yaml_reader *re
             {
                 if(strcmp(reader->section_names[index], key) == 0)
                 {
-                    fprintf(stderr, "%s:%u: duplicate YAML section '%s'\n",
-                        reader->path, reader->line_number, key);
+                    fprintf(stderr, "%s:%u: duplicate YAML section '%s'\n", reader->path, reader->line_number, key);
                     reader->valid = false;
 
                     return false;
@@ -234,15 +226,13 @@ bool kct_device_configuration_yaml_next(kct_device_configuration_yaml_reader *re
 
         if(indentation == 0u || reader->section[0] == '\0')
         {
-            fprintf(stderr, "%s:%u: invalid configuration entry\n",
-                reader->path, reader->line_number);
+            fprintf(stderr, "%s:%u: invalid configuration entry\n", reader->path, reader->line_number);
             reader->valid = false;
 
             return false;
         }
 
-        // Strings are slices of reader-owned memory and are overwritten
-        // when the next input line is read.
+        // Strings are slices of reader-owned memory and are overwritten when the next input line is read.
         *entry = (kct_device_configuration_yaml_entry)
         {
             .section = reader->section,
@@ -263,14 +253,13 @@ void kct_device_configuration_yaml_invalid_entry(kct_device_configuration_yaml_r
 {
     if(reader != NULL && reader->valid)
     {
-        fprintf(stderr, "%s:%u: invalid configuration entry\n",
-            reader->path, reader->line_number);
+        fprintf(stderr, "%s:%u: invalid configuration entry\n", reader->path, reader->line_number);
         reader->valid = false;
     }
 }
 
-bool kct_device_configuration_yaml_read_fields(kct_device_configuration_yaml_reader *reader,
-    void *configuration, bool (*assign)(void *, const char *, const char *, const char *))
+bool kct_device_configuration_yaml_read_fields(kct_device_configuration_yaml_reader *reader, void *configuration,
+    bool (*assign)(void *, const char *, const char *, const char *))
 {
     if(reader == NULL || reader->input == NULL)
     {
@@ -297,11 +286,11 @@ bool kct_device_configuration_yaml_read_fields(kct_device_configuration_yaml_rea
 }
 
 bool kct_device_configuration_yaml_assign_field(void *configuration, uint64_t *seen_fields,
-    const kct_device_configuration_yaml_field *fields, size_t field_count, const char *section,
-    const char *key, const char *value, bool detailed_errors)
+    const kct_device_configuration_yaml_field *fields, size_t field_count, const char *section, const char *key,
+    const char *value, bool detailed_errors)
 {
-    if(configuration == NULL || seen_fields == NULL || fields == NULL ||
-        section == NULL || key == NULL || value == NULL)
+    if(configuration == NULL || seen_fields == NULL || fields == NULL || section == NULL || key == NULL ||
+        value == NULL)
     {
         return false;
     }
@@ -334,20 +323,19 @@ bool kct_device_configuration_yaml_assign_field(void *configuration, uint64_t *s
                 valid = kct_device_configuration_yaml_copy_scalar(destination, field->count, value);
                 break;
             case KCT_YAML_INTEGER:
-                valid = kct_device_configuration_yaml_parse_integer(value, destination,
-                    field->minimum, field->maximum);
+                valid = kct_device_configuration_yaml_parse_integer(value, destination, field->minimum, field->maximum);
                 break;
             case KCT_YAML_INTEGER_LIST:
-                valid = kct_device_configuration_yaml_parse_integer_list(value, destination,
-                    field->count, field->minimum, field->maximum);
+                valid = kct_device_configuration_yaml_parse_integer_list(value, destination, field->count,
+                    field->minimum, field->maximum);
                 break;
         }
 
         if(!valid)
         {
             const char *message = !detailed_errors ? "Invalid YAML value" :
-                field->kind == KCT_YAML_STRING ? "Invalid or overlong string value" :
-                "Invalid integer value";
+                field->kind == KCT_YAML_STRING     ? "Invalid or overlong string value" :
+                    "Invalid integer value";
             fprintf(stderr, "%s: %s.%s\n", message, section, key);
             return false;
         }
@@ -387,8 +375,8 @@ bool kct_device_configuration_yaml_close(kct_device_configuration_yaml_reader *r
 }
 
 /// @brief Copy a scalar while applying supported YAML quoting rules.
-/// @details Trim surrounding whitespace, remove matching quote delimiters if present, reject
-/// truncation and terminate the destination string.
+/// @details Trim surrounding whitespace, remove matching quote delimiters if present, reject truncation and terminate
+/// the destination string.
 /// @param destination Output character buffer.
 /// @param capacity Capacity of that buffer.
 /// @param value Source scalar.
@@ -411,8 +399,8 @@ bool kct_device_configuration_yaml_copy_scalar(char *destination, size_t capacit
         length--;
     }
 
-    // The accepted scalar subset permits only matching outer quote marks. Escaped characters and
-    // nested quote delimiters are rejected.
+    // The accepted scalar subset permits only matching outer quote marks. Escaped characters and nested quote
+    // delimiters are rejected.
     for(size_t index = 0u; index < length; index++)
     {
         if(value[index] == '\\')
@@ -452,28 +440,25 @@ bool kct_device_configuration_yaml_copy_scalar(char *destination, size_t capacit
 }
 
 /// @brief Read a whole decimal integer with range checking.
-/// @details Inspect strtol errors and reject trailing non-whitespace content without modifying the
-/// input string.
+/// @details Inspect strtol errors and reject trailing non-whitespace content without modifying the input string.
 /// @param value Source number text.
 /// @param result Receives the parsed number.
 /// @param minimum Inclusive minimum.
 /// @param maximum Inclusive maximum.
 /// @return true if the input is a complete in-range decimal integer.
-bool kct_device_configuration_yaml_parse_integer(const char *value, int *result, long minimum,
-    long maximum)
+bool kct_device_configuration_yaml_parse_integer(const char *value, int *result, long minimum, long maximum)
 {
     if(value == NULL || result == NULL || minimum > maximum)
     {
         return false;
     }
 
-    // strtol reports overflow through errno; the end pointer detects empty input and trailing
-    // non-numeric content.
+    // strtol reports overflow through errno; the end pointer detects empty input and trailing non-numeric content.
     errno = 0;
     char *end = NULL;
     const long parsed_value = strtol(value, &end, 10);
-    if(errno != 0 || end == value || parsed_value < minimum || parsed_value > maximum ||
-        parsed_value < INT_MIN || parsed_value > INT_MAX)
+    if(errno != 0 || end == value || parsed_value < minimum || parsed_value > maximum || parsed_value < INT_MIN ||
+        parsed_value > INT_MAX)
     {
         return false;
     }
@@ -494,19 +479,18 @@ bool kct_device_configuration_yaml_parse_integer(const char *value, int *result,
 }
 
 /// @brief Read a fixed-length bracketed list of integer values.
-/// @details Use a local copy for tokenisation; require a closing bracket, an exact element count
-/// and values within the supplied range.
+/// @details Use a local copy for tokenisation; require a closing bracket, an exact element count and values within the
+/// supplied range.
 /// @param value Source list text.
 /// @param result Integer output array.
 /// @param expected_count Exact number of elements expected.
 /// @param minimum Inclusive minimum.
 /// @param maximum Inclusive maximum.
 /// @return true if every list element is valid.
-bool kct_device_configuration_yaml_parse_integer_list(const char *value, int *result,
-    size_t expected_count, long minimum, long maximum)
+bool kct_device_configuration_yaml_parse_integer_list(const char *value, int *result, size_t expected_count,
+    long minimum, long maximum)
 {
-    if(value == NULL || result == NULL || strlen(value) >=
-    KCT_DEVICE_CONFIGURATION_YAML_LINE_CAPACITY)
+    if(value == NULL || result == NULL || strlen(value) >= KCT_DEVICE_CONFIGURATION_YAML_LINE_CAPACITY)
     {
         return false;
     }
@@ -521,8 +505,7 @@ bool kct_device_configuration_yaml_parse_integer_list(const char *value, int *re
     }
 
     char *close_bracket = strrchr(cursor, ']');
-    if(close_bracket == NULL || *kct_device_configuration_yaml_trim_whitespace(
-        close_bracket + 1) != '\0')
+    if(close_bracket == NULL || *kct_device_configuration_yaml_trim_whitespace(close_bracket + 1) != '\0')
     {
         return false;
     }
@@ -539,8 +522,8 @@ bool kct_device_configuration_yaml_parse_integer_list(const char *value, int *re
         }
 
         char *element = kct_device_configuration_yaml_trim_whitespace(cursor);
-        if(count >= expected_count || !kct_device_configuration_yaml_parse_integer(element,
-            &result[count], minimum, maximum))
+        if(count >= expected_count ||
+            !kct_device_configuration_yaml_parse_integer(element, &result[count], minimum, maximum))
         {
             return false;
         }
@@ -557,8 +540,8 @@ bool kct_device_configuration_yaml_parse_integer_list(const char *value, int *re
 }
 
 /// @brief Write a safely escaped quoted C literal.
-/// @details Escape embedded quotes and backslashes; reject newline and carriage-return characters
-/// and propagate output errors.
+/// @details Escape embedded quotes and backslashes; reject newline and carriage-return characters and propagate output
+/// errors.
 /// @param output Open generated source file.
 /// @param value Text to encode.
 /// @return true on success.
@@ -576,8 +559,8 @@ bool kct_device_configuration_yaml_emit_c_string(FILE *output, const char *value
     {
         const uint8_t character_byte = *character;
 
-        // Adjacent C literals retain the exact same string value. Only split at ASCII characters to
-        // preserve UTF-8 sequences.
+        // Adjacent C literals retain the exact same string value. Only split at ASCII characters to preserve UTF-8
+        // sequences.
         if(emitted_characters >= 56u && character_byte < 128u)
         {
             if(fputs("\"\n        \"", output) == EOF)

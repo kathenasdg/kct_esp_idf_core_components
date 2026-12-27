@@ -6,8 +6,8 @@
 # License: GPL-3.0-or-later
 #
 
-# Keep the normal build fully compatible. An application may choose qspi,
-# spi, rgb, or software_spi to reduce unused transport compilation.
+# Keep the normal build fully compatible. An application may choose qspi, spi, rgb, or software_spi to reduce unused
+# transport compilation.
 if(NOT DEFINED KCT_DISPLAY_BACKENDS)
     set(KCT_DISPLAY_BACKENDS "all" CACHE STRING
         "Display backends: all, qspi, spi, rgb or software_spi")
@@ -40,8 +40,8 @@ if(KCT_DISPLAY_BACKENDS STREQUAL "all" OR
     list(APPEND _kct_display_sources "src/kct_display_with_mcu_devices_serial_common.c")
 endif()
 
-# Include one implementation per transport, using typed rejection stubs for
-# backends that were deliberately excluded at configuration time.
+# Include one implementation per transport, using typed rejection stubs for backends that were deliberately excluded at
+# configuration time.
 if(KCT_DISPLAY_BACKENDS STREQUAL "all" OR
    KCT_DISPLAY_BACKENDS STREQUAL "qspi")
     list(APPEND _kct_display_sources

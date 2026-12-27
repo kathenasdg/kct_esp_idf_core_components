@@ -264,8 +264,8 @@ static const kct_device_configuration_yaml_field kct_display_profile_field_descr
 _Static_assert(FIELD_COUNT < 64, "YAML field mask must fit uint64_t");
 
 /// @brief Compute the seen-field bit for one YAML schema entry.
-/// @details Each schema field has a unique enum index so duplicate and
-/// missing values can be checked with a 64-bit bitset.
+/// @details Each schema field has a unique enum index so duplicate and missing values can be checked with a 64-bit
+/// bitset.
 /// @param field Schema field identifier.
 /// @return A mask with the field bit set.
 static uint64_t kct_display_profile_generator_field_bit(kct_display_profile_field field)
@@ -280,13 +280,13 @@ static bool kct_display_profile_generator_assign_field(void *context, const char
     kct_display_profile_configuration *configuration = context;
     return kct_device_configuration_yaml_assign_field(configuration, &configuration->seen_fields,
         kct_display_profile_field_descriptors,
-            sizeof(kct_display_profile_field_descriptors) / sizeof(kct_display_profile_field_descriptors[0]),
-        section, key, value, true);
+        sizeof(kct_display_profile_field_descriptors) / sizeof(kct_display_profile_field_descriptors[0]), section, key,
+        value, true);
 }
 
 /// @brief Check the general YAML GPIO number range.
-/// @details An unassigned connection is -1; the generator permits 0–63 otherwise. Chip-specific
-/// reserved-pin checks occur when profilesare validated.
+/// @details An unassigned connection is -1; the generator permits 0–63 otherwise. Chip-specific reserved-pin checks
+/// occur when profilesare validated.
 /// @param gpio_number Configured GPIO value.
 /// @return true for -1 or a number between 0 and 63.
 static bool kct_display_profile_generator_valid_gpio(int gpio_number)
@@ -295,14 +295,13 @@ static bool kct_display_profile_generator_valid_gpio(int gpio_number)
 }
 
 /// @brief Parse and validate a display/touch YAML device profile.
-/// @details Check required fields and value ranges, the declared display-bus
-/// wiring, optional touch hardware and the controller capability lists before generating
-/// firmware data.
+/// @details Check required fields and value ranges, the declared display-bus wiring, optional touch hardware and the
+/// controller capability lists before generating firmware data.
 /// @param path Selected input YAML file.
 /// @param configuration Accumulator filled with validated data.
 /// @return true when the complete profile passes generator checks.
-static bool kct_display_profile_generator_parse_configuration(
-    const char *path, kct_display_profile_configuration *configuration)
+static bool kct_display_profile_generator_parse_configuration(const char *path,
+    kct_display_profile_configuration *configuration)
 {
     kct_device_configuration_yaml_reader reader;
 
@@ -325,35 +324,34 @@ static bool kct_display_profile_generator_parse_configuration(
     configuration->audio_amplifier_enable = -1;
     configuration->audio_amplifier_enable_active_level = 1;
 
-    // QSPI-specific pins and clock are optional at the general schema level;
-    // additional checks require them when a full QSPI map is declared.
-    const uint64_t required_fields =
-        ((UINT64_C(1) << FIELD_COUNT) - UINT64_C(1))
-        & ~(kct_display_profile_generator_field_bit(FIELD_DISPLAY_DATA2) |
-        kct_display_profile_generator_field_bit(FIELD_DISPLAY_DATA3) |
-        kct_display_profile_generator_field_bit(FIELD_DISPLAY_QSPI_CLOCK) |
-        kct_display_profile_generator_field_bit(FIELD_AUDIO_INTERFACE) |
-        kct_display_profile_generator_field_bit(FIELD_AUDIO_CODEC) |
-        kct_display_profile_generator_field_bit(FIELD_AUDIO_OUTPUT_ENABLED) |
-        kct_display_profile_generator_field_bit(FIELD_AUDIO_INPUT_ENABLED) |
-        kct_display_profile_generator_field_bit(FIELD_AUDIO_I2S_PORT) |
-        kct_display_profile_generator_field_bit(FIELD_AUDIO_SAMPLE_RATE) |
-        kct_display_profile_generator_field_bit(FIELD_AUDIO_BITS_PER_SAMPLE) |
-        kct_display_profile_generator_field_bit(FIELD_AUDIO_CHANNELS) |
-        kct_display_profile_generator_field_bit(FIELD_AUDIO_BIT_CLOCK) |
-        kct_display_profile_generator_field_bit(FIELD_AUDIO_WORD_SELECT) |
-        kct_display_profile_generator_field_bit(FIELD_AUDIO_DATA_OUT) |
-        kct_display_profile_generator_field_bit(FIELD_AUDIO_DATA_IN) |
-        kct_display_profile_generator_field_bit(FIELD_AUDIO_MASTER_CLOCK) |
-        kct_display_profile_generator_field_bit(FIELD_AUDIO_AMPLIFIER_ENABLE) |
-        kct_display_profile_generator_field_bit(FIELD_AUDIO_AMPLIFIER_ENABLE_ACTIVE_LEVEL));
+    // QSPI-specific pins and clock are optional at the general schema level; additional checks require them when a full
+    // QSPI map is declared.
+    const uint64_t required_fields = ((UINT64_C(1) << FIELD_COUNT) - UINT64_C(1)) &
+        ~(kct_display_profile_generator_field_bit(FIELD_DISPLAY_DATA2) |
+            kct_display_profile_generator_field_bit(FIELD_DISPLAY_DATA3) |
+            kct_display_profile_generator_field_bit(FIELD_DISPLAY_QSPI_CLOCK) |
+            kct_display_profile_generator_field_bit(FIELD_AUDIO_INTERFACE) |
+            kct_display_profile_generator_field_bit(FIELD_AUDIO_CODEC) |
+            kct_display_profile_generator_field_bit(FIELD_AUDIO_OUTPUT_ENABLED) |
+            kct_display_profile_generator_field_bit(FIELD_AUDIO_INPUT_ENABLED) |
+            kct_display_profile_generator_field_bit(FIELD_AUDIO_I2S_PORT) |
+            kct_display_profile_generator_field_bit(FIELD_AUDIO_SAMPLE_RATE) |
+            kct_display_profile_generator_field_bit(FIELD_AUDIO_BITS_PER_SAMPLE) |
+            kct_display_profile_generator_field_bit(FIELD_AUDIO_CHANNELS) |
+            kct_display_profile_generator_field_bit(FIELD_AUDIO_BIT_CLOCK) |
+            kct_display_profile_generator_field_bit(FIELD_AUDIO_WORD_SELECT) |
+            kct_display_profile_generator_field_bit(FIELD_AUDIO_DATA_OUT) |
+            kct_display_profile_generator_field_bit(FIELD_AUDIO_DATA_IN) |
+            kct_display_profile_generator_field_bit(FIELD_AUDIO_MASTER_CLOCK) |
+            kct_display_profile_generator_field_bit(FIELD_AUDIO_AMPLIFIER_ENABLE) |
+            kct_display_profile_generator_field_bit(FIELD_AUDIO_AMPLIFIER_ENABLE_ACTIVE_LEVEL));
 
-    bool success = kct_device_configuration_yaml_read_fields(
-        &reader, configuration, kct_display_profile_generator_assign_field);
+    bool success =
+        kct_device_configuration_yaml_read_fields(&reader, configuration, kct_display_profile_generator_assign_field);
     if(success && (configuration->seen_fields & required_fields) != required_fields)
     {
-        fprintf(stderr, "YAML configuration is incomplete (seen 0x%" PRIx64
-            ", required 0x%" PRIx64 ")\n", configuration->seen_fields, required_fields);
+        fprintf(stderr, "YAML configuration is incomplete (seen 0x%" PRIx64 ", required 0x%" PRIx64 ")\n",
+            configuration->seen_fields, required_fields);
         success = false;
     }
 
@@ -362,9 +360,8 @@ static bool kct_display_profile_generator_parse_configuration(
         return false;
     }
 
-    if(configuration->device_id[0] == '\0' || configuration->device_name[0] == '\0' ||
-        configuration->chip[0] == '\0' || configuration->display_controller[0] == '\0' ||
-        configuration->touch_controller[0] == '\0')
+    if(configuration->device_id[0] == '\0' || configuration->device_name[0] == '\0' || configuration->chip[0] == '\0' ||
+        configuration->display_controller[0] == '\0' || configuration->touch_controller[0] == '\0')
     {
         fprintf(stderr,
             "device.id/name/chip and display/touch controller names "
@@ -381,13 +378,10 @@ static bool kct_display_profile_generator_parse_configuration(
     }
 
     if(configuration->integrated_controller < 0 || configuration->integrated_controller > 1 ||
-        configuration->display_gpio_mapping_complete < 0 ||
-        configuration->display_gpio_mapping_complete > 1 ||
+        configuration->display_gpio_mapping_complete < 0 || configuration->display_gpio_mapping_complete > 1 ||
         configuration->touch_runtime_supported < 0 || configuration->touch_runtime_supported > 1 ||
-        configuration->display_colour_inversion_enabled < 0 ||
-        configuration->display_colour_inversion_enabled > 1 ||
-        configuration->display_backlight_active_level < 0 ||
-        configuration->display_backlight_active_level > 1)
+        configuration->display_colour_inversion_enabled < 0 || configuration->display_colour_inversion_enabled > 1 ||
+        configuration->display_backlight_active_level < 0 || configuration->display_backlight_active_level > 1)
     {
         fprintf(stderr, "Boolean YAML fields and display.backlight_active_level must be 0 or 1\n");
 
@@ -409,26 +403,24 @@ static bool kct_display_profile_generator_parse_configuration(
     gpio_values[11] = configuration->display_data2;
     gpio_values[12] = configuration->display_data3;
 
-    if(configuration->display_width < 0 || configuration->display_width > 4096 ||
-        configuration->display_height < 0 || configuration->display_height > 4096 ||
+    if(configuration->display_width < 0 || configuration->display_width > 4096 || configuration->display_height < 0 ||
+        configuration->display_height > 4096 ||
         (configuration->display_rotation != 0 && configuration->display_rotation != 90 &&
-        configuration->display_rotation != 180 && configuration->display_rotation != 270))
+            configuration->display_rotation != 180 && configuration->display_rotation != 270))
     {
         fprintf(stderr, "Invalid display geometry or rotation\n");
 
         return false;
     }
 
-    for(size_t gpio_index = 0u; gpio_index < sizeof(gpio_values) /
-        sizeof(gpio_values[0]); gpio_index++)
+    for(size_t gpio_index = 0u; gpio_index < sizeof(gpio_values) / sizeof(gpio_values[0]); gpio_index++)
     {
-            if(!kct_display_profile_generator_valid_gpio(gpio_values[gpio_index]))
-            {
-                fprintf(stderr,
-                    "GPIO assignments must be -1 or in the range 0..63\n");
+        if(!kct_display_profile_generator_valid_gpio(gpio_values[gpio_index]))
+        {
+            fprintf(stderr, "GPIO assignments must be -1 or in the range 0..63\n");
 
-                return false;
-            }
+            return false;
+        }
     }
 
     if(configuration->touch_i2c_address < -1 || configuration->touch_i2c_address > 127 ||
@@ -482,8 +474,8 @@ static bool kct_display_profile_generator_parse_configuration(
         return false;
     }
 
-    // Strict bus-wiring checks apply only when the profile declares a complete map; a
-    // generic/unwired template remains representable.
+    // Strict bus-wiring checks apply only when the profile declares a complete map; a generic/unwired template remains
+    // representable.
     if(configuration->display_gpio_mapping_complete != 0)
     {
         const bool quad = strcmp(configuration->display_interface, "QSPI") == 0;
@@ -494,40 +486,37 @@ static bool kct_display_profile_generator_parse_configuration(
         used_display_pins[count++] = configuration->display_data_out;
         if(quad)
         {
-            if(!kct_device_configuration_display_yaml_supports_interface(
-                configuration->display_controller, configuration->display_interface) ||
-                configuration->display_qspi_clock < 1000000 ||
-                configuration->display_data_command != -1)
+            if(!kct_device_configuration_display_yaml_supports_interface(configuration->display_controller,
+                    configuration->display_interface) ||
+                configuration->display_qspi_clock < 1000000 || configuration->display_data_command != -1)
             {
-                    fprintf(stderr, "QSPI requires a supported controller, >=1 MHz and no D/C GPIO\n");
+                fprintf(stderr, "QSPI requires a supported controller, >=1 MHz and no D/C GPIO\n");
 
-                    return false;
+                return false;
             }
             used_display_pins[count++] = configuration->display_data_in;
             used_display_pins[count++] = configuration->display_data2;
             used_display_pins[count++] = configuration->display_data3;
         }
-        else if ((strcmp(configuration->display_interface, "SPI") == 0 ||
-            strcmp(configuration->display_interface, "SPI4") == 0) &&
-            kct_device_configuration_display_yaml_supports_interface(
-            configuration->display_controller, configuration->display_interface))
+        else if((strcmp(configuration->display_interface, "SPI") == 0 ||
+                    strcmp(configuration->display_interface, "SPI4") == 0) &&
+            kct_device_configuration_display_yaml_supports_interface(configuration->display_controller,
+                configuration->display_interface))
         {
-                if(strcmp(configuration->display_interface, "SPI4") == 0 &&
-                    (configuration->display_qspi_clock < 1000000 ||
+            if(strcmp(configuration->display_interface, "SPI4") == 0 &&
+                (configuration->display_qspi_clock < 1000000 ||
                     strcmp(configuration->display_controller, "ST7796S") != 0))
-                {
-                    fprintf(stderr, "SPI4 requires ST7796S and a clock of >=1 MHz\n");
+            {
+                fprintf(stderr, "SPI4 requires ST7796S and a clock of >=1 MHz\n");
 
-                     return false;
-                }
-                used_display_pins[count++] = configuration->display_data_command;
+                return false;
+            }
+            used_display_pins[count++] = configuration->display_data_command;
         }
         else if(strcmp(configuration->display_interface, "RGB") == 0 &&
             strcmp(configuration->device_id, "waveshare_esp32_s3_touch_lcd_4b") == 0 &&
-            strcmp(configuration->display_controller, "ST7701S") == 0 &&
-            configuration->display_chip_select == 0 &&
-            configuration->display_clock == 2 &&
-            configuration->display_data_out == 1 &&
+            strcmp(configuration->display_controller, "ST7701S") == 0 && configuration->display_chip_select == 0 &&
+            configuration->display_clock == 2 && configuration->display_data_out == 1 &&
             configuration->display_data_command == -1)
         {
             // Pins 0, 2, 1 belong to the TCA9554, not to the MCU.
@@ -570,25 +559,19 @@ static bool kct_display_profile_generator_parse_configuration(
         }
     }
 
-    // An active touch driver needs real I2C pins, a valid address and a selection which identifies
-    // the declared controller.
+    // An active touch driver needs real I2C pins, a valid address and a selection which identifies the declared
+    // controller.
     if(configuration->touch_runtime_supported != 0)
     {
         const kct_device_configuration_touch_capability *touch =
             kct_device_configuration_find_touch_capability(configuration->touch_controller);
 
-        if(touch == NULL ||
-            strcmp(
-                configuration->touch_interface, "I2C") != 0 ||
-                configuration->touch_i2c_address < 0 ||
-                configuration->touch_i2c_sda < 0 ||
-                configuration->touch_i2c_scl < 0 ||
-                configuration->touch_i2c_clock_khz == 0 ||
-            !kct_device_configuration_touch_selection_matches(
-                configuration->touch_selection,
+        if(touch == NULL || strcmp(configuration->touch_interface, "I2C") != 0 ||
+            configuration->touch_i2c_address < 0 || configuration->touch_i2c_sda < 0 ||
+            configuration->touch_i2c_scl < 0 || configuration->touch_i2c_clock_khz == 0 ||
+            !kct_device_configuration_touch_selection_matches(configuration->touch_selection,
                 configuration->touch_controller) ||
-            !kct_device_configuration_touch_address_is_valid(
-                configuration->touch_controller,
+            !kct_device_configuration_touch_address_is_valid(configuration->touch_controller,
                 configuration->touch_i2c_address))
         {
             fprintf(stderr, "Runtime touch requires a matching I2C controller, address and pins\n");
@@ -597,20 +580,15 @@ static bool kct_display_profile_generator_parse_configuration(
         }
     }
 
-    // New YAML files must specify a coherent, correctly wired audio bus. An omitted audio section
-    // is kept disabled for older device files.
-    const bool audio_active =
-        configuration->audio_output_enabled != 0 ||
-        configuration->audio_input_enabled != 0;
+    // New YAML files must specify a coherent, correctly wired audio bus. An omitted audio section is kept disabled for
+    // older device files.
+    const bool audio_active = configuration->audio_output_enabled != 0 || configuration->audio_input_enabled != 0;
 
-    if((configuration->audio_output_enabled != 0 &&
-        configuration->audio_output_enabled != 1) ||
-        (configuration->audio_input_enabled != 0 &&
-        configuration->audio_input_enabled != 1) ||
+    if((configuration->audio_output_enabled != 0 && configuration->audio_output_enabled != 1) ||
+        (configuration->audio_input_enabled != 0 && configuration->audio_input_enabled != 1) ||
         (configuration->audio_amplifier_enable_active_level != 0 &&
-        configuration->audio_amplifier_enable_active_level != 1) ||
-        (strcmp(configuration->audio_interface, "none") != 0 &&
-        strcmp(configuration->audio_interface, "I2S") != 0) ||
+            configuration->audio_amplifier_enable_active_level != 1) ||
+        (strcmp(configuration->audio_interface, "none") != 0 && strcmp(configuration->audio_interface, "I2S") != 0) ||
         (audio_active != (strcmp(configuration->audio_interface, "I2S") == 0)))
     {
         fprintf(stderr, "Invalid audio interface or enable flags\n");
@@ -618,8 +596,7 @@ static bool kct_display_profile_generator_parse_configuration(
         return false;
     }
 
-    if(strcmp(configuration->audio_codec, "none") != 0 &&
-        strcmp(configuration->audio_codec, "ES8311") != 0)
+    if(strcmp(configuration->audio_codec, "none") != 0 && strcmp(configuration->audio_codec, "ES8311") != 0)
     {
         fprintf(stderr, "Unsupported audio.codec name\n");
 
@@ -628,8 +605,7 @@ static bool kct_display_profile_generator_parse_configuration(
 
     if(audio_active)
     {
-        const uint64_t audio_required =
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_INTERFACE) |
+        const uint64_t audio_required = kct_display_profile_generator_field_bit(FIELD_AUDIO_INTERFACE) |
             kct_display_profile_generator_field_bit(FIELD_AUDIO_OUTPUT_ENABLED) |
             kct_display_profile_generator_field_bit(FIELD_AUDIO_INPUT_ENABLED) |
             kct_display_profile_generator_field_bit(FIELD_AUDIO_I2S_PORT) |
@@ -644,33 +620,23 @@ static bool kct_display_profile_generator_parse_configuration(
             kct_display_profile_generator_field_bit(FIELD_AUDIO_AMPLIFIER_ENABLE) |
             kct_display_profile_generator_field_bit(FIELD_AUDIO_AMPLIFIER_ENABLE_ACTIVE_LEVEL);
 
-        if((configuration->seen_fields & audio_required) != audio_required ||
-            configuration->audio_i2s_port < 0 ||
-            configuration->audio_i2s_port > 1 ||
-            configuration->audio_sample_rate < 8000 ||
+        if((configuration->seen_fields & audio_required) != audio_required || configuration->audio_i2s_port < 0 ||
+            configuration->audio_i2s_port > 1 || configuration->audio_sample_rate < 8000 ||
             configuration->audio_sample_rate > 96000 ||
-            (configuration->audio_bits_per_sample != 16 &&
-            configuration->audio_bits_per_sample != 32) ||
-            (configuration->audio_channels != 1 &&
-            configuration->audio_channels != 2) ||
+            (configuration->audio_bits_per_sample != 16 && configuration->audio_bits_per_sample != 32) ||
+            (configuration->audio_channels != 1 && configuration->audio_channels != 2) ||
             !kct_display_profile_generator_valid_gpio(configuration->audio_bit_clock) ||
             !kct_display_profile_generator_valid_gpio(configuration->audio_word_select) ||
             !kct_display_profile_generator_valid_gpio(configuration->audio_data_out) ||
             !kct_display_profile_generator_valid_gpio(configuration->audio_data_in) ||
             !kct_display_profile_generator_valid_gpio(configuration->audio_master_clock) ||
             !kct_display_profile_generator_valid_gpio(configuration->audio_amplifier_enable) ||
-            configuration->audio_bit_clock < 0 ||
-            configuration->audio_word_select < 0 ||
-            (configuration->audio_output_enabled &&
-            configuration->audio_data_out < 0) ||
-            (configuration->audio_input_enabled &&
-            configuration->audio_data_in < 0) ||
-            (!configuration->audio_output_enabled &&
-            configuration->audio_data_out >= 0) ||
-            (!configuration->audio_input_enabled &&
-            configuration->audio_data_in >= 0) ||
-            (!configuration->audio_output_enabled &&
-            configuration->audio_amplifier_enable >= 0))
+            configuration->audio_bit_clock < 0 || configuration->audio_word_select < 0 ||
+            (configuration->audio_output_enabled && configuration->audio_data_out < 0) ||
+            (configuration->audio_input_enabled && configuration->audio_data_in < 0) ||
+            (!configuration->audio_output_enabled && configuration->audio_data_out >= 0) ||
+            (!configuration->audio_input_enabled && configuration->audio_data_in >= 0) ||
+            (!configuration->audio_output_enabled && configuration->audio_amplifier_enable >= 0))
         {
             fprintf(stderr, "Invalid I2S audio configuration or wiring\n");
 
@@ -720,8 +686,8 @@ static bool kct_display_profile_generator_parse_configuration(
 }
 
 /// @brief Map a YAML device id onto its C enum literal.
-/// @details Only the recognised generic and GUITION device ids have corresponding values in the
-/// public display-profile type.
+/// @details Only the recognised generic and GUITION device ids have corresponding values in the public display-profile
+/// type.
 /// @param device_id Selected YAML device.id.
 /// @return C enum name, or NULL if unknown.
 static const char *kct_display_profile_generator_device_model_enum(const char *device_id)
@@ -745,8 +711,7 @@ static const char *kct_display_profile_generator_device_model_enum(const char *d
 }
 
 /// @brief Map a YAML touch selection onto its C enum literal.
-/// @details Unknown labels fall back to UNSUPPORTED, including for profiles that intentionally
-/// disable runtime touch.
+/// @details Unknown labels fall back to UNSUPPORTED, including for profiles that intentionally disable runtime touch.
 /// @param selection Configured touch.selection string.
 /// @return A string containing the enum constant to emit.
 static const char *kct_display_profile_generator_touch_selection_enum(const char *selection)
@@ -797,8 +762,7 @@ static const char *kct_display_profile_generator_touch_selection_enum(const char
 /// @return true if all writes succeed.
 static bool kct_display_profile_generator_emit_string_member(FILE *output, const char *member, const char *value)
 {
-    return fprintf(output, "    .%s = ", member) >= 0 &&
-        kct_device_configuration_yaml_emit_c_string(output, value) &&
+    return fprintf(output, "    .%s = ", member) >= 0 && kct_device_configuration_yaml_emit_c_string(output, value) &&
         fprintf(output, ",\n") >= 0;
 }
 
@@ -827,19 +791,18 @@ static bool kct_display_profile_generator_emit_boolean_member(FILE *output, cons
 }
 
 /// @brief Write the fully typed display/touch profile translation unit.
-/// @details Open the destination, resolve enum constants and emit field initialisers. Remove
-/// partial output on a write failure so later builds do not consume an incomplete profile.
+/// @details Open the destination, resolve enum constants and emit field initialisers. Remove partial output on a write
+/// failure so later builds do not consume an incomplete profile.
 /// @param output_path Destination generated C source.
 /// @param configuration Validated display/touch profile values.
 /// @return true when the generated file was completed and closed.
-static bool kct_display_profile_generator_generate_source(
-    const char *output_path, const kct_display_profile_configuration *configuration)
+static bool kct_display_profile_generator_generate_source(const char *output_path,
+    const kct_display_profile_configuration *configuration)
 {
     FILE *output = fopen(output_path, "w");
     if(output == NULL)
     {
-        fprintf(stderr, "Could not create generated C source '%s'\n",
-            output_path);
+        fprintf(stderr, "Could not create generated C source '%s'\n", output_path);
 
         return false;
     }
@@ -856,144 +819,185 @@ static bool kct_display_profile_generator_generate_source(
     const char *selection_enum = kct_display_profile_generator_touch_selection_enum(configuration->touch_selection);
     bool success = true;
 
-    // Short-circuit on the first failed write; the cleanup path removes the partial file rather
-    // than leaving misleading generated sources.
-    success = success && fprintf(output,
-        "// Generated from a touch/display device YAML file. Do not edit.\n"
-        "#include \""
-        "kct_device_configuration_display_with_mcu_devices_build_config.h"
-        "\"\n\n"
-        "const %s\n    %s = {\n",
-    "kct_device_configuration_display_with_mcu_devices_build_configuration",
-        "kct_device_configuration_display_with_mcu_devices_build_config") >= 0;
-    success = success && kct_display_profile_generator_emit_string_member(output, "device_id",
-        configuration->device_id);
-    success = success && kct_display_profile_generator_emit_string_member(output, "device_name",
-        configuration->device_name);
-    success = success && kct_display_profile_generator_emit_string_member(output, "manufacturer",
-        configuration->manufacturer);
-    success = success && kct_display_profile_generator_emit_string_member(output, "model_name",
-        configuration->device_model);
-    success = success && kct_display_profile_generator_emit_string_member(output, "hardware_revision",
-        configuration->revision);
-    success = success && kct_display_profile_generator_emit_string_member(output, "microcontroller_chip",
-        configuration->chip);
-    success = success && kct_display_profile_generator_emit_string_member(output, "microcontroller_module",
-        configuration->module);
-    success = success && kct_display_profile_generator_emit_string_member(output, "display_controller_name",
-        configuration->display_controller);
-    success = success && kct_display_profile_generator_emit_string_member(output, "display_interface",
-        configuration->display_interface);
-    success = success && kct_display_profile_generator_emit_integer_member(output, "panel_width_pixels",
-        configuration->display_width, "uint16_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "panel_height_pixels",
-        configuration->display_height, "uint16_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "default_rotation",
-        configuration->display_rotation, "uint16_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "display_chip_select_gpio_number",
-        configuration->display_chip_select, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "display_clock_gpio_number",
-        configuration->display_clock, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "display_data_out_gpio_number",
-        configuration->display_data_out, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "display_data_in_gpio_number",
-        configuration->display_data_in, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "display_data_command_gpio_number",
-        configuration->display_data_command, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "display_qspi_data2_gpio_number",
-        configuration->display_data2, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "display_qspi_data3_gpio_number",
-        configuration->display_data3, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "display_qspi_clock_frequency_hertz",
-        configuration->display_qspi_clock, "uint32_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "display_qspi_host",
-        configuration->display_qspi_host, "uint8_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "touch_i2c_port",
-        configuration->touch_i2c_port, "uint8_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "display_reset_gpio_number",
-        configuration->display_reset, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "display_backlight_gpio_number",
-        configuration->display_backlight, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "display_backlight_active_level",
-        configuration->display_backlight_active_level, "uint8_t");
-    success = success && kct_display_profile_generator_emit_boolean_member(output, "display_colour_inversion_enabled",
-        configuration->display_colour_inversion_enabled);
-    success = success && kct_display_profile_generator_emit_boolean_member(output, "display_gpio_mapping_complete",
-        configuration->display_gpio_mapping_complete);
+    // Short-circuit on the first failed write; the cleanup path removes the partial file rather than leaving misleading
+    // generated sources.
+    success = success &&
+        fprintf(output,
+            "// Generated from a touch/display device YAML file. Do not edit.\n"
+            "#include \""
+            "kct_device_configuration_display_with_mcu_devices_build_config.h"
+            "\"\n\n"
+            "const %s\n    %s = {\n",
+            "kct_device_configuration_display_with_mcu_devices_build_configuration",
+            "kct_device_configuration_display_with_mcu_devices_build_config") >= 0;
+    success =
+        success && kct_display_profile_generator_emit_string_member(output, "device_id", configuration->device_id);
+    success =
+        success && kct_display_profile_generator_emit_string_member(output, "device_name", configuration->device_name);
+    success = success &&
+        kct_display_profile_generator_emit_string_member(output, "manufacturer", configuration->manufacturer);
+    success =
+        success && kct_display_profile_generator_emit_string_member(output, "model_name", configuration->device_model);
+    success = success &&
+        kct_display_profile_generator_emit_string_member(output, "hardware_revision", configuration->revision);
+    success = success &&
+        kct_display_profile_generator_emit_string_member(output, "microcontroller_chip", configuration->chip);
+    success = success &&
+        kct_display_profile_generator_emit_string_member(output, "microcontroller_module", configuration->module);
+    success = success &&
+        kct_display_profile_generator_emit_string_member(output, "display_controller_name",
+            configuration->display_controller);
+    success = success &&
+        kct_display_profile_generator_emit_string_member(output, "display_interface", configuration->display_interface);
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "panel_width_pixels", configuration->display_width,
+            "uint16_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "panel_height_pixels", configuration->display_height,
+            "uint16_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "default_rotation", configuration->display_rotation,
+            "uint16_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "display_chip_select_gpio_number",
+            configuration->display_chip_select, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "display_clock_gpio_number",
+            configuration->display_clock, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "display_data_out_gpio_number",
+            configuration->display_data_out, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "display_data_in_gpio_number",
+            configuration->display_data_in, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "display_data_command_gpio_number",
+            configuration->display_data_command, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "display_qspi_data2_gpio_number",
+            configuration->display_data2, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "display_qspi_data3_gpio_number",
+            configuration->display_data3, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "display_qspi_clock_frequency_hertz",
+            configuration->display_qspi_clock, "uint32_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "display_qspi_host", configuration->display_qspi_host,
+            "uint8_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "touch_i2c_port", configuration->touch_i2c_port,
+            "uint8_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "display_reset_gpio_number",
+            configuration->display_reset, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "display_backlight_gpio_number",
+            configuration->display_backlight, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "display_backlight_active_level",
+            configuration->display_backlight_active_level, "uint8_t");
+    success = success &&
+        kct_display_profile_generator_emit_boolean_member(output, "display_colour_inversion_enabled",
+            configuration->display_colour_inversion_enabled);
+    success = success &&
+        kct_display_profile_generator_emit_boolean_member(output, "display_gpio_mapping_complete",
+            configuration->display_gpio_mapping_complete);
     // Only this exact board has its RGB timings and command table in C.
-    const bool waveshare_rgb_ready =
-        strcmp(configuration->device_id, "waveshare_esp32_s3_touch_lcd_4b") == 0 &&
+    const bool waveshare_rgb_ready = strcmp(configuration->device_id, "waveshare_esp32_s3_touch_lcd_4b") == 0 &&
         strcmp(configuration->display_controller, "ST7701S") == 0 &&
         strcmp(configuration->display_interface, "RGB") == 0;
-    success = success && kct_display_profile_generator_emit_boolean_member(
-        output, "display_driver_supported", waveshare_rgb_ready ||
-        kct_device_configuration_display_profile_is_ready(
-        configuration->display_controller, configuration->display_interface));
-    success = success && kct_display_profile_generator_emit_string_member(output, "touch_controller_name",
-        configuration->touch_controller);
-    success = success && kct_display_profile_generator_emit_string_member(output, "touch_technology",
-        configuration->touch_technology);
-    success = success && kct_display_profile_generator_emit_string_member(output, "touch_interface",
-        configuration->touch_interface);
+    success = success &&
+        kct_display_profile_generator_emit_boolean_member(output, "display_driver_supported",
+            waveshare_rgb_ready ||
+                kct_device_configuration_display_profile_is_ready(configuration->display_controller,
+                    configuration->display_interface));
+    success = success &&
+        kct_display_profile_generator_emit_string_member(output, "touch_controller_name",
+            configuration->touch_controller);
+    success = success &&
+        kct_display_profile_generator_emit_string_member(output, "touch_technology", configuration->touch_technology);
+    success = success &&
+        kct_display_profile_generator_emit_string_member(output, "touch_interface", configuration->touch_interface);
     success = success && fprintf(output, "    .touch_selection = %s,\n", selection_enum) >= 0;
-    success = success && kct_display_profile_generator_emit_integer_member(output, "touch_i2c_address",
-        configuration->touch_i2c_address, "int8_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "touch_i2c_data_gpio_number",
-        configuration->touch_i2c_sda, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "touch_i2c_clock_gpio_number",
-        configuration->touch_i2c_scl, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "touch_reset_gpio_number",
-        configuration->touch_reset, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "touch_interrupt_gpio_number",
-        configuration->touch_interrupt, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "touch_i2c_address", configuration->touch_i2c_address,
+            "int8_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "touch_i2c_data_gpio_number",
+            configuration->touch_i2c_sda, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "touch_i2c_clock_gpio_number",
+            configuration->touch_i2c_scl, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "touch_reset_gpio_number", configuration->touch_reset,
+            "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "touch_interrupt_gpio_number",
+            configuration->touch_interrupt, "gpio_num_t");
     const uint32_t touch_i2c_clock_hertz = configuration->touch_i2c_clock_khz * 1000u;
-    success = success && fprintf(output, "    .touch_i2c_clock_frequency_hertz = UINT32_C(%" PRIu32 "),\n",
-        touch_i2c_clock_hertz) >= 0;
-    success = success && kct_display_profile_generator_emit_boolean_member(output, "touch_runtime_supported",
-        configuration->touch_runtime_supported);
-    success = success && kct_display_profile_generator_emit_boolean_member(output, "integrated_main_controller",
-        configuration->integrated_controller);
-    success = success && kct_display_profile_generator_emit_string_member(output, "audio.interface_name",
-        configuration->audio_interface);
-    success = success && kct_display_profile_generator_emit_string_member(output, "audio.codec_name",
-        configuration->audio_codec);
-    success = success && kct_display_profile_generator_emit_integer_member(output, "audio.sample_rate_hertz",
-        configuration->audio_sample_rate, "uint32_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "audio.i2s_port",
-        configuration->audio_i2s_port, "uint8_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "audio.bits_per_sample",
-        configuration->audio_bits_per_sample, "uint8_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "audio.channels",
-        configuration->audio_channels, "uint8_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "audio.bit_clock_gpio_number",
-        configuration->audio_bit_clock, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "audio.word_select_gpio_number",
-        configuration->audio_word_select, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "audio.data_out_gpio_number",
-        configuration->audio_data_out, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "audio.data_in_gpio_number",
-        configuration->audio_data_in, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "audio.master_clock_gpio_number",
-        configuration->audio_master_clock, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(output, "audio.amplifier_enable_gpio_number",
-        configuration->audio_amplifier_enable, "gpio_num_t");
-    success = success && kct_display_profile_generator_emit_integer_member(
-        output, "audio.amplifier_enable_active_level",
-        configuration->audio_amplifier_enable_active_level, "uint8_t");
-    success = success && kct_display_profile_generator_emit_boolean_member(
-        output, "audio.output_enabled", configuration->audio_output_enabled);
-    success = success && kct_display_profile_generator_emit_boolean_member(
-        output, "audio.input_enabled", configuration->audio_input_enabled);
-    success = success && kct_display_profile_generator_emit_string_member(output, "notes",
-        configuration->notes_summary);
+    success = success &&
+        fprintf(output, "    .touch_i2c_clock_frequency_hertz = UINT32_C(%" PRIu32 "),\n", touch_i2c_clock_hertz) >= 0;
+    success = success &&
+        kct_display_profile_generator_emit_boolean_member(output, "touch_runtime_supported",
+            configuration->touch_runtime_supported);
+    success = success &&
+        kct_display_profile_generator_emit_boolean_member(output, "integrated_main_controller",
+            configuration->integrated_controller);
+    success = success &&
+        kct_display_profile_generator_emit_string_member(output, "audio.interface_name",
+            configuration->audio_interface);
+    success = success &&
+        kct_display_profile_generator_emit_string_member(output, "audio.codec_name", configuration->audio_codec);
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "audio.sample_rate_hertz",
+            configuration->audio_sample_rate, "uint32_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "audio.i2s_port", configuration->audio_i2s_port,
+            "uint8_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "audio.bits_per_sample",
+            configuration->audio_bits_per_sample, "uint8_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "audio.channels", configuration->audio_channels,
+            "uint8_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "audio.bit_clock_gpio_number",
+            configuration->audio_bit_clock, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "audio.word_select_gpio_number",
+            configuration->audio_word_select, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "audio.data_out_gpio_number",
+            configuration->audio_data_out, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "audio.data_in_gpio_number",
+            configuration->audio_data_in, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "audio.master_clock_gpio_number",
+            configuration->audio_master_clock, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "audio.amplifier_enable_gpio_number",
+            configuration->audio_amplifier_enable, "gpio_num_t");
+    success = success &&
+        kct_display_profile_generator_emit_integer_member(output, "audio.amplifier_enable_active_level",
+            configuration->audio_amplifier_enable_active_level, "uint8_t");
+    success = success &&
+        kct_display_profile_generator_emit_boolean_member(output, "audio.output_enabled",
+            configuration->audio_output_enabled);
+    success = success &&
+        kct_display_profile_generator_emit_boolean_member(output, "audio.input_enabled",
+            configuration->audio_input_enabled);
+    success =
+        success && kct_display_profile_generator_emit_string_member(output, "notes", configuration->notes_summary);
     success = success && fprintf(output, "    .device_model = %s\n};\n", model_enum) >= 0;
 
     return kct_device_configuration_yaml_finish_output(output, output_path, success);
 }
 
 /// @brief Run the display-with-MCU device profile generator.
-/// @details Require exactly an input YAML path and output C path, validate the profile and return
-/// a failing exit code on any error.
+/// @details Require exactly an input YAML path and output C path, validate the profile and return a failing exit code
+/// on any error.
 /// @param argument_count Command-line argument count.
 /// @param arguments Program name, YAML path and generated source path.
 /// @return EXIT_SUCCESS on success; EXIT_FAILURE on invalid input or output.

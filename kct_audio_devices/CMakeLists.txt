@@ -6,8 +6,8 @@
 # License: GPL-3.0-or-later
 #
 
-# Sound is separate from the screen driver. Boards without an I2S codec do not allocate channels
-# merely because they have a display.
+# Sound is separate from the screen driver. Boards without an I2S codec do not allocate channels merely because they
+# have a display.
 idf_component_register(
     SRCS "src/kct_audio_devices.c"
          "src/kct_audio_devices_es8311.c"

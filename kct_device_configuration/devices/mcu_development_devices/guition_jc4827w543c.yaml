@@ -27,9 +27,8 @@ device:
   # Board profile ID used to generate the configuration.
   profile: guition_jc4827w543c
 
-# Wireless capabilities describe the board, not a running radio. auto checks the running chip. Wi-Fi
-# passwords do not belong in this file. Declared board radio capabilities; these are not a request
-# to start the radios.
+# Wireless capabilities describe the board, not a running radio. auto checks the running chip. Wi-Fi passwords do not
+# belong in this file. Declared board radio capabilities; these are not a request to start the radios.
 wireless:
   # Whether the board supports Wi-Fi.
   wifi: supported
@@ -40,8 +39,8 @@ wireless:
   # Whether the board supports ESP-NOW.
   esp_now: supported
 
-# Choose the SD-card SPI controller explicitly, independently of pin counts. Use none where the
-# board has no documented SD-card bus. Storage transport selection and board-specific settings.
+# Choose the SD-card SPI controller explicitly, independently of pin counts. Use none where the board has no documented
+# SD-card bus. Storage transport selection and board-specific settings.
 storage:
   # SPI host for the SD card. Use none if there is no host.
   sd_card_spi_host: spi3

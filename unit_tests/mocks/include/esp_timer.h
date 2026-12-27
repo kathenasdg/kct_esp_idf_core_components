@@ -1,7 +1,7 @@
 ///
 /// @file esp_timer.h
 ///
-/// @brief 
+/// @brief Declare the ESP Timer clock and one-shot alarm interfaces used by the native timer tests.
 ///
 /// Project developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///
@@ -19,7 +19,8 @@ typedef struct mock_esp_timer *esp_timer_handle_t;
 typedef struct
 {
     void (*callback)(void *);
-    void *arg; int dispatch_method;
+    void *arg;
+    int dispatch_method;
     const char *name;
 } esp_timer_create_args_t;
 

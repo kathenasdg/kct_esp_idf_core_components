@@ -1,7 +1,7 @@
 ///
 /// @file kct_timers_backend_test.c
 ///
-/// @brief 
+/// @brief Test ESP Timer and GPTimer lifecycles, alarm delivery, timeouts and cleanup using host mocks.
 ///
 /// Project developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///
@@ -25,8 +25,17 @@ static uint64_t now, delay;
 static bool fail_alloc, fail_start, lose_alarm, fail_create, fail_delete;
 static bool shared_live, gp_live, armed, enabled, running;
 static unsigned allocations;
-static struct mock_esp_timer { esp_timer_create_args_t config; } shared;
-static struct mock_gp_timer { gptimer_event_callbacks_t callbacks; void *arg; } gp;
+
+static struct mock_esp_timer
+{
+    esp_timer_create_args_t config;
+} shared;
+
+static struct mock_gp_timer
+{
+    gptimer_event_callbacks_t callbacks;
+    void *arg;
+} gp;
 
 void *heap_caps_calloc(size_t n, size_t size, uint32_t caps)
 {
@@ -43,7 +52,8 @@ void *heap_caps_calloc(size_t n, size_t size, uint32_t caps)
 void heap_caps_free(void *p)
 {
     kct_unit_test_check(allocations > 0, __FILE__, __LINE__);
-    allocations--; free(p);
+    allocations--;
+    free(p);
 }
 
 SemaphoreHandle_t xSemaphoreCreateBinaryStatic(StaticSemaphore_t *s)
@@ -117,7 +127,7 @@ esp_err_t esp_timer_create(const esp_timer_create_args_t *c, esp_timer_handle_t 
 esp_err_t esp_timer_start_once(esp_timer_handle_t h, uint64_t microseconds)
 {
     kct_unit_test_check(h == &shared && shared_live && !armed, __FILE__, __LINE__);
-    
+
     if(fail_start)
     {
         return ESP_FAIL;
@@ -148,7 +158,7 @@ esp_err_t esp_timer_delete(esp_timer_handle_t h)
     {
         return ESP_FAIL;
     }
-    
+
     shared_live = false;
     return ESP_OK;
 }
@@ -244,25 +254,24 @@ esp_err_t gptimer_stop(gptimer_handle_t h)
 
 int main(void)
 {
-    for(int b = KCT_TIMER_ESP; b <= KCT_TIMER_GP; b++) {
+    for(int b = KCT_TIMER_ESP; b <= KCT_TIMER_GP; b++)
+    {
         kct_timer *timer = NULL;
         fail_alloc = true;
-        kct_unit_test_check(kct_timer_create(&timer, b) == ESP_ERR_NO_MEM && timer == NULL,
-            __FILE__, __LINE__);
+        kct_unit_test_check(kct_timer_create(&timer, b) == ESP_ERR_NO_MEM && timer == NULL, __FILE__, __LINE__);
         fail_alloc = false;
         fail_create = true;
-        kct_unit_test_check(kct_timer_create(&timer, b) != ESP_OK && timer == NULL && allocations == 0,
-            __FILE__, __LINE__);
+        kct_unit_test_check(kct_timer_create(&timer, b) != ESP_OK && timer == NULL && allocations == 0, __FILE__,
+            __LINE__);
         fail_create = false;
         kct_unit_test_check(kct_timer_create(&timer, b) == ESP_OK, __FILE__, __LINE__);
         kct_unit_test_check(kct_timer_create(&timer, b) == ESP_ERR_INVALID_STATE, __FILE__, __LINE__);
         kct_unit_test_check(kct_timer_wait_until(timer, now) == ESP_OK, __FILE__, __LINE__);
-        kct_unit_test_check(kct_timer_wait_for(timer, 1000001u) == ESP_ERR_INVALID_ARG,
-            __FILE__, __LINE__);
-        for(int i = 0; i < 100; i++) {
+        kct_unit_test_check(kct_timer_wait_for(timer, 1000001u) == ESP_ERR_INVALID_ARG, __FILE__, __LINE__);
+        for(int i = 0; i < 100; i++)
+        {
             uint64_t before = now;
-            kct_unit_test_check(kct_timer_wait_for(timer, 500) == ESP_OK && now == before + 507,
-                __FILE__, __LINE__);
+            kct_unit_test_check(kct_timer_wait_for(timer, 500) == ESP_OK && now == before + 507, __FILE__, __LINE__);
         }
         fail_start = true;
         kct_unit_test_check(kct_timer_wait_for(timer, 100) == ESP_FAIL, __FILE__, __LINE__);
@@ -274,8 +283,8 @@ int main(void)
         fail_delete = true;
         kct_unit_test_check(kct_timer_delete(&timer) == ESP_FAIL && timer != NULL, __FILE__, __LINE__);
         fail_delete = false;
-        kct_unit_test_check(kct_timer_delete(&timer) == ESP_OK && timer == NULL && allocations == 0,
-            __FILE__, __LINE__);
+        kct_unit_test_check(kct_timer_delete(&timer) == ESP_OK && timer == NULL && allocations == 0, __FILE__,
+            __LINE__);
         kct_unit_test_check(kct_timer_delete(&timer) == ESP_OK, __FILE__, __LINE__);
     }
     // Model the ESP Timer callback already selected but not yet delivered at timeout.
@@ -284,11 +293,9 @@ int main(void)
     lose_alarm = true;
     kct_unit_test_check(kct_timer_wait_for(timer, 100) == ESP_ERR_TIMEOUT, __FILE__, __LINE__);
     armed = false;
-    kct_unit_test_check(kct_timer_delete(&timer) == ESP_ERR_TIMEOUT && timer != NULL,
-        __FILE__, __LINE__);
+    kct_unit_test_check(kct_timer_delete(&timer) == ESP_ERR_TIMEOUT && timer != NULL, __FILE__, __LINE__);
     shared.config.callback(shared.config.arg);
-    kct_unit_test_check(kct_timer_delete(&timer) == ESP_OK && timer == NULL && allocations == 0,
-        __FILE__, __LINE__);
+    kct_unit_test_check(kct_timer_delete(&timer) == ESP_OK && timer == NULL && allocations == 0, __FILE__, __LINE__);
     return 0;
 }
 

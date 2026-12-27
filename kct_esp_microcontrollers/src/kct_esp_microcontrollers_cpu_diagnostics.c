@@ -46,8 +46,7 @@ static uint16_t kct_esp_microcontrollers_cpu_busy_per_millisecond(uint64_t busy,
     return (uint16_t)low;
 }
 
-esp_err_t kct_esp_microcontrollers_sample_cpu_diagnostics(
-    kct_esp_microcontrollers_cpu_diagnostics *diagnostics)
+esp_err_t kct_esp_microcontrollers_sample_cpu_diagnostics(kct_esp_microcontrollers_cpu_diagnostics *diagnostics)
 {
     if(diagnostics == NULL)
     {
@@ -105,14 +104,15 @@ esp_err_t kct_esp_microcontrollers_sample_cpu_diagnostics(
             return ESP_ERR_INVALID_STATE;
         }
     }
-    bool valid = diagnostics->initialized && diagnostics->core_count == cores &&
-        (uint64_t)total > diagnostics->total_runtime;
+    bool valid =
+        diagnostics->initialized && diagnostics->core_count == cores && (uint64_t)total > diagnostics->total_runtime;
     uint64_t elapsed = valid ? (uint64_t)total - diagnostics->total_runtime : 0u;
     uint16_t busy[2] = {0};
 
     for(core = 0u; valid && core < cores; core++)
     {
-        if(idle[core] < diagnostics->idle_runtime[core]) {
+        if(idle[core] < diagnostics->idle_runtime[core])
+        {
             valid = false;
             break;
         }

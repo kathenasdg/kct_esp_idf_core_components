@@ -1,8 +1,7 @@
 ///
 /// @file kct_touch_controllers.c
 ///
-/// @brief Implements GT911, FT6336U, CST816S, CST9220 and generic I2C touch
-/// adapters.
+/// @brief Implements GT911, FT6336U, CST816S, CST9220 and generic I2C touch adapters.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///
@@ -36,43 +35,36 @@ static esp_err_t kct_touch_controllers_read_registers(kct_touch_controllers_devi
         (register_address >> 8u), register_address
     };
 
-    return i2c_master_transmit_receive(touch_device->device_handle, register_bytes, 2u, read_buffer,
-        read_size, 100);
+    return i2c_master_transmit_receive(touch_device->device_handle, register_bytes, 2u, read_buffer, read_size, 100);
 }
 
 /// @brief Read one-byte-addressed FT6336U or CST816S controller registers.
-static esp_err_t kct_touch_controllers_read_one_byte_register(
-    kct_touch_controllers_device *touch_device, uint8_t register_address,
-    uint8_t *read_buffer, size_t read_size)
+static esp_err_t kct_touch_controllers_read_one_byte_register(kct_touch_controllers_device *touch_device,
+    uint8_t register_address, uint8_t *read_buffer, size_t read_size)
 {
     if(touch_device == NULL || read_buffer == NULL || read_size == 0u)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    return i2c_master_transmit_receive(touch_device->device_handle,
-        &register_address, 1u, read_buffer, read_size, 100);
+    return i2c_master_transmit_receive(touch_device->device_handle, &register_address, 1u, read_buffer, read_size, 100);
 }
 
 /// @brief Send a CST9220 two-byte command (no data byte).
-static esp_err_t kct_touch_controllers_cst9220_command(kct_touch_controllers_device
-    *touch_device, uint16_t command)
+static esp_err_t kct_touch_controllers_cst9220_command(kct_touch_controllers_device *touch_device, uint16_t command)
 {
     const uint8_t command_bytes[2] =
     {
         (command >> 8u), command
     };
 
-    return i2c_master_transmit(touch_device->device_handle, command_bytes,
-        sizeof(command_bytes), 100);
+    return i2c_master_transmit(touch_device->device_handle, command_bytes, sizeof(command_bytes), 100);
 }
 
 /// @brief Identify CST9220 project firmware and enter the appropriate reporting mode.
-/// @details Firmware project 0x542F is legacy and does not use a report ACK;  other project IDs use
-/// D101 report mode and ACK each successful read. Initialization is deferred until I2C
-/// reporting/identification is requested.
-static esp_err_t kct_touch_controllers_cst9220_initialize_protocol(
-    kct_touch_controllers_device *touch_device)
+/// @details Firmware project 0x542F is legacy and does not use a report ACK;  other project IDs use D101 report mode
+/// and ACK each successful read. Initialization is deferred until I2C reporting/identification is requested.
+static esp_err_t kct_touch_controllers_cst9220_initialize_protocol(kct_touch_controllers_device *touch_device)
 {
     if(touch_device->cst9220_protocol_initialized)
     {
@@ -89,8 +81,7 @@ static esp_err_t kct_touch_controllers_cst9220_initialize_protocol(
     vTaskDelay(pdMS_TO_TICKS(10u));
 
     uint8_t identity[4] = {0};
-    result = kct_touch_controllers_read_registers(touch_device, 0xD204u, identity,
-        sizeof(identity));
+    result = kct_touch_controllers_read_registers(touch_device, 0xD204u, identity, sizeof(identity));
     if(result != ESP_OK)
     {
         return result;
@@ -141,16 +132,14 @@ static esp_err_t kct_touch_controllers_write_register(kct_touch_controllers_devi
         (register_address >> 8u), register_address, register_value
     };
 
-    return i2c_master_transmit(touch_device->device_handle, register_bytes,
-        sizeof(register_bytes), 100);
+    return i2c_master_transmit(touch_device->device_handle, register_bytes, sizeof(register_bytes), 100);
 }
 
 /// @brief Clamps a controller coordinate to the configured screen dimensions.
 /// @param coordinate Raw coordinate returned by the touch controller.
 /// @param maximum_coordinate Screen dimension used as an exclusive upper bound.
 /// @return The coordinate clipped to the final valid screen pixel.
-static uint16_t kct_touch_controllers_limit_coordinate(uint16_t coordinate,
-    uint16_t maximum_coordinate)
+static uint16_t kct_touch_controllers_limit_coordinate(uint16_t coordinate, uint16_t maximum_coordinate)
 {
     if(coordinate >= maximum_coordinate)
     {
@@ -165,8 +154,8 @@ static uint16_t kct_touch_controllers_limit_coordinate(uint16_t coordinate,
 /// @param controller Touch-controller model whose I2C address candidates are probed.
 /// @param detected_touch_i2c_address Output receiving the detected seven-bit I2C address.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
-esp_err_t kct_touch_controllers_probe(i2c_master_bus_handle_t bus_handle,
-    kct_touch_controllers_controller controller, uint8_t *detected_touch_i2c_address)
+esp_err_t kct_touch_controllers_probe(i2c_master_bus_handle_t bus_handle, kct_touch_controllers_controller controller,
+    uint8_t *detected_touch_i2c_address)
 {
     if(bus_handle == NULL || detected_touch_i2c_address == NULL)
     {
@@ -193,11 +182,11 @@ esp_err_t kct_touch_controllers_probe(i2c_master_bus_handle_t bus_handle,
     }
 
     if(controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U ||
-       controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S ||
-       controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220)
+        controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S ||
+        controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220)
     {
-        const uint8_t address = controller ==
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U ? 0x38u :
+        const uint8_t address = controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U ?
+            0x38u :
             (controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S ? 0x15u : 0x5Au);
         const esp_err_t probe_result = i2c_master_probe(bus_handle, address, 100);
         if(probe_result == ESP_OK)
@@ -208,8 +197,8 @@ esp_err_t kct_touch_controllers_probe(i2c_master_bus_handle_t bus_handle,
         return probe_result;
     }
 
-    // Generic adapters have no universal I2C address: use a profile-specific
-    // probe or call i2c_master_probe with the adapter's configured address.
+    // Generic adapters have no universal I2C address: use a profile-specific probe or call i2c_master_probe with the
+    // adapter's configured address.
     if(controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC)
     {
         return ESP_ERR_NOT_SUPPORTED;
@@ -222,14 +211,12 @@ esp_err_t kct_touch_controllers_probe(i2c_master_bus_handle_t bus_handle,
 /// @param bus_handle Caller-owned I2C bus handle.
 /// @param device_address Seven-bit I2C address assigned to the touch peripheral.
 /// @param clock_frequency_hertz Bus clock for this device registration, in hertz.
-/// @param device_handle Output receiving the registered device handle; caller owns and removes the
-/// registration.
+/// @param device_handle Output receiving the registered device handle; caller owns and removes the registration.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
-esp_err_t kct_touch_controllers_add_i2c_device(i2c_master_bus_handle_t bus_handle,
-    uint8_t device_address, uint32_t clock_frequency_hertz, i2c_master_dev_handle_t *device_handle)
+esp_err_t kct_touch_controllers_add_i2c_device(i2c_master_bus_handle_t bus_handle, uint8_t device_address,
+    uint32_t clock_frequency_hertz, i2c_master_dev_handle_t *device_handle)
 {
-    if(bus_handle == NULL || device_handle == NULL || device_address > 0x7Fu ||
-        clock_frequency_hertz == 0u)
+    if(bus_handle == NULL || device_handle == NULL || device_address > 0x7Fu || clock_frequency_hertz == 0u)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -244,11 +231,9 @@ esp_err_t kct_touch_controllers_add_i2c_device(i2c_master_bus_handle_t bus_handl
 }
 
 /// @brief Removes a registered touch peripheral and clears its handle on success.
-/// @param device_handle Output receiving the registered device handle; caller owns and removes the
-/// registration.
+/// @param device_handle Output receiving the registered device handle; caller owns and removes the registration.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
-esp_err_t kct_touch_controllers_remove_i2c_device(i2c_master_dev_handle_t
-    *device_handle)
+esp_err_t kct_touch_controllers_remove_i2c_device(i2c_master_dev_handle_t *device_handle)
 {
     if(device_handle == NULL || *device_handle == NULL)
     {
@@ -268,8 +253,7 @@ esp_err_t kct_touch_controllers_remove_i2c_device(i2c_master_dev_handle_t
 /// @param profile Immutable generated device profile.
 /// @param controller Output receiving the supported touch-controller model.
 /// @return ESP_OK when the configured controller and address are supported.
-static esp_err_t kct_touch_controllers_profile_controller(
-    const kct_device_configuration_profile *profile,
+static esp_err_t kct_touch_controllers_profile_controller(const kct_device_configuration_profile *profile,
     kct_touch_controllers_controller *controller)
 {
     if(profile == NULL || controller == NULL || profile->touch_controller_name == NULL)
@@ -277,8 +261,8 @@ static esp_err_t kct_touch_controllers_profile_controller(
         return ESP_ERR_INVALID_ARG;
     }
 
-    // Preserve explicit GT911 selection and the existing configured-profile automatic
-    // selections. Live bus discovery remains a separate operation.
+    // Preserve explicit GT911 selection and the existing configured-profile automatic selections. Live bus discovery
+    // remains a separate operation.
     if(profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911)
     {
         *controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911;
@@ -293,23 +277,33 @@ static esp_err_t kct_touch_controllers_profile_controller(
         int address;
     } choices[] =
     {
-        {"GT911", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911, -1},
-        {"FT6336U", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U, 0x38},
-        {"CST816S", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S, 0x15},
-        {"CST9220", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220, 0x5A},
-        {"GENERIC", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC, -1}
+        {
+            "GT911", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911, -1
+        },
+        {
+            "FT6336U", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U, 0x38
+        },
+        {
+            "CST816S", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S, 0x15
+        },
+        {
+            "CST9220", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220, 0x5A
+        },
+        {
+            "GENERIC", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC, -1
+        }
     };
 
     for(size_t index = 0u; index < sizeof(choices) / sizeof(choices[0]); index++)
     {
         if((profile->touch_selection == choices[index].selection ||
-            (profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC &&
-                choices[index].selection != KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC)) &&
+                (profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC &&
+                    choices[index].selection != KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC)) &&
             strcmp(profile->touch_controller_name, choices[index].name) == 0 &&
             (choices[index].address < 0 || choices[index].address == profile->touch_i2c_address))
         {
@@ -323,10 +317,8 @@ static esp_err_t kct_touch_controllers_profile_controller(
 
 /// @brief Reads and validates the touch portion of the selected build-time device profile.
 /// @param configuration Output receiving controller, wiring, address, clock and screen geometry.
-/// @return ESP_OK when the profile contains supported touch runtime data; otherwise an ESP-IDF
-/// error code.
-esp_err_t kct_touch_controllers_get_build_configuration(
-        kct_touch_controllers_build_configuration *configuration)
+/// @return ESP_OK when the profile contains supported touch runtime data; otherwise an ESP-IDF error code.
+esp_err_t kct_touch_controllers_get_build_configuration(kct_touch_controllers_build_configuration *configuration)
 {
     const kct_device_configuration_profile *profile =
         kct_device_configuration_get_display_with_mcu_devices_build_profile();
@@ -339,15 +331,12 @@ esp_err_t kct_touch_controllers_get_build_configuration(
 
     memset(configuration, 0, sizeof(*configuration));
 
-    if(profile == NULL || !profile->touch_runtime_supported ||
-        profile->touch_interface == NULL || strcmp(profile->touch_interface, "I2C") != 0 ||
-        profile->touch_i2c_address < 0 ||
-        profile->touch_i2c_data_gpio_number < 0 ||
-        profile->touch_i2c_data_gpio_number > 63 ||
-        profile->touch_i2c_clock_gpio_number < 0 ||
-        profile->touch_i2c_clock_gpio_number > 63 ||
-        profile->touch_i2c_clock_frequency_hertz == 0u ||
-        profile->panel_width_pixels == 0u || profile->panel_height_pixels == 0u)
+    if(profile == NULL || !profile->touch_runtime_supported || profile->touch_interface == NULL ||
+        strcmp(profile->touch_interface, "I2C") != 0 || profile->touch_i2c_address < 0 ||
+        profile->touch_i2c_data_gpio_number < 0 || profile->touch_i2c_data_gpio_number > 63 ||
+        profile->touch_i2c_clock_gpio_number < 0 || profile->touch_i2c_clock_gpio_number > 63 ||
+        profile->touch_i2c_clock_frequency_hertz == 0u || profile->panel_width_pixels == 0u ||
+        profile->panel_height_pixels == 0u)
     {
         return ESP_ERR_NOT_SUPPORTED;
     }
@@ -401,8 +390,7 @@ esp_err_t kct_touch_controllers_probe_from_build_profile(i2c_master_bus_handle_t
     return result;
 }
 
-/// @brief Registers the touch device using the selected profile address and I2C
-/// clock.
+/// @brief Registers the touch device using the selected profile address and I2C clock.
 /// @param bus_handle Caller-owned I2C bus handle.
 /// @param device_handle Output receiving the registered device handle.
 /// @return ESP_OK on success or an ESP-IDF error code.
@@ -431,8 +419,8 @@ esp_err_t kct_touch_controllers_add_i2c_device_from_build_profile(i2c_master_bus
 /// @param touch_device Caller-owned touch object; initialise it to all-zero before first use.
 /// @param device_handle Existing registered I2C device handle; the touch object borrows it.
 /// @return ESP_OK on success or an ESP-IDF error code.
-esp_err_t kct_touch_controllers_initialize_from_build_profile(
-    kct_touch_controllers_device *touch_device, i2c_master_dev_handle_t device_handle)
+esp_err_t kct_touch_controllers_initialize_from_build_profile(kct_touch_controllers_device *touch_device,
+    i2c_master_dev_handle_t device_handle)
 {
     kct_touch_controllers_build_configuration configuration;
 
@@ -463,23 +451,20 @@ esp_err_t kct_touch_controllers_initialize_from_build_profile(
 /// @brief Captures the controller, registered I2C device handle, and logical screen dimensions.
 /// @param touch_device Caller-owned touch-device instance.
 /// @param controller Touch-controller model whose I2C address candidates are probed.
-/// @param device_handle Output receiving the registered device handle; caller owns and removes the
-/// registration.
+/// @param device_handle Output receiving the registered device handle; caller owns and removes the registration.
 /// @param screen_width_pixels Logical horizontal screen size in pixels; must be non-zero.
 /// @param screen_height_pixels Logical vertical screen size in pixels; must be non-zero.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 esp_err_t kct_touch_controllers_initialize(kct_touch_controllers_device *touch_device,
-    kct_touch_controllers_controller controller, i2c_master_dev_handle_t device_handle,
-    uint16_t screen_width_pixels, uint16_t screen_height_pixels)
+    kct_touch_controllers_controller controller, i2c_master_dev_handle_t device_handle, uint16_t screen_width_pixels,
+    uint16_t screen_height_pixels)
 {
-    if(touch_device == NULL || device_handle == NULL || screen_width_pixels == 0u
-        || screen_height_pixels == 0u)
+    if(touch_device == NULL || device_handle == NULL || screen_width_pixels == 0u || screen_height_pixels == 0u)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    if(controller != KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911 &&
-        controller != KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U &&
+    if(controller != KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911 && controller != KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U &&
         controller != KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S &&
         controller != KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220)
     {
@@ -503,12 +488,11 @@ esp_err_t kct_touch_controllers_initialize(kct_touch_controllers_device *touch_d
 
 /// @brief Initializes a generic controller with a copied callback adapter.
 esp_err_t kct_touch_controllers_initialize_generic(kct_touch_controllers_device *touch_device,
-    i2c_master_dev_handle_t device_handle, uint16_t screen_width_pixels,
-    uint16_t screen_height_pixels, const kct_touch_controllers_generic_driver *driver)
+    i2c_master_dev_handle_t device_handle, uint16_t screen_width_pixels, uint16_t screen_height_pixels,
+    const kct_touch_controllers_generic_driver *driver)
 {
-    if(touch_device == NULL || device_handle == NULL || driver == NULL ||
-        driver->read_product_identifier == NULL || driver->read_points == NULL ||
-        screen_width_pixels == 0u || screen_height_pixels == 0u)
+    if(touch_device == NULL || device_handle == NULL || driver == NULL || driver->read_product_identifier == NULL ||
+        driver->read_points == NULL || screen_width_pixels == 0u || screen_height_pixels == 0u)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -530,9 +514,8 @@ esp_err_t kct_touch_controllers_initialize_generic(kct_touch_controllers_device 
 }
 
 /// @brief Initializes a generic adapter using shared YAML profile screen geometry.
-esp_err_t kct_touch_controllers_initialize_generic_from_build_profile(
-    kct_touch_controllers_device *touch_device, i2c_master_dev_handle_t device_handle,
-    const kct_touch_controllers_generic_driver *driver)
+esp_err_t kct_touch_controllers_initialize_generic_from_build_profile(kct_touch_controllers_device *touch_device,
+    i2c_master_dev_handle_t device_handle, const kct_touch_controllers_generic_driver *driver)
 {
     kct_touch_controllers_build_configuration configuration;
     esp_err_t result = kct_touch_controllers_get_build_configuration(&configuration);
@@ -546,8 +529,8 @@ esp_err_t kct_touch_controllers_initialize_generic_from_build_profile(
         return ESP_ERR_NOT_SUPPORTED;
     }
 
-    return kct_touch_controllers_initialize_generic(touch_device, device_handle,
-        configuration.screen_width_pixels, configuration.screen_height_pixels, driver);
+    return kct_touch_controllers_initialize_generic(touch_device, device_handle, configuration.screen_width_pixels,
+        configuration.screen_height_pixels, driver);
 }
 
 /// @brief Clears the touch instance while leaving I2C device removal to its handle owner.
@@ -573,8 +556,7 @@ esp_err_t kct_touch_controllers_deinitialize(kct_touch_controllers_device *touch
 esp_err_t kct_touch_controllers_read_product_identifier(kct_touch_controllers_device *touch_device,
     uint8_t *identifier_bytes, size_t identifier_capacity)
 {
-    if(touch_device == NULL || !touch_device->initialized || identifier_bytes == NULL ||
-        identifier_capacity == 0u)
+    if(touch_device == NULL || !touch_device->initialized || identifier_bytes == NULL || identifier_capacity == 0u)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -586,20 +568,18 @@ esp_err_t kct_touch_controllers_read_product_identifier(kct_touch_controllers_de
             return ESP_ERR_INVALID_STATE;
         }
 
-        return touch_device->generic_driver.read_product_identifier(
-            touch_device, identifier_bytes, identifier_capacity);
+        return touch_device->generic_driver.read_product_identifier(touch_device, identifier_bytes,
+            identifier_capacity);
     }
 
     if(touch_device->controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U ||
-       touch_device->controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S)
+        touch_device->controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S)
     {
-        // The FT6336U and CST816S each expose a one-byte identification
-        // register.
-        const uint8_t register_address = touch_device->controller ==
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U ? 0xA3u : 0xA7u;
+        // The FT6336U and CST816S each expose a one-byte identification register.
+        const uint8_t register_address =
+            touch_device->controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U ? 0xA3u : 0xA7u;
 
-        return kct_touch_controllers_read_one_byte_register(touch_device,
-            register_address, identifier_bytes, 1u);
+        return kct_touch_controllers_read_one_byte_register(touch_device, register_address, identifier_bytes, 1u);
     }
 
     if(identifier_capacity < 4u)
@@ -609,8 +589,7 @@ esp_err_t kct_touch_controllers_read_product_identifier(kct_touch_controllers_de
 
     if(touch_device->controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220)
     {
-        esp_err_t result =
-            kct_touch_controllers_cst9220_initialize_protocol(touch_device);
+        esp_err_t result = kct_touch_controllers_cst9220_initialize_protocol(touch_device);
         if(result != ESP_OK)
         {
             return result;
@@ -627,13 +606,11 @@ esp_err_t kct_touch_controllers_read_product_identifier(kct_touch_controllers_de
     return kct_touch_controllers_read_registers(touch_device, 0x8140u, identifier_bytes, 4u);
 }
 
-/// @brief Return the CST816S gesture register without altering touch point
-/// state.
-esp_err_t kct_touch_controllers_cst816s_read_gesture(kct_touch_controllers_device *touch_device,
-    uint8_t *gesture)
+/// @brief Return the CST816S gesture register without altering touch point state.
+esp_err_t kct_touch_controllers_cst816s_read_gesture(kct_touch_controllers_device *touch_device, uint8_t *gesture)
 {
-    if(touch_device == NULL || !touch_device->initialized || touch_device->controller !=
-        KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S || gesture == NULL)
+    if(touch_device == NULL || !touch_device->initialized ||
+        touch_device->controller != KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S || gesture == NULL)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -642,13 +619,11 @@ esp_err_t kct_touch_controllers_cst816s_read_gesture(kct_touch_controllers_devic
 }
 
 /// @brief Decode a CST816S single-contact report, skipping release events.
-static esp_err_t kct_touch_controllers_cst816s_read_points(
-    kct_touch_controllers_device *touch_device, kct_touch_controllers_point *touch_points,
-    size_t *touch_point_count)
+static esp_err_t kct_touch_controllers_cst816s_read_points(kct_touch_controllers_device *touch_device,
+    kct_touch_controllers_point *touch_points, size_t *touch_point_count)
 {
     uint8_t report[6] = {0};
-    esp_err_t result = kct_touch_controllers_read_one_byte_register(
-        touch_device, 0x01u, report, sizeof(report));
+    esp_err_t result = kct_touch_controllers_read_one_byte_register(touch_device, 0x01u, report, sizeof(report));
     if(result != ESP_OK)
     {
         return result;
@@ -666,10 +641,10 @@ static esp_err_t kct_touch_controllers_cst816s_read_points(
         return ESP_OK;
     }
 
-    touch_points[0].x_position = kct_touch_controllers_limit_coordinate(
-        (((report[2] & 0x0Fu) << 8u) | report[3]), touch_device->screen_width_pixels);
-    touch_points[0].y_position = kct_touch_controllers_limit_coordinate(
-        (((report[4] & 0x0Fu) << 8u) | report[5]), touch_device->screen_height_pixels);
+    touch_points[0].x_position = kct_touch_controllers_limit_coordinate((((report[2] & 0x0Fu) << 8u) | report[3]),
+        touch_device->screen_width_pixels);
+    touch_points[0].y_position = kct_touch_controllers_limit_coordinate((((report[4] & 0x0Fu) << 8u) | report[5]),
+        touch_device->screen_height_pixels);
     touch_points[0].contact_identifier = (report[4] >> 4u);
     touch_points[0].is_pressed = true;
     *touch_point_count = 1u;
@@ -678,9 +653,8 @@ static esp_err_t kct_touch_controllers_cst816s_read_points(
 }
 
 /// @brief Read CST9220's 15-byte, two-contact report and ACK current firmware.
-static esp_err_t kct_touch_controllers_cst9220_read_points(
-    kct_touch_controllers_device *touch_device, kct_touch_controllers_point *touch_points,
-    size_t touch_point_capacity, size_t *touch_point_count)
+static esp_err_t kct_touch_controllers_cst9220_read_points(kct_touch_controllers_device *touch_device,
+    kct_touch_controllers_point *touch_points, size_t touch_point_capacity, size_t *touch_point_count)
 {
     esp_err_t result = kct_touch_controllers_cst9220_initialize_protocol(touch_device);
     if(result != ESP_OK)
@@ -689,8 +663,7 @@ static esp_err_t kct_touch_controllers_cst9220_read_points(
     }
 
     uint8_t report[15] = {0};
-    result = kct_touch_controllers_read_registers(touch_device, 0xD000u, report,
-        sizeof(report));
+    result = kct_touch_controllers_read_registers(touch_device, 0xD000u, report, sizeof(report));
     if(result != ESP_OK)
     {
         return result;
@@ -748,10 +721,10 @@ static esp_err_t kct_touch_controllers_cst9220_read_points(
 
         kct_touch_controllers_point *decoded = &touch_points[*touch_point_count];
         decoded->contact_identifier = (point[0] >> 4u);
-        decoded->x_position = kct_touch_controllers_limit_coordinate(
-            ((point[1] << 4u) | (point[3] >> 4u)), touch_device->screen_width_pixels);
-        decoded->y_position = kct_touch_controllers_limit_coordinate(
-            ((point[2] << 4u) | (point[3] & 0x0Fu)), touch_device->screen_height_pixels);
+        decoded->x_position = kct_touch_controllers_limit_coordinate(((point[1] << 4u) | (point[3] >> 4u)),
+            touch_device->screen_width_pixels);
+        decoded->y_position = kct_touch_controllers_limit_coordinate(((point[2] << 4u) | (point[3] & 0x0Fu)),
+            touch_device->screen_height_pixels);
         decoded->is_pressed = true;
         ++*touch_point_count;
     }
@@ -760,9 +733,9 @@ static esp_err_t kct_touch_controllers_cst9220_read_points(
 }
 
 /// @brief Read and acknowledge one GT911 report, distinguishing no report from release.
-static esp_err_t kct_touch_controllers_gt911_read_report(
-    kct_touch_controllers_device *touch_device, kct_touch_controllers_point *touch_points,
-    size_t touch_point_capacity, size_t *touch_point_count, bool *fresh_report, int timeout_milliseconds)
+static esp_err_t kct_touch_controllers_gt911_read_report(kct_touch_controllers_device *touch_device,
+    kct_touch_controllers_point *touch_points, size_t touch_point_capacity, size_t *touch_point_count,
+    bool *fresh_report, int timeout_milliseconds)
 {
     const uint8_t status_address[] = {0x81u, 0x4eu};
     const uint8_t points_address[] = {0x81u, 0x4fu};
@@ -772,8 +745,8 @@ static esp_err_t kct_touch_controllers_gt911_read_report(
     size_t point_count, point_index;
     esp_err_t result;
     *fresh_report = false;
-    result = i2c_master_transmit_receive(touch_device->device_handle,
-        status_address, sizeof(status_address), &status_register, 1u, timeout_milliseconds);
+    result = i2c_master_transmit_receive(touch_device->device_handle, status_address, sizeof(status_address),
+        &status_register, 1u, timeout_milliseconds);
     if(result != ESP_OK)
     {
         return result;
@@ -797,8 +770,8 @@ static esp_err_t kct_touch_controllers_gt911_read_report(
 
     if(point_count > 0u)
     {
-        result = i2c_master_transmit_receive(touch_device->device_handle,
-            points_address, sizeof(points_address), point_data, point_count * 8u, timeout_milliseconds);
+        result = i2c_master_transmit_receive(touch_device->device_handle, points_address, sizeof(points_address),
+            point_data, point_count * 8u, timeout_milliseconds);
         if(result != ESP_OK)
         {
             return result;
@@ -809,25 +782,19 @@ static esp_err_t kct_touch_controllers_gt911_read_report(
     {
         const uint8_t *point_bytes = &point_data[point_index * 8u];
         touch_points[point_index].contact_identifier = point_bytes[0];
+        touch_points[point_index].x_position = (point_bytes[1] | (point_bytes[2] << 8u));
+        touch_points[point_index].y_position = (point_bytes[3] | (point_bytes[4] << 8u));
+        touch_points[point_index].contact_area = (point_bytes[5] | (point_bytes[6] << 8u));
         touch_points[point_index].x_position =
-            (point_bytes[1] | (point_bytes[2] << 8u));
+            kct_touch_controllers_limit_coordinate(touch_points[point_index].x_position,
+                touch_device->screen_width_pixels);
         touch_points[point_index].y_position =
-            (point_bytes[3] | (point_bytes[4] << 8u));
-        touch_points[point_index].contact_area =
-            (point_bytes[5] | (point_bytes[6] << 8u));
-        touch_points[point_index].x_position =
-            kct_touch_controllers_limit_coordinate(
-            touch_points[point_index].x_position,
-            touch_device->screen_width_pixels);
-        touch_points[point_index].y_position =
-            kct_touch_controllers_limit_coordinate(
-            touch_points[point_index].y_position,
-            touch_device->screen_height_pixels);
+            kct_touch_controllers_limit_coordinate(touch_points[point_index].y_position,
+                touch_device->screen_height_pixels);
         touch_points[point_index].is_pressed = true;
     }
 
-    result = i2c_master_transmit(touch_device->device_handle,
-        acknowledge, sizeof(acknowledge), timeout_milliseconds);
+    result = i2c_master_transmit(touch_device->device_handle, acknowledge, sizeof(acknowledge), timeout_milliseconds);
     if(result != ESP_OK)
     {
         return result;
@@ -839,9 +806,9 @@ static esp_err_t kct_touch_controllers_gt911_read_report(
     return ESP_OK;
 }
 
-esp_err_t kct_touch_controllers_gt911_read_fresh_points(
-    kct_touch_controllers_device *touch_device, kct_touch_controllers_point *touch_points,
-    size_t touch_point_capacity, size_t *touch_point_count, bool *fresh_report, int timeout_milliseconds)
+esp_err_t kct_touch_controllers_gt911_read_fresh_points(kct_touch_controllers_device *touch_device,
+    kct_touch_controllers_point *touch_points, size_t touch_point_capacity, size_t *touch_point_count,
+    bool *fresh_report, int timeout_milliseconds)
 {
     if(touch_point_count != NULL)
     {
@@ -852,8 +819,8 @@ esp_err_t kct_touch_controllers_gt911_read_fresh_points(
         *fresh_report = false;
     }
     if(touch_device == NULL || !touch_device->initialized || touch_device->device_handle == NULL ||
-        touch_points == NULL || touch_point_capacity == 0u || touch_point_count == NULL ||
-        fresh_report == NULL || timeout_milliseconds <= 0)
+        touch_points == NULL || touch_point_capacity == 0u || touch_point_count == NULL || fresh_report == NULL ||
+        timeout_milliseconds <= 0)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -863,8 +830,8 @@ esp_err_t kct_touch_controllers_gt911_read_fresh_points(
     }
     size_t points_to_clear = touch_point_capacity < 5u ? touch_point_capacity : 5u;
     memset(touch_points, 0, points_to_clear * sizeof(*touch_points));
-    return kct_touch_controllers_gt911_read_report(touch_device, touch_points,
-        touch_point_capacity, touch_point_count, fresh_report, timeout_milliseconds);
+    return kct_touch_controllers_gt911_read_report(touch_device, touch_points, touch_point_capacity, touch_point_count,
+        fresh_report, timeout_milliseconds);
 }
 
 /// @brief Reads and decodes up to five touch points without writing beyond the controller maximum.
@@ -874,14 +841,10 @@ esp_err_t kct_touch_controllers_gt911_read_fresh_points(
 /// @param touch_point_count Output receiving the number of decoded touch points.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 esp_err_t kct_touch_controllers_read_points(kct_touch_controllers_device *touch_device,
-    kct_touch_controllers_point *touch_points, size_t touch_point_capacity,
-    size_t *touch_point_count)
+    kct_touch_controllers_point *touch_points, size_t touch_point_capacity, size_t *touch_point_count)
 {
-    if(touch_device == NULL
-        || !touch_device->initialized
-        || touch_points == NULL
-        || touch_point_count == NULL
-        || touch_point_capacity == 0u)
+    if(touch_device == NULL || !touch_device->initialized || touch_points == NULL || touch_point_count == NULL ||
+        touch_point_capacity == 0u)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -901,8 +864,8 @@ esp_err_t kct_touch_controllers_read_points(kct_touch_controllers_device *touch_
             return ESP_ERR_INVALID_STATE;
         }
 
-        result = touch_device->generic_driver.read_points(
-            touch_device, touch_points, generic_capacity, touch_point_count);
+        result =
+            touch_device->generic_driver.read_points(touch_device, touch_points, generic_capacity, touch_point_count);
         if(result != ESP_OK)
         {
             *touch_point_count = 0u;
@@ -918,12 +881,10 @@ esp_err_t kct_touch_controllers_read_points(kct_touch_controllers_device *touch_
         for(point_index = 0u; point_index < *touch_point_count; point_index++)
         {
             touch_points[point_index].x_position =
-                kct_touch_controllers_limit_coordinate(
-                touch_points[point_index].x_position,
+                kct_touch_controllers_limit_coordinate(touch_points[point_index].x_position,
                     touch_device->screen_width_pixels);
             touch_points[point_index].y_position =
-                kct_touch_controllers_limit_coordinate(
-                touch_points[point_index].y_position,
+                kct_touch_controllers_limit_coordinate(touch_points[point_index].y_position,
                     touch_device->screen_height_pixels);
         }
 
@@ -932,23 +893,20 @@ esp_err_t kct_touch_controllers_read_points(kct_touch_controllers_device *touch_
 
     if(touch_device->controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S)
     {
-        return kct_touch_controllers_cst816s_read_points(touch_device,
-            touch_points, touch_point_count);
+        return kct_touch_controllers_cst816s_read_points(touch_device, touch_points, touch_point_count);
     }
 
     if(touch_device->controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220)
     {
-        return kct_touch_controllers_cst9220_read_points(
-            touch_device, touch_points, touch_point_capacity,
-                touch_point_count);
+        return kct_touch_controllers_cst9220_read_points(touch_device, touch_points, touch_point_capacity,
+            touch_point_count);
     }
 
     if(touch_device->controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U)
     {
         uint8_t ft_data[12];
         size_t accepted = 0u;
-        result = kct_touch_controllers_read_one_byte_register(touch_device, 0x02u,
-            &status_register, 1u);
+        result = kct_touch_controllers_read_one_byte_register(touch_device, 0x02u, &status_register, 1u);
         if(result != ESP_OK)
         {
             return result;
@@ -959,14 +917,13 @@ esp_err_t kct_touch_controllers_read_points(kct_touch_controllers_device *touch_
         {
             return ESP_ERR_INVALID_RESPONSE;
         }
-    
+
         if(point_count == 0u)
         {
             return ESP_OK;
         }
 
-        result = kct_touch_controllers_read_one_byte_register(touch_device, 0x03u,
-            ft_data, point_count * 6u);
+        result = kct_touch_controllers_read_one_byte_register(touch_device, 0x03u, ft_data, point_count * 6u);
         if(result != ESP_OK)
         {
             return result;
@@ -988,10 +945,12 @@ esp_err_t kct_touch_controllers_read_points(kct_touch_controllers_device *touch_
                 break;
             }
 
-            touch_points[accepted].x_position = kct_touch_controllers_limit_coordinate(
-                (((point[0] & 0x0Fu) << 8u) | point[1]), touch_device->screen_width_pixels);
-            touch_points[accepted].y_position = kct_touch_controllers_limit_coordinate(
-                (((point[2] & 0x0Fu) << 8u) | point[3]), touch_device->screen_height_pixels);
+            touch_points[accepted].x_position =
+                kct_touch_controllers_limit_coordinate((((point[0] & 0x0Fu) << 8u) | point[1]),
+                    touch_device->screen_width_pixels);
+            touch_points[accepted].y_position =
+                kct_touch_controllers_limit_coordinate((((point[2] & 0x0Fu) << 8u) | point[3]),
+                    touch_device->screen_height_pixels);
             touch_points[accepted].contact_identifier = (point[2] >> 4u);
             touch_points[accepted].contact_area = point[4];
             touch_points[accepted].is_pressed = true;
@@ -1004,8 +963,8 @@ esp_err_t kct_touch_controllers_read_points(kct_touch_controllers_device *touch_
     }
 
     bool fresh_report = false;
-    return kct_touch_controllers_gt911_read_report(touch_device, touch_points,
-        touch_point_capacity, touch_point_count, &fresh_report, 100);
+    return kct_touch_controllers_gt911_read_report(touch_device, touch_points, touch_point_capacity, touch_point_count,
+        &fresh_report, 100);
 }
 
 // End of file.

@@ -15,8 +15,7 @@
 static unsigned initialization_count;
 
 /// @brief Test double for kct_display_with_mcu_devices_chip_run_initialization_table().
-esp_err_t kct_display_with_mcu_devices_chip_run_initialization_table(
-    kct_display_with_mcu_devices *display)
+esp_err_t kct_display_with_mcu_devices_chip_run_initialization_table(kct_display_with_mcu_devices *display)
 {
     kct_unit_test_check(display != NULL, __FILE__, __LINE__);
     ++initialization_count;
@@ -33,23 +32,25 @@ static void test_co5300_configuration(void)
     // Select the supported QSPI bus and zero rotation.
     configuration.bus = KCT_DISPLAY_WITH_MCU_DEVICES_BUS_QSPI;
     configuration.rotation = KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_ZERO;
-    kct_unit_test_check(ESP_ERR_NOT_SUPPORTED == kct_display_with_mcu_devices_co5300_validate_configuration(&configuration),
+    kct_unit_test_check(ESP_ERR_NOT_SUPPORTED ==
+            kct_display_with_mcu_devices_co5300_validate_configuration(&configuration),
         __FILE__, __LINE__);
 
     // A non-empty initialisation table is required.
     configuration.initialization_command_count = 1;
-    kct_unit_test_check(ESP_OK == kct_display_with_mcu_devices_co5300_validate_configuration(&configuration),
-        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_OK == kct_display_with_mcu_devices_co5300_validate_configuration(&configuration), __FILE__,
+        __LINE__);
 
     // Reject unsupported inversion.
     configuration.colour_inversion_enabled = true;
-    kct_unit_test_check(ESP_ERR_NOT_SUPPORTED == kct_display_with_mcu_devices_co5300_validate_configuration(&configuration),
+    kct_unit_test_check(ESP_ERR_NOT_SUPPORTED ==
+            kct_display_with_mcu_devices_co5300_validate_configuration(&configuration),
         __FILE__, __LINE__);
 
     // Return the initialisation table error unchanged.
     kct_display_with_mcu_devices display = {0};
-    kct_unit_test_check(ESP_ERR_TIMEOUT == kct_display_with_mcu_devices_co5300_initialize(&display),
-        __FILE__, __LINE__);
+    kct_unit_test_check(ESP_ERR_TIMEOUT == kct_display_with_mcu_devices_co5300_initialize(&display), __FILE__,
+        __LINE__);
     kct_unit_test_check(1u == initialization_count, __FILE__, __LINE__);
 }
 

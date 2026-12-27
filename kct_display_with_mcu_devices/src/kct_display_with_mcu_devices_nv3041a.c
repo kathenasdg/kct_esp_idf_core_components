@@ -29,7 +29,7 @@ esp_err_t kct_display_with_mcu_devices_nv3041a_validate_configuration(
 
     if(configuration->bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_QSPI &&
         (configuration->rotation == KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_NINETY ||
-        configuration->rotation == KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_TWO_HUNDRED_SEVENTY))
+            configuration->rotation == KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_TWO_HUNDRED_SEVENTY))
     {
         return ESP_ERR_NOT_SUPPORTED;
     }
@@ -38,10 +38,9 @@ esp_err_t kct_display_with_mcu_devices_nv3041a_validate_configuration(
 }
 
 /// @brief Initialise NV3041A with the JC4827W543C panel's register setup.
-/// @note Match the JC4827W543C 480x272 NV3041A reference register table; the gate, power, and
-/// gamma tuning are specific to this glass.
-static esp_err_t kct_display_with_mcu_devices_nv3041a_default_initialize(
-    kct_display_with_mcu_devices *display)
+/// @note Match the JC4827W543C 480x272 NV3041A reference register table; the gate, power, and gamma tuning are specific
+/// to this glass.
+static esp_err_t kct_display_with_mcu_devices_nv3041a_default_initialize(kct_display_with_mcu_devices *display)
 {
     static const uint8_t register_commands[][2] =
     {
@@ -137,14 +136,14 @@ static esp_err_t kct_display_with_mcu_devices_nv3041a_default_initialize(
         {0xFFu, 0x00u},
     };
 
-    for(size_t register_index = 0u; register_index <
-        sizeof(register_commands) / sizeof( register_commands[0]); ++register_index)
+    for(size_t register_index = 0u; register_index < sizeof(register_commands) / sizeof(register_commands[0]);
+        ++register_index)
     {
-            // Set the orientation register for the selected 0 or 180 degree rotation.
-            uint8_t value = register_commands[register_index][0] == 0x36u &&
-            display->configuration.rotation ==
-                KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_ONE_HUNDRED_EIGHTY
-                ? 0x00u : register_commands[register_index][1];
+        // Set the orientation register for the selected 0 or 180 degree rotation.
+        uint8_t value = register_commands[register_index][0] == 0x36u &&
+                display->configuration.rotation == KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_ONE_HUNDRED_EIGHTY ?
+            0x00u :
+            register_commands[register_index][1];
 
         esp_err_t result = kct_display_with_mcu_devices_protocol_write_command(display,
             register_commands[register_index][0], &value, 1u);
@@ -155,8 +154,7 @@ static esp_err_t kct_display_with_mcu_devices_nv3041a_default_initialize(
         }
     }
 
-    esp_err_t result = kct_display_with_mcu_devices_protocol_write_command(display,
-        0x11u, NULL, 0u);
+    esp_err_t result = kct_display_with_mcu_devices_protocol_write_command(display, 0x11u, NULL, 0u);
     if(result != ESP_OK)
     {
         return result;
@@ -199,11 +197,9 @@ esp_err_t kct_display_with_mcu_devices_nv3041a_set_rotation(kct_display_with_mcu
         return ESP_ERR_NOT_SUPPORTED;
     }
 
-    const uint8_t memory_access_control = rotation == KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_ZERO
-        ? 0xC0u : 0x00u;
+    const uint8_t memory_access_control = rotation == KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_ZERO ? 0xC0u : 0x00u;
 
-    return kct_display_with_mcu_devices_protocol_write_command(display, 0x36u,
-        &memory_access_control, 1u);
+    return kct_display_with_mcu_devices_protocol_write_command(display, 0x36u, &memory_access_control, 1u);
 }
 
 // End of file.

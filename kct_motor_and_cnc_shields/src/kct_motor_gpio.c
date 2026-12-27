@@ -16,8 +16,7 @@ bool kct_motor_gpio_is_valid_or_unassigned(gpio_num_t pin)
 }
 
 /// @brief Reject invalid or duplicate required pins before recording them.
-esp_err_t kct_motor_gpio_add_unique(gpio_num_t pin, gpio_num_t *pins, size_t *count,
-    size_t capacity)
+esp_err_t kct_motor_gpio_add_unique(gpio_num_t pin, gpio_num_t *pins, size_t *count, size_t capacity)
 {
     if(pin < 0 || pin >= GPIO_NUM_MAX || count == NULL)
     {
@@ -52,14 +51,13 @@ esp_err_t kct_motor_gpio_configure_output(gpio_num_t pin)
     return gpio_set_direction(pin, GPIO_MODE_OUTPUT);
 }
 
-esp_err_t kct_motor_gpio_set_microstep(kct_motor_driver_model model, unsigned resolution,
-    gpio_num_t first, gpio_num_t second, gpio_num_t third)
+esp_err_t kct_motor_gpio_set_microstep(kct_motor_driver_model model, unsigned resolution, gpio_num_t first,
+    gpio_num_t second, gpio_num_t third)
 {
     static const uint8_t a4988[] = {0u, 1u, 2u, 3u, 7u};
     static const uint8_t drv8825[] = {0u, 1u, 2u, 3u, 4u, 5u};
 
-    if(resolution >= sizeof(drv8825) ||
-        (model != KCT_MOTOR_DRIVER_A4988 && model != KCT_MOTOR_DRIVER_DRV8825))
+    if(resolution >= sizeof(drv8825) || (model != KCT_MOTOR_DRIVER_A4988 && model != KCT_MOTOR_DRIVER_DRV8825))
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -69,8 +67,7 @@ esp_err_t kct_motor_gpio_set_microstep(kct_motor_driver_model model, unsigned re
         return ESP_ERR_NOT_SUPPORTED;
     }
 
-    const uint8_t mask = model == KCT_MOTOR_DRIVER_A4988 ?
-        a4988[resolution] : drv8825[resolution];
+    const uint8_t mask = model == KCT_MOTOR_DRIVER_A4988 ? a4988[resolution] : drv8825[resolution];
     const gpio_num_t pins[] = {first, second, third};
     for(size_t index = 0u; index < sizeof(pins) / sizeof(pins[0]); index++)
     {

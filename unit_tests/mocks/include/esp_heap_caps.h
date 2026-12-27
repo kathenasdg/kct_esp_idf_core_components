@@ -1,7 +1,7 @@
 ///
 /// @file esp_heap_caps.h
 ///
-/// @brief 
+/// @brief Declare mock heap capabilities and allocation functions for native memory tests.
 ///
 /// Project developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///
@@ -24,6 +24,7 @@ enum
 };
 
 size_t heap_caps_get_free_size(uint32_t capabilities);
+
 size_t heap_caps_get_largest_free_block(uint32_t capabilities);
 
 void *heap_caps_malloc(size_t size, uint32_t capabilities);

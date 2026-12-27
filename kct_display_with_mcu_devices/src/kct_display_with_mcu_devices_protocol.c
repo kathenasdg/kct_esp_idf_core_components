@@ -25,8 +25,8 @@
 /// @param delay_milliseconds Requested delay in milliseconds.
 void kct_display_with_mcu_devices_protocol_delay(uint32_t delay_milliseconds)
 {
-    // Whole scheduler ticks should not keep the CPU busy while the LCD settles. Only the final
-    // short interval needs the ROM microsecond delay.
+    // Whole scheduler ticks should not keep the CPU busy while the LCD settles. Only the final short interval needs the
+    // ROM microsecond delay.
     const uint32_t tick_milliseconds = portTICK_PERIOD_MS;
     if(tick_milliseconds > 0u && delay_milliseconds >= tick_milliseconds)
     {
@@ -48,8 +48,8 @@ void kct_display_with_mcu_devices_protocol_delay(uint32_t delay_milliseconds)
 /// @param data_size Number of payload bytes.
 /// @return The first GPIO or transmit error, otherwise the CS release result.
 /// @brief Send a command using the selected serial control protocol.
-esp_err_t kct_display_with_mcu_devices_protocol_write_command(kct_display_with_mcu_devices *display,
-    uint8_t command, const uint8_t *data_bytes, size_t data_size)
+esp_err_t kct_display_with_mcu_devices_protocol_write_command(kct_display_with_mcu_devices *display, uint8_t command,
+    const uint8_t *data_bytes, size_t data_size)
 {
     if(display == NULL || !display->initialized || (data_size > 0u && data_bytes == NULL))
     {
@@ -58,14 +58,12 @@ esp_err_t kct_display_with_mcu_devices_protocol_write_command(kct_display_with_m
 
     if(display->configuration.bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_QSPI)
     {
-        return kct_display_with_mcu_devices_qspi_write_command(display, command, data_bytes,
-            data_size);
+        return kct_display_with_mcu_devices_qspi_write_command(display, command, data_bytes, data_size);
     }
 
     if(display->configuration.bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_HARDWARE_SPI)
     {
-        return kct_display_with_mcu_devices_spi_write_command(display, command, data_bytes,
-            data_size);
+        return kct_display_with_mcu_devices_spi_write_command(display, command, data_bytes, data_size);
     }
 
     if(display->configuration.bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_RGB)
@@ -73,18 +71,14 @@ esp_err_t kct_display_with_mcu_devices_protocol_write_command(kct_display_with_m
         // ST7262 writes 16-bit register/value pairs, not ST7701S D/C frames.
         if(display->configuration.controller == KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_ST7262)
         {
-            return kct_display_with_mcu_devices_st7262_write_command(display, command,
-                data_bytes, data_size);
+            return kct_display_with_mcu_devices_st7262_write_command(display, command, data_bytes, data_size);
         }
 
-        return kct_display_with_mcu_devices_st7701s_write_command(display, command, data_bytes,
-            data_size);
+        return kct_display_with_mcu_devices_st7701s_write_command(display, command, data_bytes, data_size);
     }
 
-    return kct_display_with_mcu_devices_software_spi_write_command(display, command, data_bytes,
-        data_size);
+    return kct_display_with_mcu_devices_software_spi_write_command(display, command, data_bytes, data_size);
 }
-
 
 /// @brief Validate all configured GPIO numbers against the active ESP-IDF target.
 /// @param configuration Display configuration to inspect.
@@ -107,24 +101,21 @@ bool kct_display_with_mcu_devices_protocol_pins_are_valid(
     }
 
     const bool uses_quad_spi = configuration->bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_QSPI;
-    const bool uses_hardware_spi = configuration->bus ==
-        KCT_DISPLAY_WITH_MCU_DEVICES_BUS_HARDWARE_SPI;
-    if(uses_hardware_spi && (configuration->controller !=
-        KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_ST7796S ||
-        configuration->qspi_clock_frequency_hertz < 1000000u ||
-        configuration->qspi_clock_frequency_hertz > 40000000u ||
-        configuration->qspi_host > 2u))
+    const bool uses_hardware_spi = configuration->bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_HARDWARE_SPI;
+    if(uses_hardware_spi &&
+        (configuration->controller != KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_ST7796S ||
+            configuration->qspi_clock_frequency_hertz < 1000000u ||
+            configuration->qspi_clock_frequency_hertz > 40000000u || configuration->qspi_host > 2u))
     {
         return false;
     }
 
-    if(uses_quad_spi && ((configuration->controller !=
-        KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_NV3041A &&
-        configuration->controller != KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_CO5300) ||
-        configuration->qspi_clock_frequency_hertz < 1000000u ||
-        configuration->qspi_clock_frequency_hertz > 40000000u ||
-        configuration->qspi_host > 2u ||
-        configuration->data_command_gpio_number != GPIO_NUM_NC))
+    if(uses_quad_spi &&
+        ((configuration->controller != KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_NV3041A &&
+            configuration->controller != KCT_DISPLAY_WITH_MCU_DEVICES_CONTROLLER_CO5300) ||
+            configuration->qspi_clock_frequency_hertz < 1000000u ||
+            configuration->qspi_clock_frequency_hertz > 40000000u || configuration->qspi_host > 2u ||
+            configuration->data_command_gpio_number != GPIO_NUM_NC))
     {
         return false;
     }
@@ -180,8 +171,7 @@ bool kct_display_with_mcu_devices_protocol_pins_are_valid(
 /// @brief Prepare the selected transport in its inactive state.
 /// @param display Display instance with a copied configuration.
 /// @return The first GPIO configuration or output-level error.
-esp_err_t kct_display_with_mcu_devices_protocol_initialize(kct_display_with_mcu_devices
-    *display)
+esp_err_t kct_display_with_mcu_devices_protocol_initialize(kct_display_with_mcu_devices *display)
 {
     switch(display->configuration.bus)
     {
@@ -218,10 +208,10 @@ esp_err_t kct_display_with_mcu_devices_protocol_deinitialize(kct_display_with_mc
     }
 }
 
-/// @brief Write data through the selected transport, keeping QSPI command state separate from
-/// hardware SPI and software SPI raw data transfers.
-esp_err_t kct_display_with_mcu_devices_protocol_write_data( kct_display_with_mcu_devices *display,
-    const uint8_t *data, size_t data_size)
+/// @brief Write data through the selected transport, keeping QSPI command state separate from hardware SPI and software
+/// SPI raw data transfers.
+esp_err_t kct_display_with_mcu_devices_protocol_write_data(kct_display_with_mcu_devices *display, const uint8_t *data,
+    size_t data_size)
 {
     if(display->configuration.bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_RGB)
     {
@@ -235,10 +225,9 @@ esp_err_t kct_display_with_mcu_devices_protocol_write_data( kct_display_with_mcu
             return ESP_ERR_INVALID_STATE;
         }
 
-        return display->qspi_last_command == 0x2Cu
-            ? kct_display_with_mcu_devices_qspi_write_data(display, data, data_size)
-            : kct_display_with_mcu_devices_qspi_write_command(display,
-                display->qspi_last_command, data, data_size);
+        return display->qspi_last_command == 0x2Cu ?
+            kct_display_with_mcu_devices_qspi_write_data(display, data, data_size) :
+            kct_display_with_mcu_devices_qspi_write_command(display, display->qspi_last_command, data, data_size);
     }
 
     if(display->configuration.bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_HARDWARE_SPI)

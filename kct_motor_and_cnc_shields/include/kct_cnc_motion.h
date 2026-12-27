@@ -16,10 +16,9 @@
 #include "kct_cnc_shield.h"
 
 /// @brief Lightweight caller-owned software motion interlock.
-/// @note One task owns all motion and shield operations. Do not call from another task or ISR
-/// during a move; use independent hardware for emergency motor-power isolation. This is not a
-/// certified safety system or a pulse-train planner. External emergency-stop circuitry must cut
-/// motor power independently.
+/// @note One task owns all motion and shield operations. Do not call from another task or ISR during a move; use
+/// independent hardware for emergency motor-power isolation. This is not a certified safety system or a pulse-train
+/// planner. External emergency-stop circuitry must cut motor power independently.
 typedef struct
 {
     kct_cnc_shield *shield; ///< Borrowed shield; must outlive this object.
@@ -40,8 +39,7 @@ esp_err_t kct_cnc_motion_deinitialize(kct_cnc_motion *motion);
 
 /// @brief Select direction for an axis and verify the corresponding limit.
 /// @note Both end-stop inputs must be configured to use guarded motion.
-esp_err_t kct_cnc_motion_set_direction(kct_cnc_motion *motion, kct_cnc_axis axis,
-    bool positive_direction);
+esp_err_t kct_cnc_motion_set_direction(kct_cnc_motion *motion, kct_cnc_axis axis, bool positive_direction);
 
 /// @brief Arm motor outputs only after all active axis limits are checked.
 esp_err_t kct_cnc_motion_arm(kct_cnc_motion *motion);
@@ -51,8 +49,8 @@ esp_err_t kct_cnc_motion_arm(kct_cnc_motion *motion);
 esp_err_t kct_cnc_motion_check_step(kct_cnc_motion *motion, kct_cnc_axis axis);
 
 /// @brief Generate one guarded step while enforcing the selected end stop.
-/// @warning STEP timing uses the shield's blocking, low-level pulse routine.
-/// Accurate step trains and acceleration require a future hardware timer.
+/// @warning STEP timing uses the shield's blocking, low-level pulse routine. Accurate step trains and acceleration
+/// require a future hardware timer.
 esp_err_t kct_cnc_motion_pulse(kct_cnc_motion *motion, kct_cnc_axis axis);
 
 /// @brief Disable the drivers immediately and latch a software stop.
@@ -67,27 +65,24 @@ esp_err_t kct_cnc_motion_clear_fault(kct_cnc_motion *motion);
 bool kct_cnc_motion_fault_is_latched(const kct_cnc_motion *motion);
 
 /// @brief Run a bounded series of individually checked guarded pulses.
-/// @details No allocation or worker task. The interval is a best-effort software delay, not
-/// accurate hardware timing or an acceleration planner.
-/// @warning Every step is checked but motor safety still requires an independent physical
-/// emergency stop. This call blocks its caller.
+/// @details No allocation or worker task. The interval is a best-effort software delay, not accurate hardware timing or
+/// an acceleration planner.
+/// @warning Every step is checked but motor safety still requires an independent physical emergency stop. This call
+/// blocks its caller.
 esp_err_t kct_cnc_motion_run_steps(kct_cnc_motion *motion, kct_cnc_axis axis, size_t steps,
     uint32_t interval_microseconds);
 
 /// @brief Run a straight XY move using integer Bresenham steps.
-/// @details Use set_direction() for X/Y before arm(). Negative step counts require negative
-/// directions. The acceleration ramp is symmetrical. Movements are limited to 10,000 ticks and run
-/// on the calling task.
+/// @details Use set_direction() for X/Y before arm(). Negative step counts require negative directions. The
+/// acceleration ramp is symmetrical. Movements are limited to 10,000 ticks and run on the calling task.
 /// @warning Software timing is not suitable for safety-critical machinery.
 esp_err_t kct_cnc_motion_run_line_xy(kct_cnc_motion *motion, int32_t x_steps, int32_t y_steps,
-    uint32_t starting_interval_microseconds, uint32_t running_interval_microseconds,
-    size_t ramp_steps);
+    uint32_t starting_interval_microseconds, uint32_t running_interval_microseconds, size_t ramp_steps);
 
 /// @brief Generate guarded STEP pulses using the ESP32 RMT timer.
-/// @details Pulse high time is set by the shield. The whole period must fit within one 15-bit RMT
-/// timing word (up to 32767 microseconds). Every individual step checks its end stop before
-/// transmission; this call blocks. Any driver error latches a stop and disables the motors. The
-/// output is returned to GPIO mode on completion.
+/// @details Pulse high time is set by the shield. The whole period must fit within one 15-bit RMT timing word (up to
+/// 32767 microseconds). Every individual step checks its end stop before transmission; this call blocks. Any driver
+/// error latches a stop and disables the motors. The output is returned to GPIO mode on completion.
 /// @warning An independent physical emergency-stop circuit remains essential.
 esp_err_t kct_cnc_motion_run_hardware_steps(kct_cnc_motion *motion, kct_cnc_axis axis, size_t steps,
     uint32_t period_microseconds);
@@ -98,14 +93,13 @@ esp_err_t kct_cnc_motion_run_hardware_steps(kct_cnc_motion *motion, kct_cnc_axis
 /// @param starting_period_microseconds Initial whole RMT period (high plus low).
 /// @param running_period_microseconds Shortest whole period; must exceed pulse high time.
 /// @param ramp_steps Symmetric ramp length in coordination ticks; zero uses starting period.
-/// @details Requires at least two nonzero axes and hardware RMT TX synchronisation. Maximum 10,000
-/// coordination ticks. Every moving axis is checked before each tick; at most one pulse per axis is
-/// outstanding. The CPU blocks on RMT completion, rather than spinning on a software pulse delay.
-/// Scheduling gaps can extend actual periods. No automatic software replay is attempted on any
-/// error, even on unsupported targets.
-/// @warning A failed move can have partially advanced position. Re-home before retrying.
-/// Use a hardwired emergency stop. A teardown failure requires successful deinitialisation
-/// before reuse; a persistent failure may require a reboot.
+/// @details Requires at least two nonzero axes and hardware RMT TX synchronisation. Maximum 10,000 coordination ticks.
+/// Every moving axis is checked before each tick; at most one pulse per axis is outstanding. The CPU blocks on RMT
+/// completion, rather than spinning on a software pulse delay. Scheduling gaps can extend actual periods. No automatic
+/// software replay is attempted on any error, even on unsupported targets.
+/// @warning A failed move can have partially advanced position. Re-home before retrying. Use a hardwired emergency
+/// stop. A teardown failure requires successful deinitialisation before reuse; a persistent failure may require a
+/// reboot.
 esp_err_t kct_cnc_motion_run_hardware_line(kct_cnc_motion *motion, const int32_t signed_steps[4],
     uint32_t starting_period_microseconds, uint32_t running_period_microseconds, size_t ramp_steps);
 
@@ -113,9 +107,8 @@ esp_err_t kct_cnc_motion_run_hardware_line(kct_cnc_motion *motion, const int32_t
 typedef esp_err_t (*kct_cnc_motion_delay)(void *context, uint32_t microseconds);
 
 /// @brief Optional paced software movement, for example with kct_timer_delay_callback.
-/// @details Retains every interlock and the original minimum delay after each pulse.
-/// A wait error latches a fault and disables the motors. This does not replace RMT
-/// or provide exact STEP timing. Use a hardwired emergency stop.
+/// @details Retains every interlock and the original minimum delay after each pulse. A wait error latches a fault and
+/// disables the motors. This does not replace RMT or provide exact STEP timing. Use a hardwired emergency stop.
 esp_err_t kct_cnc_motion_run_steps_paced(kct_cnc_motion *motion, kct_cnc_axis axis, size_t steps,
     uint32_t interval_microseconds, kct_cnc_motion_delay delay, void *context);
 

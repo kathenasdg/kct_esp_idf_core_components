@@ -28,6 +28,7 @@ static struct kct_mock_spi_device
 {
     int unused;
 } device;
+
 static uint8_t expected[MAX_PIXELS * 2u];
 static uint8_t buffers[2][512];
 static uint16_t pixels[MAX_PIXELS];
@@ -38,13 +39,12 @@ static size_t fail_queue_after, fail_collection_after, collection_failures, coll
 static bool inject_queue_failure, inject_collection_failure, expect_terminator;
 static size_t terminators;
 
-
 static void check_transaction(const spi_transaction_t *transaction)
 {
     CHECK(acquired && transaction->length % 8u == 0u);
     const size_t length = transaction->length / 8u;
-    const uint8_t *data = (transaction->flags & SPI_TRANS_USE_TXDATA) != 0u ?
-        transaction->tx_data : transaction->tx_buffer;
+    const uint8_t *data =
+        (transaction->flags & SPI_TRANS_USE_TXDATA) != 0u ? transaction->tx_data : transaction->tx_buffer;
     if(qspi_header)
     {
         const uint8_t header[] = {0x32u, 0u, 0x3cu, 0u};
@@ -57,8 +57,7 @@ static void check_transaction(const spi_transaction_t *transaction)
     CHECK(length > 0u && length <= expected_length - received);
     CHECK(memcmp(data, expected + received, length) == 0);
     received += length;
-    CHECK(((transaction->flags & SPI_TRANS_CS_KEEP_ACTIVE) != 0u) ==
-        (received < expected_length));
+    CHECK(((transaction->flags & SPI_TRANS_CS_KEEP_ACTIVE) != 0u) == (received < expected_length));
 }
 
 esp_err_t spi_device_acquire_bus(spi_device_handle_t handle, TickType_t ticks)
@@ -91,8 +90,7 @@ esp_err_t spi_device_polling_transmit(spi_device_handle_t handle, spi_transactio
     return ESP_OK;
 }
 
-esp_err_t spi_device_queue_trans(spi_device_handle_t handle, spi_transaction_t *transaction,
-    TickType_t ticks)
+esp_err_t spi_device_queue_trans(spi_device_handle_t handle, spi_transaction_t *transaction, TickType_t ticks)
 {
     CHECK(handle == &device && ticks == portMAX_DELAY && acquired && pending < 2u);
     if(inject_queue_failure && queue_submissions == fail_queue_after)
@@ -105,8 +103,7 @@ esp_err_t spi_device_queue_trans(spi_device_handle_t handle, spi_transaction_t *
     return ESP_OK;
 }
 
-esp_err_t spi_device_get_trans_result(spi_device_handle_t handle, spi_transaction_t **transaction,
-    TickType_t ticks)
+esp_err_t spi_device_get_trans_result(spi_device_handle_t handle, spi_transaction_t **transaction, TickType_t ticks)
 {
     CHECK(handle == &device && ticks == portMAX_DELAY && pending > 0u);
     if(inject_collection_failure && collections == fail_collection_after && collection_failures > 0u)
@@ -124,14 +121,14 @@ esp_err_t spi_device_get_trans_result(spi_device_handle_t handle, spi_transactio
 }
 
 // These tests exercise transfer logic, not ESP-IDF resource setup or heap sizing.
-esp_err_t spi_bus_initialize(spi_host_device_t host, const spi_bus_config_t *configuration,
-    int dma_channel)
+esp_err_t spi_bus_initialize(spi_host_device_t host, const spi_bus_config_t *configuration, int dma_channel)
 {
     (void)host;
     (void)configuration;
     (void)dma_channel;
     return ESP_ERR_NOT_SUPPORTED;
 }
+
 esp_err_t spi_bus_add_device(spi_host_device_t host, const spi_device_interface_config_t *configuration,
     spi_device_handle_t *handle)
 {
@@ -140,33 +137,39 @@ esp_err_t spi_bus_add_device(spi_host_device_t host, const spi_device_interface_
     (void)handle;
     return ESP_ERR_NOT_SUPPORTED;
 }
+
 esp_err_t spi_bus_remove_device(spi_device_handle_t handle)
 {
     (void)handle;
     return ESP_OK;
 }
+
 esp_err_t spi_bus_free(spi_host_device_t host)
 {
     (void)host;
     return ESP_OK;
 }
+
 esp_err_t gpio_set_direction(gpio_num_t pin, int mode)
 {
     (void)pin;
     (void)mode;
     return ESP_OK;
 }
+
 esp_err_t gpio_set_level(gpio_num_t pin, unsigned level)
 {
     (void)pin;
     (void)level;
     return ESP_OK;
 }
+
 esp_err_t gpio_reset_pin(gpio_num_t pin)
 {
     (void)pin;
     return ESP_OK;
 }
+
 void vTaskDelay(TickType_t ticks)
 {
     (void)ticks;
@@ -198,27 +201,26 @@ void *heap_caps_malloc(size_t size, uint32_t caps)
     memset(buffer, 0xa5, size);
     return buffer;
 }
+
 void heap_caps_free(void *pointer)
 {
     CHECK(allocations > 0u);
     allocations--;
     free(pointer);
 }
-esp_err_t kct_esp_microcontrollers_choose_adaptive_buffer_size(size_t free_bytes,
-    size_t largest_block_bytes, const kct_esp_microcontrollers_adaptive_buffer_request *request,
-    size_t *selected_bytes)
+
+esp_err_t kct_esp_microcontrollers_choose_adaptive_buffer_size(size_t free_bytes, size_t largest_block_bytes,
+    const kct_esp_microcontrollers_adaptive_buffer_request *request, size_t *selected_bytes)
 {
     (void)free_bytes;
-    size_t size = request->preferred_bytes < largest_block_bytes ?
-        request->preferred_bytes : largest_block_bytes;
+    size_t size = request->preferred_bytes < largest_block_bytes ? request->preferred_bytes : largest_block_bytes;
     size -= size % request->alignment_bytes;
     *selected_bytes = size;
     return size >= request->minimum_bytes ? ESP_OK : ESP_ERR_NO_MEM;
 }
 
 /// @brief Test fill, native pixel conversion and raw wire bytes for the selected transport.
-static void test_stream(kct_display_with_mcu_devices *display, bool quad, size_t count,
-    unsigned mode)
+static void test_stream(kct_display_with_mcu_devices *display, bool quad, size_t count, unsigned mode)
 {
     expected_length = count * 2u;
     received = 0u;
@@ -237,29 +239,27 @@ static void test_stream(kct_display_with_mcu_devices *display, bool quad, size_t
     if(mode == 0u)
     {
         result = quad ? kct_display_with_mcu_devices_qspi_fill_pixels(display, colour, count) :
-            kct_display_with_mcu_devices_spi_fill_pixels(display, colour, count);
+                        kct_display_with_mcu_devices_spi_fill_pixels(display, colour, count);
     }
     else if(mode == 1u)
     {
         result = quad ? kct_display_with_mcu_devices_qspi_write_rgb565(display, pixels, count) :
-            kct_display_with_mcu_devices_spi_write_rgb565(display, pixels, count);
+                        kct_display_with_mcu_devices_spi_write_rgb565(display, pixels, count);
     }
     else
     {
         result = quad ? kct_display_with_mcu_devices_qspi_write_data(display, expected, expected_length) :
-            kct_display_with_mcu_devices_spi_write_data(display, expected, expected_length);
+                        kct_display_with_mcu_devices_spi_write_data(display, expected, expected_length);
     }
-    CHECK(result == ESP_OK && received == expected_length && !qspi_header && !acquired &&
-        pending == 0u);
-    const bool should_queue = quad && display->qspi_fast_transfers_enabled &&
-        display->qspi_scratch_buffer == NULL && display->qspi_dma_buffers[1] != NULL &&
-        expected_length > display->qspi_dma_capacity_bytes;
+    CHECK(result == ESP_OK && received == expected_length && !qspi_header && !acquired && pending == 0u);
+    const bool should_queue = quad && display->qspi_fast_transfers_enabled && display->qspi_scratch_buffer == NULL &&
+        display->qspi_dma_buffers[1] != NULL && expected_length > display->qspi_dma_capacity_bytes;
     CHECK((queue_submissions > 0u) == should_queue);
 }
 
 /// @brief A failed collection leaves the descriptor and DMA buffer borrowed until a later success.
-static void test_failed_queue(kct_display_with_mcu_devices *display, bool queue_failure,
-    size_t failure_after, size_t count, bool terminate)
+static void test_failed_queue(kct_display_with_mcu_devices *display, bool queue_failure, size_t failure_after,
+    size_t count, bool terminate)
 {
     expected_length = count * 2u;
     received = 0u;

@@ -15,13 +15,21 @@
 #include "freertos/FreeRTOS.h"
 
 SemaphoreHandle_t xSemaphoreCreateRecursiveMutex(void);
+
 int xSemaphoreTakeRecursive(SemaphoreHandle_t mutex, TickType_t ticks);
+
 int xSemaphoreGiveRecursive(SemaphoreHandle_t mutex);
+
 SemaphoreHandle_t xSemaphoreCreateBinary(void);
+
 SemaphoreHandle_t xSemaphoreCreateBinaryStatic(StaticSemaphore_t *storage);
+
 int xSemaphoreTake(SemaphoreHandle_t semaphore, TickType_t ticks);
+
 int xSemaphoreGive(SemaphoreHandle_t semaphore);
+
 BaseType_t xSemaphoreGiveFromISR(SemaphoreHandle_t semaphore, BaseType_t *woken);
+
 void vSemaphoreDelete(SemaphoreHandle_t mutex);
 
 // End of file.

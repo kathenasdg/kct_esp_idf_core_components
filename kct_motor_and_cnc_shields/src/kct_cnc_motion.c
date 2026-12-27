@@ -16,8 +16,7 @@
 #include "kct_cnc_motion_rmt_internal.h"
 
 /// @brief Return a borrowed axis definition without dynamic allocations.
-static const kct_cnc_axis_configuration *kct_cnc_motion_axis(const kct_cnc_motion *motion,
-    kct_cnc_axis axis)
+static const kct_cnc_axis_configuration *kct_cnc_motion_axis(const kct_cnc_motion *motion, kct_cnc_axis axis)
 {
     if(motion == NULL || motion->shield == NULL)
     {
@@ -49,8 +48,7 @@ static esp_err_t kct_cnc_motion_latch_fault(kct_cnc_motion *motion)
 }
 
 /// @brief Check both limits, distinguishing missing switches from I/O errors.
-static esp_err_t kct_cnc_motion_limits(kct_cnc_motion *motion, kct_cnc_axis axis, bool *minimum,
-    bool *maximum)
+static esp_err_t kct_cnc_motion_limits(kct_cnc_motion *motion, kct_cnc_axis axis, bool *minimum, bool *maximum)
 {
     const kct_cnc_axis_configuration *configuration = kct_cnc_motion_axis(motion, axis);
 
@@ -117,8 +115,7 @@ esp_err_t kct_cnc_motion_deinitialize(kct_cnc_motion *motion)
     return result;
 }
 
-esp_err_t kct_cnc_motion_set_direction(kct_cnc_motion *motion,
-    kct_cnc_axis axis, bool positive_direction)
+esp_err_t kct_cnc_motion_set_direction(kct_cnc_motion *motion, kct_cnc_axis axis, bool positive_direction)
 {
     if(motion == NULL || motion->shield == NULL || motion->fault_latched || motion->armed)
     {
@@ -138,7 +135,8 @@ esp_err_t kct_cnc_motion_set_direction(kct_cnc_motion *motion,
 
     result = kct_cnc_shield_set_axis_direction(motion->shield, axis, positive_direction);
 
-    if(result != ESP_OK) {
+    if(result != ESP_OK)
+    {
         kct_cnc_motion_latch_fault(motion);
 
         return result;
@@ -151,8 +149,8 @@ esp_err_t kct_cnc_motion_set_direction(kct_cnc_motion *motion,
 
 esp_err_t kct_cnc_motion_arm(kct_cnc_motion *motion)
 {
-    if(motion == NULL || motion->shield == NULL || motion->fault_latched ||
-        motion->hardware_cleanup_failed || motion->armed)
+    if(motion == NULL || motion->shield == NULL || motion->fault_latched || motion->hardware_cleanup_failed ||
+        motion->armed)
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -208,8 +206,8 @@ esp_err_t kct_cnc_motion_arm(kct_cnc_motion *motion)
 /// @details Checking limits is never skipped, even with timed hardware pulses.
 esp_err_t kct_cnc_motion_check_step(kct_cnc_motion *motion, kct_cnc_axis axis)
 {
-    if(motion == NULL || motion->shield == NULL || !motion->armed || motion->fault_latched ||
-        axis < KCT_CNC_AXIS_X || axis > KCT_CNC_AXIS_A || !motion->direction_selected[axis])
+    if(motion == NULL || motion->shield == NULL || !motion->armed || motion->fault_latched || axis < KCT_CNC_AXIS_X ||
+        axis > KCT_CNC_AXIS_A || !motion->direction_selected[axis])
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -257,8 +255,7 @@ esp_err_t kct_cnc_motion_emergency_stop(kct_cnc_motion *motion)
 
 esp_err_t kct_cnc_motion_clear_fault(kct_cnc_motion *motion)
 {
-    if(motion == NULL || motion->shield == NULL || motion->armed ||
-        motion->hardware_cleanup_failed)
+    if(motion == NULL || motion->shield == NULL || motion->armed || motion->hardware_cleanup_failed)
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -343,10 +340,8 @@ esp_err_t kct_cnc_motion_run_line_xy_paced(kct_cnc_motion *motion, int32_t x_ste
     kct_cnc_motion_delay delay, void *context)
 {
     // Avoid signed overflow and keep every blocking movement bounded.
-    if(delay == NULL || x_steps == INT32_MIN || y_steps == INT32_MIN ||
-        starting_interval_microseconds > 1000000u ||
-        running_interval_microseconds > starting_interval_microseconds ||
-        running_interval_microseconds == 0u)
+    if(delay == NULL || x_steps == INT32_MIN || y_steps == INT32_MIN || starting_interval_microseconds > 1000000u ||
+        running_interval_microseconds > starting_interval_microseconds || running_interval_microseconds == 0u)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -354,16 +349,18 @@ esp_err_t kct_cnc_motion_run_line_xy_paced(kct_cnc_motion *motion, int32_t x_ste
     uint32_t x_count = x_steps < 0 ? (uint32_t)(-x_steps) : (uint32_t)x_steps;
     uint32_t y_count = y_steps < 0 ? (uint32_t)(-y_steps) : (uint32_t)y_steps;
     const uint32_t ticks = x_count > y_count ? x_count : y_count;
-    if(ticks == 0u || ticks > 10000u || motion == NULL ||
-        motion->shield == NULL || !motion->armed || motion->fault_latched)
+    if(ticks == 0u || ticks > 10000u || motion == NULL || motion->shield == NULL || !motion->armed ||
+        motion->fault_latched)
     {
         return ticks == 0u || ticks > 10000u ? ESP_ERR_INVALID_ARG : ESP_ERR_INVALID_STATE;
     }
 
-    if((x_count != 0u && (!motion->direction_selected[KCT_CNC_AXIS_X] ||
-        motion->direction_positive[KCT_CNC_AXIS_X] != (x_steps > 0))) ||
-        (y_count != 0u && (!motion->direction_selected[KCT_CNC_AXIS_Y] ||
-        motion->direction_positive[KCT_CNC_AXIS_Y] != (y_steps > 0))))
+    if((x_count != 0u &&
+            (!motion->direction_selected[KCT_CNC_AXIS_X] ||
+                motion->direction_positive[KCT_CNC_AXIS_X] != (x_steps > 0))) ||
+        (y_count != 0u &&
+            (!motion->direction_selected[KCT_CNC_AXIS_Y] ||
+                motion->direction_positive[KCT_CNC_AXIS_Y] != (y_steps > 0))))
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -373,8 +370,8 @@ esp_err_t kct_cnc_motion_run_line_xy_paced(kct_cnc_motion *motion, int32_t x_ste
         ramp_steps = ticks / 2u;
     }
 
-    // Advance the triangular interval profile by an integer quotient
-    // and a carried remainder. Division happens once, not on every tick.
+    // Advance the triangular interval profile by an integer quotient and a carried remainder. Division happens once,
+    // not on every tick.
     const uint32_t interval_span = starting_interval_microseconds - running_interval_microseconds;
     const uint32_t ramp_quotient = ramp_steps != 0u ? interval_span / ramp_steps : 0u;
     const uint32_t ramp_remainder = ramp_steps != 0u ? interval_span % ramp_steps : 0u;
@@ -409,15 +406,14 @@ esp_err_t kct_cnc_motion_run_line_xy_paced(kct_cnc_motion *motion, int32_t x_ste
 
         if(tick + 1u < ticks)
         {
-            size_t progress = tick < ticks - 1u - tick ?
-                tick : ticks - 1u - tick;
+            size_t progress = tick < ticks - 1u - tick ? tick : ticks - 1u - tick;
             if(progress > ramp_steps)
             {
                 progress = ramp_steps;
             }
 
-            // Preserve exactly old floor-division profile using quotient/remainder updates while
-            // walking up or down the ramp. progress changes by at most one between adjacent ticks.
+            // Preserve exactly old floor-division profile using quotient/remainder updates while walking up or down the
+            // ramp. progress changes by at most one between adjacent ticks.
             if(progress > last_progress)
             {
                 ramp_base -= ramp_quotient;
@@ -456,17 +452,15 @@ esp_err_t kct_cnc_motion_run_line_xy_paced(kct_cnc_motion *motion, int32_t x_ste
 esp_err_t kct_cnc_motion_run_steps(kct_cnc_motion *motion, kct_cnc_axis axis, size_t steps,
     uint32_t interval_microseconds)
 {
-    return kct_cnc_motion_run_steps_paced(motion, axis, steps, interval_microseconds,
-        kct_cnc_motion_software_delay, NULL);
+    return kct_cnc_motion_run_steps_paced(motion, axis, steps, interval_microseconds, kct_cnc_motion_software_delay,
+        NULL);
 }
 
 esp_err_t kct_cnc_motion_run_line_xy(kct_cnc_motion *motion, int32_t x_steps, int32_t y_steps,
-    uint32_t starting_interval_microseconds, uint32_t running_interval_microseconds,
-    size_t ramp_steps)
+    uint32_t starting_interval_microseconds, uint32_t running_interval_microseconds, size_t ramp_steps)
 {
-    return kct_cnc_motion_run_line_xy_paced(motion, x_steps, y_steps,
-        starting_interval_microseconds, running_interval_microseconds, ramp_steps,
-        kct_cnc_motion_software_delay, NULL);
+    return kct_cnc_motion_run_line_xy_paced(motion, x_steps, y_steps, starting_interval_microseconds,
+        running_interval_microseconds, ramp_steps, kct_cnc_motion_software_delay, NULL);
 }
 
 // End of file.

@@ -18,49 +18,34 @@
 static esp_err_t kct_touch_display_and_mcu_development_devices_validate_configuration(
     const kct_touch_display_and_mcu_development_devices_configuration *configuration)
 {
-    if(configuration == NULL
-        || configuration->touch_i2c_bus_handle == NULL
-        || configuration->touch_i2c_clock_frequency_hertz == 0u
-        || (configuration->gt911_hardware_reset_enabled &&
-            configuration->touch_selection !=
-                KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911)
-        || (configuration->ft6336u_hardware_reset_enabled &&
-            configuration->touch_selection !=
-                KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U)
-        || (configuration->cst816s_hardware_reset_enabled &&
-            configuration->touch_selection !=
-                KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S)
-        || (configuration->cst9220_hardware_reset_enabled &&
-            configuration->touch_selection !=
-                KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220)
-        || configuration->touch_selection <
-            KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC
-        || (configuration->touch_selection !=
-            KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC &&
-            configuration->touch_selection !=
-                KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911 &&
-            configuration->touch_selection !=
-                KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U &&
-            configuration->touch_selection !=
-                KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S &&
-            configuration->touch_selection !=
-                KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220 &&
-            configuration->touch_selection !=
-                KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC)
-        || (configuration->touch_selection ==
-            KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC &&
-            (configuration->generic_i2c_address == 0u ||
-             configuration->generic_i2c_address > 0x7Fu ||
-             configuration->generic_driver.read_product_identifier == NULL ||
-             configuration->generic_driver.read_points == NULL)))
+    if(configuration == NULL || configuration->touch_i2c_bus_handle == NULL ||
+        configuration->touch_i2c_clock_frequency_hertz == 0u ||
+        (configuration->gt911_hardware_reset_enabled &&
+            configuration->touch_selection != KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911) ||
+        (configuration->ft6336u_hardware_reset_enabled &&
+            configuration->touch_selection != KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U) ||
+        (configuration->cst816s_hardware_reset_enabled &&
+            configuration->touch_selection != KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S) ||
+        (configuration->cst9220_hardware_reset_enabled &&
+            configuration->touch_selection != KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220) ||
+        configuration->touch_selection < KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC ||
+        (configuration->touch_selection != KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC &&
+            configuration->touch_selection != KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911 &&
+            configuration->touch_selection != KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U &&
+            configuration->touch_selection != KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S &&
+            configuration->touch_selection != KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220 &&
+            configuration->touch_selection != KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC) ||
+        (configuration->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC &&
+            (configuration->generic_i2c_address == 0u || configuration->generic_i2c_address > 0x7Fu ||
+                configuration->generic_driver.read_product_identifier == NULL ||
+                configuration->generic_driver.read_points == NULL)))
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    // Display compatibility and wiring must be validated by the display
-    // component, not by a second list in this combined controller.
-    return kct_display_with_mcu_devices_validate_configuration(
-        &configuration->display_configuration);
+    // Display compatibility and wiring must be validated by the display component, not by a second list in this
+    // combined controller.
+    return kct_display_with_mcu_devices_validate_configuration(&configuration->display_configuration);
 }
 
 /// @brief Detects or verifies the selected touch controller on the caller-owned I2C bus.
@@ -70,13 +55,11 @@ static esp_err_t kct_touch_display_and_mcu_development_devices_validate_configur
 /// @param detected_touch_i2c_address Output receiving the detected seven-bit I2C address.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 static esp_err_t kct_touch_display_and_mcu_development_devices_detect_touch(
-    i2c_master_bus_handle_t touch_i2c_bus_handle,
-    kct_device_configuration_touch_selection touch_selection,
+    i2c_master_bus_handle_t touch_i2c_bus_handle, kct_device_configuration_touch_selection touch_selection,
     uint8_t generic_i2c_address, kct_touch_controllers_controller *detected_touch_controller,
     uint8_t *detected_touch_i2c_address)
 {
-    if(touch_i2c_bus_handle == NULL || detected_touch_controller == NULL
-        || detected_touch_i2c_address == NULL)
+    if(touch_i2c_bus_handle == NULL || detected_touch_controller == NULL || detected_touch_i2c_address == NULL)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -96,8 +79,8 @@ static esp_err_t kct_touch_display_and_mcu_development_devices_detect_touch(
 
     if(touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U)
     {
-        result = kct_touch_controllers_probe(touch_i2c_bus_handle,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U, detected_touch_i2c_address);
+        result = kct_touch_controllers_probe(touch_i2c_bus_handle, KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U,
+            detected_touch_i2c_address);
         if(result == ESP_OK)
         {
             *detected_touch_controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U;
@@ -107,13 +90,13 @@ static esp_err_t kct_touch_display_and_mcu_development_devices_detect_touch(
     }
 
     if(touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S ||
-       touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220)
+        touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220)
     {
         const kct_touch_controllers_controller controller =
             touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S ?
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S : KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220;
-        result = kct_touch_controllers_probe(touch_i2c_bus_handle,
-            controller, detected_touch_i2c_address);
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S :
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220;
+        result = kct_touch_controllers_probe(touch_i2c_bus_handle, controller, detected_touch_i2c_address);
         if(result == ESP_OK)
         {
             *detected_touch_controller = controller;
@@ -128,8 +111,8 @@ static esp_err_t kct_touch_display_and_mcu_development_devices_detect_touch(
         return ESP_ERR_INVALID_ARG;
     }
 
-    result = kct_touch_controllers_probe(touch_i2c_bus_handle,
-        KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911, detected_touch_i2c_address);
+    result = kct_touch_controllers_probe(touch_i2c_bus_handle, KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911,
+        detected_touch_i2c_address);
     if(result == ESP_OK)
     {
         *detected_touch_controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911;
@@ -138,11 +121,10 @@ static esp_err_t kct_touch_display_and_mcu_development_devices_detect_touch(
     }
 
     // Do not mask a stuck I2C bus timeout as a missing FT6336U device.
-    if(touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC &&
-        result == ESP_ERR_NOT_FOUND)
+    if(touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC && result == ESP_ERR_NOT_FOUND)
     {
-        result = kct_touch_controllers_probe(touch_i2c_bus_handle,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U, detected_touch_i2c_address);
+        result = kct_touch_controllers_probe(touch_i2c_bus_handle, KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U,
+            detected_touch_i2c_address);
         if(result == ESP_OK)
         {
             *detected_touch_controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U;
@@ -167,16 +149,13 @@ esp_err_t kct_touch_display_and_mcu_development_devices_initialize(
 
     // A failed earlier cleanup may have left a profile-owned I2C bus.
     // Never erase that handle with the memset below: allow cleanup to retry.
-    if(controller->initialized ||
-        controller->touch_i2c_device_registered ||
-        controller->display_initialization_attempted ||
-        controller->owned_touch_i2c_bus_handle != NULL)
+    if(controller->initialized || controller->touch_i2c_device_registered ||
+        controller->display_initialization_attempted || controller->owned_touch_i2c_bus_handle != NULL)
     {
         return ESP_ERR_INVALID_STATE;
     }
 
-    esp_err_t result =
-        kct_touch_display_and_mcu_development_devices_validate_configuration(configuration);
+    esp_err_t result = kct_touch_display_and_mcu_development_devices_validate_configuration(configuration);
     if(result != ESP_OK)
     {
         return result;
@@ -184,8 +163,8 @@ esp_err_t kct_touch_display_and_mcu_development_devices_initialize(
 
     memset(controller, 0, sizeof(*controller));
 
-    // Detect into a temporary complete record. The composite needs only the primary processor for
-    // ongoing operation, so no companion memory is retained.
+    // Detect into a temporary complete record. The composite needs only the primary processor for ongoing operation, so
+    // no companion memory is retained.
     kct_esp_microcontrollers_snapshot detected_microcontrollers;
     result = kct_esp_microcontrollers_detect(&detected_microcontrollers);
     if(result != ESP_OK)
@@ -193,11 +172,9 @@ esp_err_t kct_touch_display_and_mcu_development_devices_initialize(
         return result;
     }
 
-    controller->primary_microcontroller =
-        detected_microcontrollers.primary_microcontroller;
+    controller->primary_microcontroller = detected_microcontrollers.primary_microcontroller;
 
-    result = kct_esp_microcontrollers_validate_required_features(
-        &controller->primary_microcontroller,
+    result = kct_esp_microcontrollers_validate_required_features(&controller->primary_microcontroller,
         configuration->required_microcontroller_feature_flags);
     if(result != ESP_OK)
     {
@@ -206,10 +183,8 @@ esp_err_t kct_touch_display_and_mcu_development_devices_initialize(
 
     if(configuration->gt911_hardware_reset_enabled)
     {
-        result = kct_touch_controllers_gt911_prepare(
-            configuration->gt911_reset_gpio_number,
-            configuration->gt911_interrupt_gpio_number,
-            configuration->gt911_i2c_address);
+        result = kct_touch_controllers_gt911_prepare(configuration->gt911_reset_gpio_number,
+            configuration->gt911_interrupt_gpio_number, configuration->gt911_i2c_address);
         if(result != ESP_OK)
         {
             return result;
@@ -218,15 +193,12 @@ esp_err_t kct_touch_display_and_mcu_development_devices_initialize(
 
     // The GT911 startup sequence leaves INT configured as an input.
     // A graphics application may then check its level without an I2C read.
-    controller->gt911_touch_interrupt_ready =
-        configuration->gt911_hardware_reset_enabled;
-    controller->gt911_interrupt_gpio_number =
-        configuration->gt911_interrupt_gpio_number;
+    controller->gt911_touch_interrupt_ready = configuration->gt911_hardware_reset_enabled;
+    controller->gt911_interrupt_gpio_number = configuration->gt911_interrupt_gpio_number;
 
     if(configuration->ft6336u_hardware_reset_enabled)
     {
-        result = kct_touch_controllers_ft6336u_prepare(
-            configuration->ft6336u_reset_gpio_number);
+        result = kct_touch_controllers_ft6336u_prepare(configuration->ft6336u_reset_gpio_number);
         if(result != ESP_OK)
         {
             return result;
@@ -235,8 +207,7 @@ esp_err_t kct_touch_display_and_mcu_development_devices_initialize(
 
     if(configuration->cst816s_hardware_reset_enabled)
     {
-        result = kct_touch_controllers_cst816s_prepare(
-            configuration->cst816s_reset_gpio_number);
+        result = kct_touch_controllers_cst816s_prepare(configuration->cst816s_reset_gpio_number);
         if(result != ESP_OK)
         {
             return result;
@@ -245,29 +216,23 @@ esp_err_t kct_touch_display_and_mcu_development_devices_initialize(
 
     if(configuration->cst9220_hardware_reset_enabled)
     {
-        result = kct_touch_controllers_cst9220_prepare(
-            configuration->cst9220_reset_gpio_number);
+        result = kct_touch_controllers_cst9220_prepare(configuration->cst9220_reset_gpio_number);
         if(result != ESP_OK)
         {
             return result;
         }
     }
 
-    result = kct_touch_display_and_mcu_development_devices_detect_touch(
-        configuration->touch_i2c_bus_handle,
-        configuration->touch_selection,
-        configuration->generic_i2c_address,
-        &controller->detected_touch_controller,
+    result = kct_touch_display_and_mcu_development_devices_detect_touch(configuration->touch_i2c_bus_handle,
+        configuration->touch_selection, configuration->generic_i2c_address, &controller->detected_touch_controller,
         &controller->detected_touch_i2c_address);
     if(result != ESP_OK)
     {
         return result;
     }
 
-    result = kct_touch_controllers_add_i2c_device(
-        configuration->touch_i2c_bus_handle,
-        controller->detected_touch_i2c_address,
-        configuration->touch_i2c_clock_frequency_hertz,
+    result = kct_touch_controllers_add_i2c_device(configuration->touch_i2c_bus_handle,
+        controller->detected_touch_i2c_address, configuration->touch_i2c_clock_frequency_hertz,
         &controller->touch_i2c_device_handle);
     if(result != ESP_OK)
     {
@@ -275,38 +240,30 @@ esp_err_t kct_touch_display_and_mcu_development_devices_initialize(
     }
     controller->touch_i2c_device_registered = true;
 
-    if(controller->detected_touch_controller ==
-        KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC)
+    if(controller->detected_touch_controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC)
     {
-        result = kct_touch_controllers_initialize_generic(
-            &controller->touch_device,
-            controller->touch_i2c_device_handle,
-            configuration->display_configuration.panel_width_pixels,
-            configuration->display_configuration.panel_height_pixels,
-            &configuration->generic_driver);
+        result = kct_touch_controllers_initialize_generic(&controller->touch_device,
+            controller->touch_i2c_device_handle, configuration->display_configuration.panel_width_pixels,
+            configuration->display_configuration.panel_height_pixels, &configuration->generic_driver);
     }
     else
     {
-        result = kct_touch_controllers_initialize(
-            &controller->touch_device,
-            controller->detected_touch_controller,
-            controller->touch_i2c_device_handle,
-            configuration->display_configuration.panel_width_pixels,
+        result = kct_touch_controllers_initialize(&controller->touch_device, controller->detected_touch_controller,
+            controller->touch_i2c_device_handle, configuration->display_configuration.panel_width_pixels,
             configuration->display_configuration.panel_height_pixels);
     }
 
     if(result == ESP_OK)
     {
         controller->display_initialization_attempted = true;
-        result = kct_display_with_mcu_devices_initialize(
-            &controller->display_device,
-            &configuration->display_configuration);
+        result =
+            kct_display_with_mcu_devices_initialize(&controller->display_device, &configuration->display_configuration);
     }
 
     if(result != ESP_OK)
     {
         kct_touch_display_and_mcu_development_devices_deinitialize(controller);
-    
+
         return result;
     }
     controller->initialized = true;
@@ -316,18 +273,15 @@ esp_err_t kct_touch_display_and_mcu_development_devices_initialize(
 
 /// @brief Initialise the selected YAML profile without requiring application-side bus setup.
 static esp_err_t kct_touch_display_and_mcu_development_devices_profile_initialize_on_bus(
-    kct_touch_display_and_mcu_development_devices *controller,
-    i2c_master_bus_handle_t borrowed_bus_handle)
+    kct_touch_display_and_mcu_development_devices *controller, i2c_master_bus_handle_t borrowed_bus_handle)
 {
     if(controller == NULL)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    if(controller->initialized ||
-        controller->touch_i2c_device_registered ||
-        controller->display_initialization_attempted ||
-        controller->owned_touch_i2c_bus_handle != NULL)
+    if(controller->initialized || controller->touch_i2c_device_registered ||
+        controller->display_initialization_attempted || controller->owned_touch_i2c_bus_handle != NULL)
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -335,25 +289,21 @@ static esp_err_t kct_touch_display_and_mcu_development_devices_profile_initializ
     const kct_device_configuration_profile *profile =
         kct_device_configuration_get_display_with_mcu_devices_build_profile();
 
-    if(profile == NULL || !profile->touch_runtime_supported ||
-        profile->touch_i2c_data_gpio_number < 0 ||
-        profile->touch_i2c_clock_gpio_number < 0 ||
-        profile->touch_i2c_clock_frequency_hertz == 0u ||
+    if(profile == NULL || !profile->touch_runtime_supported || profile->touch_i2c_data_gpio_number < 0 ||
+        profile->touch_i2c_clock_gpio_number < 0 || profile->touch_i2c_clock_frequency_hertz == 0u ||
         (profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911 &&
             profile->touch_i2c_address < 0) ||
         profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_NONE ||
         profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_UNSUPPORTED ||
         profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC)
     {
-        // Generic touch callbacks are application code and cannot be supplied
-        // by YAML.
+        // Generic touch callbacks are application code and cannot be supplied by YAML.
         return ESP_ERR_NOT_SUPPORTED;
     }
 
     kct_touch_display_and_mcu_development_devices_configuration configuration = {0};
 
-    esp_err_t result = kct_display_with_mcu_devices_get_build_configuration(
-        &configuration.display_configuration);
+    esp_err_t result = kct_display_with_mcu_devices_get_build_configuration(&configuration.display_configuration);
     if(result != ESP_OK)
     {
         return result;
@@ -384,49 +334,45 @@ static esp_err_t kct_touch_display_and_mcu_development_devices_profile_initializ
     configuration.gt911_reset_gpio_number = profile->touch_reset_gpio_number;
     configuration.gt911_interrupt_gpio_number = profile->touch_interrupt_gpio_number;
     configuration.gt911_i2c_address = profile->touch_i2c_address;
-    configuration.gt911_hardware_reset_enabled = profile->touch_selection ==
-         KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911;
+    configuration.gt911_hardware_reset_enabled =
+        profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911;
 
     configuration.ft6336u_reset_gpio_number = profile->touch_reset_gpio_number;
-    configuration.ft6336u_hardware_reset_enabled = profile->touch_selection ==
-        KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U && profile->touch_reset_gpio_number >= 0;
+    configuration.ft6336u_hardware_reset_enabled =
+        profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U &&
+        profile->touch_reset_gpio_number >= 0;
 
     configuration.cst816s_reset_gpio_number = profile->touch_reset_gpio_number;
-    configuration.cst816s_hardware_reset_enabled = profile->touch_selection ==
-         KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S && profile->touch_reset_gpio_number >= 0;
+    configuration.cst816s_hardware_reset_enabled =
+        profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S &&
+        profile->touch_reset_gpio_number >= 0;
 
     configuration.cst9220_reset_gpio_number = profile->touch_reset_gpio_number;
-    configuration.cst9220_hardware_reset_enabled = profile->touch_selection ==
-        KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220 && profile->touch_reset_gpio_number >= 0;
+    configuration.cst9220_hardware_reset_enabled =
+        profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220 &&
+        profile->touch_reset_gpio_number >= 0;
 
-    // The explicit initialiser clears the device object. Store bus ownership only after calling
-    // it, including on failure, so the same teardown path is used.
-    result = kct_touch_display_and_mcu_development_devices_initialize(
-        controller, &configuration);
+    // The explicit initialiser clears the device object. Store bus ownership only after calling it, including on
+    // failure, so the same teardown path is used.
+    result = kct_touch_display_and_mcu_development_devices_initialize(controller, &configuration);
 
-    controller->owned_touch_i2c_bus_handle =
-        borrowed_bus_handle == NULL ? bus_handle : NULL;
+    controller->owned_touch_i2c_bus_handle = borrowed_bus_handle == NULL ? bus_handle : NULL;
 
     if(result == ESP_OK)
     {
-        result = kct_touch_display_and_mcu_development_devices_fill_rectangle(
-            controller, 0u, 0u,
-            controller->display_device.active_width_pixels - 1u,
-            controller->display_device.active_height_pixels - 1u,
+        result = kct_touch_display_and_mcu_development_devices_fill_rectangle(controller, 0u, 0u,
+            controller->display_device.active_width_pixels - 1u, controller->display_device.active_height_pixels - 1u,
             0x0000u);
     }
 
-    if(result == ESP_OK &&
-        configuration.display_configuration.backlight_gpio_configured)
+    if(result == ESP_OK && configuration.display_configuration.backlight_gpio_configured)
     {
-        result = kct_touch_display_and_mcu_development_devices_set_backlight(
-            controller, true);
+        result = kct_touch_display_and_mcu_development_devices_set_backlight(controller, true);
     }
 
     if(result != ESP_OK)
     {
-        esp_err_t cleanup_result = kct_touch_display_and_mcu_development_devices_deinitialize(
-            controller);
+        esp_err_t cleanup_result = kct_touch_display_and_mcu_development_devices_deinitialize(controller);
 
         // Never report successful cleanup if the I2C bus could not be released.
         return cleanup_result == ESP_OK ? result : cleanup_result;
@@ -439,22 +385,19 @@ static esp_err_t kct_touch_display_and_mcu_development_devices_profile_initializ
 esp_err_t kct_touch_display_and_mcu_development_devices_initialize_from_build_profile(
     kct_touch_display_and_mcu_development_devices *controller)
 {
-    return kct_touch_display_and_mcu_development_devices_profile_initialize_on_bus(
-        controller, NULL);
+    return kct_touch_display_and_mcu_development_devices_profile_initialize_on_bus(controller, NULL);
 }
 
 /// @brief Initialise from YAML while borrowing a caller-owned I2C bus.
 esp_err_t kct_touch_display_and_mcu_development_devices_initialize_from_build_profile_with_bus(
-    kct_touch_display_and_mcu_development_devices *controller,
-    i2c_master_bus_handle_t bus_handle)
+    kct_touch_display_and_mcu_development_devices *controller, i2c_master_bus_handle_t bus_handle)
 {
     if(bus_handle == NULL)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    return kct_touch_display_and_mcu_development_devices_profile_initialize_on_bus(
-        controller, bus_handle);
+    return kct_touch_display_and_mcu_development_devices_profile_initialize_on_bus(controller, bus_handle);
 }
 
 /// @brief Returns touch points through the owned touch-device instance.
@@ -464,20 +407,15 @@ esp_err_t kct_touch_display_and_mcu_development_devices_initialize_from_build_pr
 /// @param touch_point_count Output receiving the number of decoded touch points.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 esp_err_t kct_touch_display_and_mcu_development_devices_read_touch_points(
-    kct_touch_display_and_mcu_development_devices *controller,
-    kct_touch_controllers_point *touch_points, size_t touch_point_capacity,
-    size_t *touch_point_count)
+    kct_touch_display_and_mcu_development_devices *controller, kct_touch_controllers_point *touch_points,
+    size_t touch_point_capacity, size_t *touch_point_count)
 {
-    if(controller == NULL ||
-        !controller->initialized)
+    if(controller == NULL || !controller->initialized)
     {
         return ESP_ERR_INVALID_STATE;
     }
 
-    return kct_touch_controllers_read_points(
-        &controller->touch_device,
-        touch_points,
-        touch_point_capacity,
+    return kct_touch_controllers_read_points(&controller->touch_device, touch_points, touch_point_capacity,
         touch_point_count);
 }
 
@@ -488,18 +426,15 @@ esp_err_t kct_touch_display_and_mcu_development_devices_read_touch_points(
 /// @param rgb565_colour Colour value encoded as 5-bit red, 6-bit green, and 5-bit blue.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 esp_err_t kct_touch_display_and_mcu_development_devices_write_pixel(
-    kct_touch_display_and_mcu_development_devices *controller,
-    uint16_t x_position, uint16_t y_position, uint16_t rgb565_colour)
+    kct_touch_display_and_mcu_development_devices *controller, uint16_t x_position, uint16_t y_position,
+    uint16_t rgb565_colour)
 {
-    if(controller == NULL ||
-        !controller->initialized)
+    if(controller == NULL || !controller->initialized)
     {
         return ESP_ERR_INVALID_STATE;
     }
 
-    return kct_display_with_mcu_devices_write_pixel(
-        &controller->display_device,
-        x_position, y_position, rgb565_colour);
+    return kct_display_with_mcu_devices_write_pixel(&controller->display_device, x_position, y_position, rgb565_colour);
 }
 
 /// @brief Fills one display rectangle through the integrated display instance.
@@ -511,18 +446,16 @@ esp_err_t kct_touch_display_and_mcu_development_devices_write_pixel(
 /// @param rgb565_colour Colour value encoded as 5-bit red, 6-bit green, and 5-bit blue.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 esp_err_t kct_touch_display_and_mcu_development_devices_fill_rectangle(
-    kct_touch_display_and_mcu_development_devices *controller,
-    uint16_t x_start, uint16_t y_start, uint16_t x_end, uint16_t y_end, uint16_t rgb565_colour)
+    kct_touch_display_and_mcu_development_devices *controller, uint16_t x_start, uint16_t y_start, uint16_t x_end,
+    uint16_t y_end, uint16_t rgb565_colour)
 {
-    if(controller == NULL ||
-        !controller->initialized)
+    if(controller == NULL || !controller->initialized)
     {
         return ESP_ERR_INVALID_STATE;
     }
 
-    return kct_display_with_mcu_devices_fill_rectangle(
-        &controller->display_device, x_start,
-        y_start, x_end, y_end, rgb565_colour);
+    return kct_display_with_mcu_devices_fill_rectangle(&controller->display_device, x_start, y_start, x_end, y_end,
+        rgb565_colour);
 }
 
 /// @brief Controls the backlight on the display owned by the integrated component.
@@ -532,14 +465,12 @@ esp_err_t kct_touch_display_and_mcu_development_devices_fill_rectangle(
 esp_err_t kct_touch_display_and_mcu_development_devices_set_backlight(
     kct_touch_display_and_mcu_development_devices *controller, bool enabled)
 {
-    if(controller == NULL ||
-        !controller->initialized)
+    if(controller == NULL || !controller->initialized)
     {
         return ESP_ERR_INVALID_STATE;
     }
 
-    return kct_display_with_mcu_devices_set_backlight(
-        &controller->display_device, enabled);
+    return kct_display_with_mcu_devices_set_backlight(&controller->display_device, enabled);
 }
 
 /// @brief Controls colour inversion on the display owned by the integrated component.
@@ -547,17 +478,14 @@ esp_err_t kct_touch_display_and_mcu_development_devices_set_backlight(
 /// @param invert_colour_data True to enable colour inversion; false to disable it.
 /// @return ESP_OK on success or an ESP-IDF error code.
 esp_err_t kct_touch_display_and_mcu_development_devices_invert_colour(
-    kct_touch_display_and_mcu_development_devices *controller,
-    bool invert_colour_data)
+    kct_touch_display_and_mcu_development_devices *controller, bool invert_colour_data)
 {
-    if(controller == NULL ||
-        !controller->initialized)
+    if(controller == NULL || !controller->initialized)
     {
         return ESP_ERR_INVALID_STATE;
     }
 
-    return kct_display_with_mcu_devices_invert_colour(
-        &controller->display_device, invert_colour_data);
+    return kct_display_with_mcu_devices_invert_colour(&controller->display_device, invert_colour_data);
 }
 
 /// @brief Updates display orientation only; touch readings retain raw sensor axes.
@@ -565,18 +493,15 @@ esp_err_t kct_touch_display_and_mcu_development_devices_invert_colour(
 /// @param rotation Logical rotation requested by the caller.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 esp_err_t kct_touch_display_and_mcu_development_devices_set_rotation(
-    kct_touch_display_and_mcu_development_devices *controller,
-    kct_display_with_mcu_devices_rotation rotation)
+    kct_touch_display_and_mcu_development_devices *controller, kct_display_with_mcu_devices_rotation rotation)
 {
 
-    if(controller == NULL ||
-        !controller->initialized)
+    if(controller == NULL || !controller->initialized)
     {
         return ESP_ERR_INVALID_STATE;
     }
 
-    esp_err_t result = kct_display_with_mcu_devices_set_rotation(
-        &controller->display_device, rotation);
+    esp_err_t result = kct_display_with_mcu_devices_set_rotation(&controller->display_device, rotation);
     if(result != ESP_OK)
     {
         return result;
@@ -606,8 +531,7 @@ esp_err_t kct_touch_display_and_mcu_development_devices_deinitialize(
 
     if(controller->touch_i2c_device_registered)
     {
-        result = kct_touch_controllers_remove_i2c_device(
-            &controller->touch_i2c_device_handle);
+        result = kct_touch_controllers_remove_i2c_device(&controller->touch_i2c_device_handle);
 
         if(result != ESP_OK)
         {
@@ -622,8 +546,7 @@ esp_err_t kct_touch_display_and_mcu_development_devices_deinitialize(
 
     if(controller->display_initialization_attempted)
     {
-        result = kct_display_with_mcu_devices_deinitialize(
-            &controller->display_device);
+        result = kct_display_with_mcu_devices_deinitialize(&controller->display_device);
 
         if(result != ESP_OK && first_error == ESP_OK)
         {
@@ -638,15 +561,12 @@ esp_err_t kct_touch_display_and_mcu_development_devices_deinitialize(
 
     controller->initialized = false;
 
-    // The manual API never takes ownership of its caller-supplied I2C bus.
-    // Profile initialisation creates a separate bus and must release it only
-    // after the registered touch device has been removed successfully.
-    if(controller->owned_touch_i2c_bus_handle != NULL &&
-        !controller->touch_i2c_device_registered &&
+    // The manual API never takes ownership of its caller-supplied I2C bus. Profile initialisation creates a separate
+    // bus and must release it only after the registered touch device has been removed successfully.
+    if(controller->owned_touch_i2c_bus_handle != NULL && !controller->touch_i2c_device_registered &&
         !controller->display_initialization_attempted)
-        {
-        result = i2c_del_master_bus(
-            controller->owned_touch_i2c_bus_handle);
+    {
+        result = i2c_del_master_bus(controller->owned_touch_i2c_bus_handle);
 
         if(result == ESP_OK)
         {
@@ -663,32 +583,28 @@ esp_err_t kct_touch_display_and_mcu_development_devices_deinitialize(
 
 /// @brief Forward geometry queries to the owned display rather than duplicate state.
 esp_err_t kct_touch_display_and_mcu_development_devices_get_dimensions(
-    const kct_touch_display_and_mcu_development_devices *controller,
-    uint16_t *width_pixels, uint16_t *height_pixels)
+    const kct_touch_display_and_mcu_development_devices *controller, uint16_t *width_pixels, uint16_t *height_pixels)
 {
-    if(controller == NULL ||
-        !controller->initialized)
+    if(controller == NULL || !controller->initialized)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    return kct_display_with_mcu_devices_get_dimensions(
-        &controller->display_device, width_pixels, height_pixels);
+    return kct_display_with_mcu_devices_get_dimensions(&controller->display_device, width_pixels, height_pixels);
 }
 
 /// @brief Forward an RGB565 bitmap to the integrated display controller.
 esp_err_t kct_touch_display_and_mcu_development_devices_draw_rgb565(
-    kct_touch_display_and_mcu_development_devices *controller, uint16_t x_start,
-    uint16_t y_start, uint16_t x_end, uint16_t y_end,
-    const uint16_t *pixels, size_t pixel_capacity)
+    kct_touch_display_and_mcu_development_devices *controller, uint16_t x_start, uint16_t y_start, uint16_t x_end,
+    uint16_t y_end, const uint16_t *pixels, size_t pixel_capacity)
 {
     if(controller == NULL || !controller->initialized)
     {
         return ESP_ERR_INVALID_STATE;
     }
 
-    return kct_display_with_mcu_devices_draw_rgb565(&controller->display_device,
-        x_start, y_start, x_end, y_end, pixels, pixel_capacity);
+    return kct_display_with_mcu_devices_draw_rgb565(&controller->display_device, x_start, y_start, x_end, y_end, pixels,
+        pixel_capacity);
 }
 
 // End of file.

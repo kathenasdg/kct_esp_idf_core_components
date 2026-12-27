@@ -35,7 +35,7 @@ esp_err_t kct_display_with_mcu_devices_st7796s_validate_configuration(
 static uint8_t kct_display_with_mcu_devices_st7796s_memory_access_control(
     kct_display_with_mcu_devices_rotation rotation)
 {
-    switch (rotation)
+    switch(rotation)
     {
         case KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_ZERO:
             return 0x48u;
@@ -52,15 +52,13 @@ static uint8_t kct_display_with_mcu_devices_st7796s_memory_access_control(
 
 /// @brief Run the ST7796S default DCS startup over a supported SPI bus.
 /// @note Panel-specific gamma, power and offsets may require a caller table.
-static esp_err_t kct_display_with_mcu_devices_st7796s_default_initialize(
-    kct_display_with_mcu_devices *display)
+static esp_err_t kct_display_with_mcu_devices_st7796s_default_initialize(kct_display_with_mcu_devices *display)
 {
     uint8_t pixel_format = 0x55u; // 16-bit RGB565.
-    uint8_t memory_access_control = kct_display_with_mcu_devices_st7796s_memory_access_control(
-        display->configuration.rotation);
+    uint8_t memory_access_control =
+        kct_display_with_mcu_devices_st7796s_memory_access_control(display->configuration.rotation);
 
-    esp_err_t result = kct_display_with_mcu_devices_protocol_write_command(display, 0x01u,
-        NULL, 0u);
+    esp_err_t result = kct_display_with_mcu_devices_protocol_write_command(display, 0x01u, NULL, 0u);
     if(result != ESP_OK)
     {
         return result;
@@ -68,7 +66,7 @@ static esp_err_t kct_display_with_mcu_devices_st7796s_default_initialize(
 
     kct_display_with_mcu_devices_protocol_delay(150u);
 
-    result = kct_display_with_mcu_devices_protocol_write_command(display, 0x11u,  NULL, 0u);
+    result = kct_display_with_mcu_devices_protocol_write_command(display, 0x11u, NULL, 0u);
     if(result != ESP_OK)
     {
         return result;
@@ -98,8 +96,7 @@ static esp_err_t kct_display_with_mcu_devices_st7796s_default_initialize(
 }
 
 /// @brief Initialise the ST7796S from its panel startup table.
-esp_err_t kct_display_with_mcu_devices_st7796s_initialize(
-    kct_display_with_mcu_devices *display)
+esp_err_t kct_display_with_mcu_devices_st7796s_initialize(kct_display_with_mcu_devices *display)
 {
     if(display->configuration.initialization_command_count > 0u)
     {

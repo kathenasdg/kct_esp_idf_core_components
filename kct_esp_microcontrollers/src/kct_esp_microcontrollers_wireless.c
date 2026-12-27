@@ -12,8 +12,7 @@
 
 #include "kct_esp_microcontrollers_wireless_internal.h"
 
-void kct_esp_microcontrollers_wireless_prepare(
-    kct_esp_microcontrollers_wireless_information *information,
+void kct_esp_microcontrollers_wireless_prepare(kct_esp_microcontrollers_wireless_information *information,
     bool included_in_build, uint32_t feature)
 {
     memset(information, 0, sizeof(*information));
@@ -33,8 +32,7 @@ void kct_esp_microcontrollers_wireless_prepare(
 }
 
 /// @brief Translate wireless driver state into a readable message.
-const char *kct_esp_microcontrollers_get_wireless_status_name(
-    kct_esp_microcontrollers_wireless_status status)
+const char *kct_esp_microcontrollers_get_wireless_status_name(kct_esp_microcontrollers_wireless_status status)
 {
     switch(status)
     {

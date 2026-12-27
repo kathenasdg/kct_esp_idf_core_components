@@ -15,7 +15,11 @@
 #include "kct_resource_configuration.h"
 #include "esp_memory_utils.h"
 
-static struct kct_mock_spi_device { int unused; } device;
+static struct kct_mock_spi_device
+{
+    int unused;
+} device;
+
 static spi_transaction_t *queued;
 static spi_transaction_t *completed;
 static esp_err_t queue_result;
@@ -30,16 +34,14 @@ bool esp_ptr_dma_capable(const void *pointer)
     return pointer != non_dma;
 }
 
-esp_err_t spi_device_queue_trans(spi_device_handle_t handle, spi_transaction_t *transaction,
-    TickType_t ticks)
+esp_err_t spi_device_queue_trans(spi_device_handle_t handle, spi_transaction_t *transaction, TickType_t ticks)
 {
     kct_unit_test_check(handle == &device && ticks == 0u, __FILE__, __LINE__);
     queued = transaction;
     return queue_result;
 }
 
-esp_err_t spi_device_get_trans_result(spi_device_handle_t handle, spi_transaction_t **transaction,
-    TickType_t ticks)
+esp_err_t spi_device_get_trans_result(spi_device_handle_t handle, spi_transaction_t **transaction, TickType_t ticks)
 {
     kct_unit_test_check(handle == &device && ticks == 7u, __FILE__, __LINE__);
     *transaction = completed;
@@ -50,8 +52,7 @@ esp_err_t gpio_set_direction(gpio_num_t pin, int mode)
 {
     ++pin_call;
     kct_unit_test_check(mode == GPIO_MODE_OUTPUT, __FILE__, __LINE__);
-    kct_unit_test_check((pin_call == 1u && pin == 4) || (pin_call == 3u && pin == 5),
-        __FILE__, __LINE__);
+    kct_unit_test_check((pin_call == 1u && pin == 4) || (pin_call == 3u && pin == 5), __FILE__, __LINE__);
     return pin_call == fail_at ? ESP_FAIL : ESP_OK;
 }
 
@@ -59,21 +60,22 @@ esp_err_t gpio_set_level(gpio_num_t pin, unsigned level)
 {
     ++pin_call;
     kct_unit_test_check((pin_call == 2u && pin == 4 && level == 1u) ||
-        (pin_call == 4u && pin == 5 && level == inactive_level), __FILE__, __LINE__);
+            (pin_call == 4u && pin == 5 && level == inactive_level),
+        __FILE__, __LINE__);
     return pin_call == fail_at ? ESP_FAIL : ESP_OK;
 }
 
 static esp_err_t add_result, remove_result, free_result;
+
 static unsigned bus_calls;
 static bool expect_quad;
 
 esp_err_t spi_bus_initialize(spi_host_device_t host, const spi_bus_config_t *config, int dma)
 {
-    kct_unit_test_check(host == SPI3_HOST && dma == SPI_DMA_CH_AUTO &&
-        config->mosi_io_num == 1 && config->sclk_io_num == 2 &&
-        config->miso_io_num == (expect_quad ? 3 : -1) &&
-        config->quadwp_io_num == (expect_quad ? 4 : -1) &&
-        config->quadhd_io_num == (expect_quad ? 5 : -1), __FILE__, __LINE__);
+    kct_unit_test_check(host == SPI3_HOST && dma == SPI_DMA_CH_AUTO && config->mosi_io_num == 1 &&
+            config->sclk_io_num == 2 && config->miso_io_num == (expect_quad ? 3 : -1) &&
+            config->quadwp_io_num == (expect_quad ? 4 : -1) && config->quadhd_io_num == (expect_quad ? 5 : -1),
+        __FILE__, __LINE__);
     ++bus_calls;
     return ESP_OK;
 }
@@ -81,8 +83,9 @@ esp_err_t spi_bus_initialize(spi_host_device_t host, const spi_bus_config_t *con
 esp_err_t spi_bus_add_device(spi_host_device_t host, const spi_device_interface_config_t *config,
     spi_device_handle_t *handle)
 {
-    kct_unit_test_check(host == SPI3_HOST && config->queue_size == (expect_quad ? 2 : 1) &&
-        config->spics_io_num == 6 && config->flags == SPI_DEVICE_HALFDUPLEX, __FILE__, __LINE__);
+    kct_unit_test_check(host == SPI3_HOST && config->queue_size == (expect_quad ? 2 : 1) && config->spics_io_num == 6 &&
+            config->flags == SPI_DEVICE_HALFDUPLEX,
+        __FILE__, __LINE__);
     ++bus_calls;
     if(add_result == ESP_OK)
     {
@@ -120,24 +123,29 @@ static void test_bus_lifecycle(void)
         bus_calls = 0u;
         expect_quad = quad != 0u;
         add_result = ESP_FAIL;
-        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_open_bus(&display,
-            expect_quad) == ESP_FAIL && display.qspi_bus_owned && display.qspi_device == NULL,
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_open_bus(&display, expect_quad) == ESP_FAIL &&
+                display.qspi_bus_owned && display.qspi_device == NULL,
             __FILE__, __LINE__);
         kct_unit_test_check(kct_display_with_mcu_devices_serial_common_close_bus(&display) == ESP_OK &&
-            !display.qspi_bus_owned && bus_calls == 3u, __FILE__, __LINE__);
+                !display.qspi_bus_owned && bus_calls == 3u,
+            __FILE__, __LINE__);
         add_result = ESP_OK;
-        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_open_bus(&display,
-            expect_quad) == ESP_OK && display.qspi_device == &device, __FILE__, __LINE__);
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_open_bus(&display, expect_quad) == ESP_OK &&
+                display.qspi_device == &device,
+            __FILE__, __LINE__);
         remove_result = ESP_FAIL;
         kct_unit_test_check(kct_display_with_mcu_devices_serial_common_close_bus(&display) == ESP_FAIL &&
-            display.qspi_bus_owned && display.qspi_device == &device, __FILE__, __LINE__);
+                display.qspi_bus_owned && display.qspi_device == &device,
+            __FILE__, __LINE__);
         remove_result = ESP_OK;
         free_result = ESP_FAIL;
         kct_unit_test_check(kct_display_with_mcu_devices_serial_common_close_bus(&display) == ESP_FAIL &&
-            display.qspi_bus_owned && display.qspi_device == NULL, __FILE__, __LINE__);
+                display.qspi_bus_owned && display.qspi_device == NULL,
+            __FILE__, __LINE__);
         free_result = ESP_OK;
         kct_unit_test_check(kct_display_with_mcu_devices_serial_common_close_bus(&display) == ESP_OK &&
-            !display.qspi_bus_owned && display.qspi_device == NULL, __FILE__, __LINE__);
+                !display.qspi_bus_owned && display.qspi_device == NULL,
+            __FILE__, __LINE__);
     }
 }
 
@@ -160,7 +168,8 @@ static void test_pixel_helpers(void)
         for(size_t i = 0u; i < count; i++)
         {
             kct_unit_test_check(bytes[1u + i * 2u] == (uint8_t)(source[i] >> 8u) &&
-                bytes[2u + i * 2u] == (uint8_t)source[i], __FILE__, __LINE__);
+                    bytes[2u + i * 2u] == (uint8_t)source[i],
+                __FILE__, __LINE__);
         }
         kct_unit_test_check(bytes[0] == 0xa5u, __FILE__, __LINE__);
         for(size_t i = count * 2u + 1u; i < sizeof(bytes); i++)
@@ -175,7 +184,8 @@ static void test_pixel_helpers(void)
             for(size_t i = 0u; i < count; i++)
             {
                 kct_unit_test_check(bytes[1u + i * 2u] == (uint8_t)(colours[c] >> 8u) &&
-                    bytes[2u + i * 2u] == (uint8_t)colours[c], __FILE__, __LINE__);
+                        bytes[2u + i * 2u] == (uint8_t)colours[c],
+                    __FILE__, __LINE__);
             }
             kct_unit_test_check(bytes[0] == 0xa5u, __FILE__, __LINE__);
             for(size_t i = count * 2u + 1u; i < sizeof(bytes); i++)
@@ -195,112 +205,95 @@ int main(void)
 
     if(KCT_DISPLAY_NATIVE_ASYNC)
     {
-        kct_unit_test_check(
-            kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 4u) ==
-            ESP_ERR_INVALID_STATE,
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 4u) ==
+                ESP_ERR_INVALID_STATE,
             __FILE__, __LINE__);
         display.qspi_device = &device;
-        kct_unit_test_check(
-            kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 0u) ==
-            ESP_ERR_INVALID_SIZE,
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 0u) ==
+                ESP_ERR_INVALID_SIZE,
             __FILE__, __LINE__);
-        kct_unit_test_check(
-            kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 20u) ==
-            ESP_ERR_INVALID_SIZE,
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 20u) ==
+                ESP_ERR_INVALID_SIZE,
             __FILE__, __LINE__);
-        kct_unit_test_check(
-            kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 6u) ==
-            ESP_ERR_INVALID_SIZE,
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 6u) ==
+                ESP_ERR_INVALID_SIZE,
             __FILE__, __LINE__);
-        kct_unit_test_check(
-            kct_display_with_mcu_devices_serial_common_async_validate(&display, NULL, 4u) ==
-            ESP_ERR_INVALID_ARG,
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_validate(&display, NULL, 4u) ==
+                ESP_ERR_INVALID_ARG,
             __FILE__, __LINE__);
-        kct_unit_test_check(
-            kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels + 1, 4u) ==
-            ESP_ERR_INVALID_ARG,
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels + 1, 4u) ==
+                ESP_ERR_INVALID_ARG,
             __FILE__, __LINE__);
         non_dma = pixels + 3;
-        kct_unit_test_check(
-            kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 4u) ==
-            ESP_ERR_INVALID_ARG,
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 4u) ==
+                ESP_ERR_INVALID_ARG,
             __FILE__, __LINE__);
         non_dma = pixels;
-        kct_unit_test_check(
-            kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 4u) ==
-            ESP_ERR_INVALID_ARG,
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 4u) ==
+                ESP_ERR_INVALID_ARG,
             __FILE__, __LINE__);
         non_dma = NULL;
-        kct_unit_test_check(
-            kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 4u) == ESP_OK,
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 4u) == ESP_OK,
             __FILE__, __LINE__);
     }
     else
     {
-        kct_unit_test_check(
-            kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 4u) ==
-            ESP_ERR_NOT_SUPPORTED,
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_validate(&display, pixels, 4u) ==
+                ESP_ERR_NOT_SUPPORTED,
             __FILE__, __LINE__);
         display.qspi_device = &device;
     }
     kct_display_with_mcu_devices_transfer transfer = {0};
     transfer.transaction.base.length = 32u;
     queue_result = ESP_ERR_TIMEOUT;
-    kct_unit_test_check(
-        kct_display_with_mcu_devices_serial_common_async_queue(&display, &transfer) == ESP_ERR_TIMEOUT,
+    kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_queue(&display, &transfer) == ESP_ERR_TIMEOUT,
         __FILE__, __LINE__);
-    kct_unit_test_check(display.async_transfer == NULL && transfer.transaction.base.length == 0u,
-        __FILE__, __LINE__);
+    kct_unit_test_check(display.async_transfer == NULL && transfer.transaction.base.length == 0u, __FILE__, __LINE__);
     transfer.transaction.base.length = 32u;
     queue_result = ESP_OK;
-    kct_unit_test_check(
-        kct_display_with_mcu_devices_serial_common_async_queue(&display, &transfer) == ESP_OK,
-        __FILE__, __LINE__);
-    kct_unit_test_check(queued == &transfer.transaction.base && display.async_transfer == &transfer,
-        __FILE__, __LINE__);
+    kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_queue(&display, &transfer) == ESP_OK, __FILE__,
+        __LINE__);
+    kct_unit_test_check(queued == &transfer.transaction.base && display.async_transfer == &transfer, __FILE__,
+        __LINE__);
     wait_result = ESP_ERR_TIMEOUT;
-    kct_unit_test_check(
-        kct_display_with_mcu_devices_serial_common_async_wait(&display, 7u) == ESP_ERR_TIMEOUT,
+    kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_wait(&display, 7u) == ESP_ERR_TIMEOUT,
         __FILE__, __LINE__);
-    kct_unit_test_check(display.async_transfer == &transfer && transfer.transaction.base.length == 32u,
-        __FILE__, __LINE__);
+    kct_unit_test_check(display.async_transfer == &transfer && transfer.transaction.base.length == 32u, __FILE__,
+        __LINE__);
     wait_result = ESP_OK;
     spi_transaction_t unexpected = {0};
     completed = &unexpected;
-    kct_unit_test_check(
-        kct_display_with_mcu_devices_serial_common_async_wait(&display, 7u) == ESP_ERR_INVALID_STATE,
+    kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_wait(&display, 7u) == ESP_ERR_INVALID_STATE,
         __FILE__, __LINE__);
     kct_unit_test_check(display.async_transfer == &transfer, __FILE__, __LINE__);
     completed = queued;
-    kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_wait(&display, 7u) == ESP_OK,
-        __FILE__, __LINE__);
-    kct_unit_test_check(display.async_transfer == NULL && transfer.transaction.base.length == 0u,
-        __FILE__, __LINE__);
+    kct_unit_test_check(kct_display_with_mcu_devices_serial_common_async_wait(&display, 7u) == ESP_OK, __FILE__,
+        __LINE__);
+    kct_unit_test_check(display.async_transfer == NULL && transfer.transaction.base.length == 0u, __FILE__, __LINE__);
 
     display.configuration.reset_gpio_number = GPIO_NUM_NC;
-    kct_unit_test_check(
-        kct_display_with_mcu_devices_serial_common_initialize_pins(&display) == ESP_OK && pin_call == 0u,
+    kct_unit_test_check(kct_display_with_mcu_devices_serial_common_initialize_pins(&display) == ESP_OK &&
+            pin_call == 0u,
         __FILE__, __LINE__);
     display.configuration.reset_gpio_number = 4;
     display.configuration.backlight_gpio_configured = true;
     display.configuration.backlight_gpio_number = 5;
     display.configuration.backlight_active_level = 0u;
     inactive_level = 1u;
-    kct_unit_test_check(
-        kct_display_with_mcu_devices_serial_common_initialize_pins(&display) == ESP_OK && pin_call == 4u,
+    kct_unit_test_check(kct_display_with_mcu_devices_serial_common_initialize_pins(&display) == ESP_OK &&
+            pin_call == 4u,
         __FILE__, __LINE__);
     display.configuration.backlight_active_level = 1u;
     inactive_level = 0u;
     pin_call = 0u;
-    kct_unit_test_check(
-        kct_display_with_mcu_devices_serial_common_initialize_pins(&display) == ESP_OK && pin_call == 4u,
+    kct_unit_test_check(kct_display_with_mcu_devices_serial_common_initialize_pins(&display) == ESP_OK &&
+            pin_call == 4u,
         __FILE__, __LINE__);
     for(fail_at = 1u; fail_at <= 4u; ++fail_at)
     {
         pin_call = 0u;
-        kct_unit_test_check(
-            kct_display_with_mcu_devices_serial_common_initialize_pins(&display) ==
-            ESP_FAIL && pin_call == fail_at,
+        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_initialize_pins(&display) == ESP_FAIL &&
+                pin_call == fail_at,
             __FILE__, __LINE__);
     }
     return EXIT_SUCCESS;

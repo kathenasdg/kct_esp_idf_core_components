@@ -1,7 +1,7 @@
 ///
 /// @file kct_timer_deadline.c
 ///
-/// @brief 
+/// @brief Calculate the next periodic deadline, skipping missed periods and guarding against overflow.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///

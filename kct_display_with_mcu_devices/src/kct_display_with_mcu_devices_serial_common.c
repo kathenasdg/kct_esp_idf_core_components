@@ -15,11 +15,10 @@
 #include "kct_display_with_mcu_devices_serial_common.h"
 
 /// @brief Pack native RGB565 into big-endian panel bytes in pixel pairs.
-/// @details A pair is assembled once as a 32-bit value and written with memcpy to preserve strict
-/// aliasing and alignment on all ESP32 targets. The final odd pixel is handled independently for
-/// short transfers.
-void kct_display_with_mcu_devices_serial_common_convert_rgb565(uint8_t *destination,
-    const uint16_t *source, size_t pixel_count)
+/// @details A pair is assembled once as a 32-bit value and written with memcpy to preserve strict aliasing and
+/// alignment on all ESP32 targets. The final odd pixel is handled independently for short transfers.
+void kct_display_with_mcu_devices_serial_common_convert_rgb565(uint8_t *destination, const uint16_t *source,
+    size_t pixel_count)
 {
     size_t index = 0u;
     for(; index + 1u < pixel_count; index += 2u)
@@ -42,16 +41,15 @@ void kct_display_with_mcu_devices_serial_common_convert_rgb565(uint8_t *destinat
 }
 
 /// @brief Initialise only the RGB565 bytes that will be transmitted.
-void kct_display_with_mcu_devices_serial_common_fill_rgb565(uint8_t *destination,
-    size_t pixel_count, uint16_t colour)
+void kct_display_with_mcu_devices_serial_common_fill_rgb565(uint8_t *destination, size_t pixel_count, uint16_t colour)
 {
     if(pixel_count == 0u)
     {
         return;
     }
 
-    // Seed one wire-order pixel and duplicate the already filled span. Each copy has
-    // disjoint source and destination ranges, including the final partial copy.
+    // Seed one wire-order pixel and duplicate the already filled span. Each copy has disjoint source and destination
+    // ranges, including the final partial copy.
     const size_t length = pixel_count * 2u;
     destination[0] = (uint8_t)(colour >> 8u);
     destination[1] = (uint8_t)colour;
@@ -77,14 +75,13 @@ esp_err_t kct_display_with_mcu_devices_serial_common_async_validate(kct_display_
         return ESP_ERR_INVALID_STATE;
     }
 
-    if(wire_bytes == 0u || wire_bytes > KCT_DISPLAY_NATIVE_TRANSFER_BYTES ||
-        (wire_bytes & 3u) != 0u)
+    if(wire_bytes == 0u || wire_bytes > KCT_DISPLAY_NATIVE_TRANSFER_BYTES || (wire_bytes & 3u) != 0u)
     {
         return ESP_ERR_INVALID_SIZE;
     }
 
-    if(wire_pixels == NULL || ((uintptr_t)wire_pixels & 3u) != 0u ||
-        !esp_ptr_dma_capable(wire_pixels) || !esp_ptr_dma_capable(wire_pixels + wire_bytes - 1u))
+    if(wire_pixels == NULL || ((uintptr_t)wire_pixels & 3u) != 0u || !esp_ptr_dma_capable(wire_pixels) ||
+        !esp_ptr_dma_capable(wire_pixels + wire_bytes - 1u))
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -133,8 +130,7 @@ esp_err_t kct_display_with_mcu_devices_serial_common_initialize_pins(kct_display
     esp_err_t result;
     if(display->configuration.reset_gpio_number != GPIO_NUM_NC)
     {
-        result = gpio_set_direction(display->configuration.reset_gpio_number,
-            GPIO_MODE_OUTPUT);
+        result = gpio_set_direction(display->configuration.reset_gpio_number, GPIO_MODE_OUTPUT);
         if(result != ESP_OK)
         {
             return result;
@@ -149,8 +145,7 @@ esp_err_t kct_display_with_mcu_devices_serial_common_initialize_pins(kct_display
 
     if(display->configuration.backlight_gpio_configured)
     {
-        result = gpio_set_direction(display->configuration.backlight_gpio_number,
-            GPIO_MODE_OUTPUT);
+        result = gpio_set_direction(display->configuration.backlight_gpio_number, GPIO_MODE_OUTPUT);
         if(result != ESP_OK)
         {
             return result;
@@ -174,8 +169,7 @@ static spi_host_device_t kct_display_with_mcu_devices_serial_common_select_host(
     return display->configuration.qspi_host == 2u ? SPI3_HOST : SPI2_HOST;
 }
 
-esp_err_t kct_display_with_mcu_devices_serial_common_open_bus(
-    kct_display_with_mcu_devices *display, bool quad)
+esp_err_t kct_display_with_mcu_devices_serial_common_open_bus(kct_display_with_mcu_devices *display, bool quad)
 {
     if(display == NULL || display->configuration.qspi_host > 2u)
     {
@@ -248,8 +242,7 @@ esp_err_t kct_display_with_mcu_devices_serial_common_close_bus(kct_display_with_
     return ESP_OK;
 }
 
-esp_err_t kct_display_with_mcu_devices_serial_common_disable_backlight(
-    kct_display_with_mcu_devices *display)
+esp_err_t kct_display_with_mcu_devices_serial_common_disable_backlight(kct_display_with_mcu_devices *display)
 {
     if(display->configuration.backlight_gpio_configured)
     {

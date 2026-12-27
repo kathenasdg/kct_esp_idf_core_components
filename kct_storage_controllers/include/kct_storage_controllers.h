@@ -21,8 +21,8 @@ typedef struct
 } kct_storage_controllers;
 
 /// @brief Initialise storage from the MCU-board profile selected by YAML.
-/// @details Select KCT_MCU_DEVELOPMENT_DEVICES_PROFILE at CMake configure time. An absent or unknown
-/// SD-card pin mapping returns ESP_ERR_NOT_SUPPORTED.
+/// @details Select KCT_MCU_DEVELOPMENT_DEVICES_PROFILE at CMake configure time. An absent or unknown SD-card pin
+/// mapping returns ESP_ERR_NOT_SUPPORTED.
 /// @param storage Zero-initialised, caller-owned instance.
 /// @return ESP_OK or an ESP-IDF error code.
 esp_err_t kct_storage_controllers_initialize_from_build_profile(kct_storage_controllers *storage);
@@ -40,10 +40,10 @@ esp_err_t kct_storage_controllers_write_text(const kct_storage_controllers *stor
     const char *contents);
 
 /// @brief Stage and synchronise a file before best-effort publication.
-/// @warning FAT media cannot guarantee power-loss atomicity, and replacing an existing file depends
-/// on the ESP-IDF FAT rename setting.
-esp_err_t kct_storage_controllers_write_text_staged(const kct_storage_controllers *storage,
-    const char *filename, const char *contents);
+/// @warning FAT media cannot guarantee power-loss atomicity, and replacing an existing file depends on the ESP-IDF FAT
+/// rename setting.
+esp_err_t kct_storage_controllers_write_text_staged(const kct_storage_controllers *storage, const char *filename,
+    const char *contents);
 
 /// @brief Read up to 64 KiB of text, without silent truncation.
 esp_err_t kct_storage_controllers_read_text(const kct_storage_controllers *storage, const char *filename,
@@ -58,21 +58,19 @@ typedef kct_storage_controllers_sdcard_stream kct_storage_controllers_stream;
 typedef kct_storage_controllers_sdcard_stream_mode kct_storage_controllers_stream_mode;
 
 /// @brief Mount-state report, not card-detection circuitry.
-kct_storage_controllers_sdcard_status kct_storage_controllers_get_status(
-    const kct_storage_controllers *storage);
+kct_storage_controllers_sdcard_status kct_storage_controllers_get_status(const kct_storage_controllers *storage);
 
 /// @brief Open a binary stream using the selected SD-card backend.
-esp_err_t kct_storage_controllers_stream_open(kct_storage_controllers *storage,
-    kct_storage_controllers_stream *stream, const char *filename,
-    kct_storage_controllers_stream_mode mode);
+esp_err_t kct_storage_controllers_stream_open(kct_storage_controllers *storage, kct_storage_controllers_stream *stream,
+    const char *filename, kct_storage_controllers_stream_mode mode);
 
 /// @brief Read up to 64 KiB per call into a caller-owned buffer.
-esp_err_t kct_storage_controllers_stream_read(kct_storage_controllers_stream *stream, uint8_t *data,
-    size_t capacity, size_t *bytes_read);
+esp_err_t kct_storage_controllers_stream_read(kct_storage_controllers_stream *stream, uint8_t *data, size_t capacity,
+    size_t *bytes_read);
 
 /// @brief Write up to 64 KiB per call to a writable stream.
-esp_err_t kct_storage_controllers_stream_write(kct_storage_controllers_stream *stream,
-    const uint8_t *data, size_t length);
+esp_err_t kct_storage_controllers_stream_write(kct_storage_controllers_stream *stream, const uint8_t *data,
+    size_t length);
 
 /// @brief Close a stream before deinitialising the owning storage device.
 esp_err_t kct_storage_controllers_stream_close(kct_storage_controllers_stream *stream);

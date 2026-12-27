@@ -1,7 +1,7 @@
 ///
 /// @file gptimer.h
 ///
-/// @brief 
+/// @brief Declare the ESP-IDF GPTimer types and functions used by the native timer backend tests.
 ///
 /// Project developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///
@@ -9,6 +9,7 @@
 ///
 
 #pragma once
+
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -44,14 +45,23 @@ enum
 };
 
 esp_err_t gptimer_new_timer(const gptimer_config_t *, gptimer_handle_t *);
+
 esp_err_t gptimer_get_resolution(gptimer_handle_t, uint32_t *);
+
 esp_err_t gptimer_register_event_callbacks(gptimer_handle_t, const gptimer_event_callbacks_t *, void *);
+
 esp_err_t gptimer_enable(gptimer_handle_t);
+
 esp_err_t gptimer_disable(gptimer_handle_t);
+
 esp_err_t gptimer_del_timer(gptimer_handle_t);
+
 esp_err_t gptimer_set_raw_count(gptimer_handle_t, uint64_t);
+
 esp_err_t gptimer_set_alarm_action(gptimer_handle_t, const gptimer_alarm_config_t *);
+
 esp_err_t gptimer_start(gptimer_handle_t);
+
 esp_err_t gptimer_stop(gptimer_handle_t);
 
 // End of file.

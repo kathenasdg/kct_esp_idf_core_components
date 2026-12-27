@@ -177,18 +177,18 @@ static bool kct_mcu_profile_generator_assign_field(void *context, const char *se
     kct_mcu_profile_configuration *configuration = context;
     return kct_device_configuration_yaml_assign_field(configuration, &configuration->seen_fields,
         kct_mcu_profile_field_descriptors,
-            sizeof(kct_mcu_profile_field_descriptors) / sizeof(kct_mcu_profile_field_descriptors[0]),
-        section, key, value, false);
+        sizeof(kct_mcu_profile_field_descriptors) / sizeof(kct_mcu_profile_field_descriptors[0]), section, key, value,
+        false);
 }
 
 /// @brief Validate a complete MCU development device YAML profile.
-/// @details Require every documented field, a recognised profile name and a supported chip
-/// declaration; named boards must request ESP32-S3.
+/// @details Require every documented field, a recognised profile name and a supported chip declaration; named boards
+/// must request ESP32-S3.
 /// @param path Selected YAML file.
 /// @param configuration Receives parsed board values.
 /// @return true for a complete profile matching the schema.
-static bool kct_mcu_profile_generator_parse_configuration(
-    const char *path, kct_mcu_profile_configuration *configuration)
+static bool kct_mcu_profile_generator_parse_configuration(const char *path,
+    kct_mcu_profile_configuration *configuration)
 {
     kct_device_configuration_yaml_reader reader;
     if(!kct_device_configuration_yaml_open(&reader, path, TEXT_CAPACITY))
@@ -199,12 +199,12 @@ static bool kct_mcu_profile_generator_parse_configuration(
     memset(configuration, 0, sizeof(*configuration));
     // Every field in the MCU schema is mandatory, even if its pin is -1.
     const uint64_t required_fields = (UINT64_C(1) << FIELD_COUNT) - UINT64_C(1);
-    bool success = kct_device_configuration_yaml_read_fields(
-        &reader, configuration, kct_mcu_profile_generator_assign_field);
+    bool success =
+        kct_device_configuration_yaml_read_fields(&reader, configuration, kct_mcu_profile_generator_assign_field);
     if(success && configuration->seen_fields != required_fields)
     {
-        fprintf(stderr, "YAML configuration is incomplete (seen 0x%" PRIx64
-            ", required 0x%" PRIx64 ")\n", configuration->seen_fields, required_fields);
+        fprintf(stderr, "YAML configuration is incomplete (seen 0x%" PRIx64 ", required 0x%" PRIx64 ")\n",
+            configuration->seen_fields, required_fields);
         success = false;
     }
 
@@ -212,22 +212,28 @@ static bool kct_mcu_profile_generator_parse_configuration(
         strcmp(configuration->esp_now_support, "supported") != 0 &&
         strcmp(configuration->esp_now_support, "not_supported") != 0)
     {
-        fprintf(stderr, "wireless.esp_now must be auto, supported "
+        fprintf(stderr,
+            "wireless.esp_now must be auto, supported "
             "or not_supported\n");
         success = false;
     }
 
     // All three radio types have the same simple capability vocabulary.
     const char *names[] = {"wifi", "bluetooth_classic", "bluetooth_ble"};
-    const char *values[] = {configuration->wifi_support,
-        configuration->bluetooth_classic_support, configuration->bluetooth_ble_support};
+    const char *values[] =
+    {
+        configuration->wifi_support,
+        configuration->bluetooth_classic_support, configuration->bluetooth_ble_support
+    };
     for(size_t index = 0u; success && index < 3u; ++index)
     {
         if(strcmp(values[index], "auto") != 0 && strcmp(values[index], "supported") != 0 &&
             strcmp(values[index], "not_supported") != 0)
         {
-            fprintf(stderr, "wireless.%s must be auto, supported "
-                "or not_supported\n", names[index]);
+            fprintf(stderr,
+                "wireless.%s must be auto, supported "
+                "or not_supported\n",
+                names[index]);
             success = false;
         }
     }
@@ -240,14 +246,15 @@ static bool kct_mcu_profile_generator_parse_configuration(
         success = false;
     }
 
-    // An SPI host must be declared, never inferred from peripheral counts. A board without an SD
-    // card must explicitly use none.
+    // An SPI host must be declared, never inferred from peripheral counts. A board without an SD card must explicitly
+    // use none.
     const bool host_none = strcmp(configuration->sd_card_spi_host, "none") == 0;
     const bool host_spi2 = strcmp(configuration->sd_card_spi_host, "spi2") == 0;
     const bool host_spi3 = strcmp(configuration->sd_card_spi_host, "spi3") == 0;
     if(success && !host_none && !host_spi2 && !host_spi3)
     {
-        fprintf(stderr, "storage.sd_card_spi_host must be "
+        fprintf(stderr,
+            "storage.sd_card_spi_host must be "
             "none, spi2 or spi3\n");
         success = false;
     }
@@ -262,10 +269,10 @@ static bool kct_mcu_profile_generator_parse_configuration(
         all_sd_gpio = all_sd_gpio && configuration->fixed_gpio[index] >= 0;
     }
 
-    if(success && (any_sd_gpio != all_sd_gpio || (host_none && any_sd_gpio) ||
-        (!host_none && !all_sd_gpio)))
+    if(success && (any_sd_gpio != all_sd_gpio || (host_none && any_sd_gpio) || (!host_none && !all_sd_gpio)))
     {
-        fprintf(stderr, "SD-card SPI host and four GPIOs must "
+        fprintf(stderr,
+            "SD-card SPI host and four GPIOs must "
             "be configured together\n");
         success = false;
     }
@@ -288,13 +295,11 @@ static bool kct_mcu_profile_generator_parse_configuration(
 
     if(success && strcmp(configuration->chip, "any") != 0 && strcmp(configuration->chip, "ESP32-S3") != 0)
     {
-        fprintf(stderr,
-            "Unsupported device.chip '%s' (supported: any, ESP32-S3)\n", configuration->chip);
+        fprintf(stderr, "Unsupported device.chip '%s' (supported: any, ESP32-S3)\n", configuration->chip);
         success = false;
     }
 
-    if(success && strcmp(configuration->profile, "generic") != 0 &&
-        strcmp(configuration->chip, "ESP32-S3") != 0)
+    if(success && strcmp(configuration->profile, "generic") != 0 && strcmp(configuration->chip, "ESP32-S3") != 0)
     {
         fprintf(stderr, "Named profiles must use device.chip: ESP32-S3\n");
         success = false;
@@ -304,8 +309,8 @@ static bool kct_mcu_profile_generator_parse_configuration(
 }
 
 /// @brief Write a C array initializer for GPIO values.
-/// @details Render every pin as gpio_num_t, including -1 entries which represent unavailable or
-/// undocumented assignments.
+/// @details Render every pin as gpio_num_t, including -1 entries which represent unavailable or undocumented
+/// assignments.
 /// @param output Generated C output.
 /// @param values Array of GPIO numbers.
 /// @param count Number of entries to emit.
@@ -336,13 +341,13 @@ static bool kct_mcu_profile_generator_emit_integer_array(FILE *output, const int
 }
 
 /// @brief Generate the MCU board configuration C object.
-/// @details Convert the YAML board identifier to a public enum, emit immutable metadata and pin
-/// arrays, and delete partial output after write errors.
+/// @details Convert the YAML board identifier to a public enum, emit immutable metadata and pin arrays, and delete
+/// partial output after write errors.
 /// @param output_path Generated C source filename.
 /// @param configuration Validated board values.
 /// @return true if the file was successfully generated.
-static bool kct_mcu_profile_generator_generate_source(
-    const char *output_path, const kct_mcu_profile_configuration *configuration)
+static bool kct_mcu_profile_generator_generate_source(const char *output_path,
+    const kct_mcu_profile_configuration *configuration)
 {
     FILE *output = fopen(output_path, "w");
     if(output == NULL)
@@ -365,8 +370,7 @@ static bool kct_mcu_profile_generator_generate_source(
     {
         profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GUITION_JC4827W543C";
     }
-    else if(strcmp(configuration->profile,
-        "waveshare_esp32_s3_touch_lcd_4b") == 0)
+    else if(strcmp(configuration->profile, "waveshare_esp32_s3_touch_lcd_4b") == 0)
     {
         profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_WAVESHARE_ESP32_S3_TOUCH_LCD_4B";
     }
@@ -392,69 +396,66 @@ static bool kct_mcu_profile_generator_generate_source(
     }
 
     bool success = true;
-    // Stop writing if an output operation fails. A partial C file is
-    // removed below so it cannot be mistaken for a completed build product.
-    success = success && fprintf(output,
-        "// Generated from a device YAML file. Do not edit this "
-        "file directly.\n"
-        "#include \"kct_device_configuration_mcu_development_devices.h\"\n\n"
-        "const %s\n    %s = {\n",
-        "kct_device_configuration_mcu_development_devices_build_configuration",
-        "kct_device_configuration_mcu_development_devices_build_config") >= 0;
+    // Stop writing if an output operation fails. A partial C file is removed below so it cannot be mistaken for a
+    // completed build product.
+    success = success &&
+        fprintf(output,
+            "// Generated from a device YAML file. Do not edit this "
+            "file directly.\n"
+            "#include \"kct_device_configuration_mcu_development_devices.h\"\n\n"
+            "const %s\n    %s = {\n",
+            "kct_device_configuration_mcu_development_devices_build_configuration",
+            "kct_device_configuration_mcu_development_devices_build_config") >= 0;
     success = success && fprintf(output, "    .device_id = ") >= 0 &&
         kct_device_configuration_yaml_emit_c_string(output, configuration->device_id);
     success = success && fprintf(output, ",\n    .device_name = ") >= 0 &&
-        kct_device_configuration_yaml_emit_c_string(output,
-            configuration->device_name);
+        kct_device_configuration_yaml_emit_c_string(output, configuration->device_name);
     success = success && fprintf(output, ",\n    .manufacturer = ") >= 0 &&
-        kct_device_configuration_yaml_emit_c_string(output,
-            configuration->manufacturer);
+        kct_device_configuration_yaml_emit_c_string(output, configuration->manufacturer);
     success = success && fprintf(output, ",\n    .device_model = ") >= 0 &&
-        kct_device_configuration_yaml_emit_c_string(output,
-            configuration->device_model);
-    success = success && fprintf(output, ",\n    .hardware_revision = ") >=
-        0 && kct_device_configuration_yaml_emit_c_string(output,
-            configuration->revision);
-    success = success && fprintf(output, ",\n    .microcontroller_chip = ") >=
-        0 && kct_device_configuration_yaml_emit_c_string(output, configuration->chip);
-    success = success && fprintf(output, ",\n    .microcontroller_module = ")
-        >= 0 && kct_device_configuration_yaml_emit_c_string(output,
-            configuration->module);
-    success = success && fprintf(output,
-        ",\n    .minimum_flash_bytes = %du,\n    "
+        kct_device_configuration_yaml_emit_c_string(output, configuration->device_model);
+    success = success && fprintf(output, ",\n    .hardware_revision = ") >= 0 &&
+        kct_device_configuration_yaml_emit_c_string(output, configuration->revision);
+    success = success && fprintf(output, ",\n    .microcontroller_chip = ") >= 0 &&
+        kct_device_configuration_yaml_emit_c_string(output, configuration->chip);
+    success = success && fprintf(output, ",\n    .microcontroller_module = ") >= 0 &&
+        kct_device_configuration_yaml_emit_c_string(output, configuration->module);
+    success = success &&
+        fprintf(output,
+            ",\n    .minimum_flash_bytes = %du,\n    "
             ".minimum_accessible_psram_bytes = %du",
-        configuration->minimum_flash_bytes, configuration->minimum_accessible_psram_bytes) >=
-            0;
-    success = success && fprintf(output,
-        ",\n    .esp_now_support = %s,\n"
-        "    .wifi_support = %s,\n"
-        "    .bluetooth_classic_support = %s,\n"
-        "    .bluetooth_ble_support = %s,\n"
-        "    .sd_card_spi_host = %s,\n"
-        "    .board_model = %s,\n    .pin_mapping = {\n"
-        "        .digital_gpio_numbers = ", esp_now_enum,
-        kct_mcu_profile_generator_wireless_support_enum(configuration->wifi_support),
-        kct_mcu_profile_generator_wireless_support_enum(configuration->bluetooth_classic_support),
-        kct_mcu_profile_generator_wireless_support_enum(configuration->bluetooth_ble_support),
-        sd_spi_enum, profile_enum) >= 0;
+            configuration->minimum_flash_bytes, configuration->minimum_accessible_psram_bytes) >= 0;
+    success = success &&
+        fprintf(output,
+            ",\n    .esp_now_support = %s,\n"
+            "    .wifi_support = %s,\n"
+            "    .bluetooth_classic_support = %s,\n"
+            "    .bluetooth_ble_support = %s,\n"
+            "    .sd_card_spi_host = %s,\n"
+            "    .board_model = %s,\n    .pin_mapping = {\n"
+            "        .digital_gpio_numbers = ",
+            esp_now_enum, kct_mcu_profile_generator_wireless_support_enum(configuration->wifi_support),
+            kct_mcu_profile_generator_wireless_support_enum(configuration->bluetooth_classic_support),
+            kct_mcu_profile_generator_wireless_support_enum(configuration->bluetooth_ble_support), sd_spi_enum,
+            profile_enum) >= 0;
     success = success && kct_mcu_profile_generator_emit_integer_array(output, configuration->digital, 14u);
-    success = success && fprintf(output, ",\n        .analog_gpio_numbers = ")
-        >= 0;
+    success = success && fprintf(output, ",\n        .analog_gpio_numbers = ") >= 0;
     success = success && kct_mcu_profile_generator_emit_integer_array(output, configuration->analog, 6u);
-    success = success && fprintf(output,
-        ",\n        .i2c_data_gpio_number = %d,\n"
-        "        .i2c_clock_gpio_number = %d,\n"
-        "        .spi_chip_select_gpio_number = %d,\n"
-        "        .spi_clock_gpio_number = %d,\n"
-        "        .spi_controller_out_gpio_number = %d,\n"
-        "        .spi_controller_in_gpio_number = %d,\n"
-        "        .uart_transmit_gpio_number = %d,\n"
-        "        .uart_receive_gpio_number = %d,\n"
-        "        .onboard_led_gpio_number = %d\n"
-        "    },\n    .fixed_gpio_numbers = ",
-        configuration->i2c_sda, configuration->i2c_scl, configuration->spi_cs, configuration->spi_sck,
-        configuration->spi_mosi, configuration->spi_miso, configuration->uart_tx, configuration->uart_rx,
-        configuration->onboard_led) >= 0;
+    success = success &&
+        fprintf(output,
+            ",\n        .i2c_data_gpio_number = %d,\n"
+            "        .i2c_clock_gpio_number = %d,\n"
+            "        .spi_chip_select_gpio_number = %d,\n"
+            "        .spi_clock_gpio_number = %d,\n"
+            "        .spi_controller_out_gpio_number = %d,\n"
+            "        .spi_controller_in_gpio_number = %d,\n"
+            "        .uart_transmit_gpio_number = %d,\n"
+            "        .uart_receive_gpio_number = %d,\n"
+            "        .onboard_led_gpio_number = %d\n"
+            "    },\n    .fixed_gpio_numbers = ",
+            configuration->i2c_sda, configuration->i2c_scl, configuration->spi_cs, configuration->spi_sck,
+            configuration->spi_mosi, configuration->spi_miso, configuration->uart_tx, configuration->uart_rx,
+            configuration->onboard_led) >= 0;
     success = success && kct_mcu_profile_generator_emit_integer_array(output, configuration->fixed_gpio, 8u);
     success = success && fprintf(output, "\n};\n") >= 0;
 
@@ -462,8 +463,8 @@ static bool kct_mcu_profile_generator_generate_source(
 }
 
 /// @brief Run the MCU development device profile generator.
-/// @details Require an input and output filename, verify device.id matches device.profile and
-/// reject any failed parsing or emission.
+/// @details Require an input and output filename, verify device.id matches device.profile and reject any failed parsing
+/// or emission.
 /// @param argument_count Command-line argument count.
 /// @param arguments Program name and input/output paths.
 /// @return EXIT_SUCCESS or EXIT_FAILURE according to generation outcome.

@@ -54,8 +54,7 @@ bool kct_lvgl_system_event_signal_from_isr(kct_lvgl_system_event *event)
     return woken == pdTRUE;
 }
 
-esp_err_t kct_lvgl_system_event_wait_signal(kct_lvgl_system_event *event,
-    uint32_t delay_milliseconds, bool *signalled)
+esp_err_t kct_lvgl_system_event_wait_signal(kct_lvgl_system_event *event, uint32_t delay_milliseconds, bool *signalled)
 {
     if(event == NULL || event->semaphore == NULL)
     {

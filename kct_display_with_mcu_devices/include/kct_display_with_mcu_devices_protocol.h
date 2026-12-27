@@ -24,8 +24,8 @@ esp_err_t kct_display_with_mcu_devices_protocol_initialize(kct_display_with_mcu_
 esp_err_t kct_display_with_mcu_devices_protocol_deinitialize(kct_display_with_mcu_devices *display);
 
 /// @brief Send a chip command and its optional borrowed data payload.
-esp_err_t kct_display_with_mcu_devices_protocol_write_command(kct_display_with_mcu_devices *display,
-    uint8_t command, const uint8_t *data_bytes, size_t data_size);
+esp_err_t kct_display_with_mcu_devices_protocol_write_command(kct_display_with_mcu_devices *display, uint8_t command,
+    const uint8_t *data_bytes, size_t data_size);
 
 /// @brief Write data after the previously selected serial command.
 esp_err_t kct_display_with_mcu_devices_protocol_write_data(kct_display_with_mcu_devices *display,

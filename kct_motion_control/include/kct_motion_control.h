@@ -46,9 +46,9 @@ typedef enum
 } kct_motion_part;
 
 /// @brief Identify the anatomical location of one joint.
-/// @details This is optional and complements the broader body region. UNSPECIFIED is zero so
-/// existing zero-initialised configurations work. Use the joint name to distinguish several joints
-/// at one location, for example individual fingers or multiple shoulder rotation axes.
+/// @details This is optional and complements the broader body region. UNSPECIFIED is zero so existing zero-initialised
+/// configurations work. Use the joint name to distinguish several joints at one location, for example individual
+/// fingers or multiple shoulder rotation axes.
 typedef enum
 {
     KCT_MOTION_JOINT_UNSPECIFIED,
@@ -95,10 +95,10 @@ typedef enum
 } kct_motion_state;
 
 /// @brief Describe one joint, its body group and its safe limits.
-/// @details Every angle is a signed integer in millidegrees (1/1000 degree). Rates use
-/// millidegrees/second; acceleration uses millidegrees/second squared. A tracking tolerance of
-/// zero disables feedback checking. The region and side control grouping; location identifies
-/// the joint more precisely. Use the name for multiple axes at the same location.
+/// @details Every angle is a signed integer in millidegrees (1/1000 degree). Rates use millidegrees/second;
+/// acceleration uses millidegrees/second squared. A tracking tolerance of zero disables feedback checking. The region
+/// and side control grouping; location identifies the joint more precisely. Use the name for multiple axes at the same
+/// location.
 typedef struct
 {
     char name[24];
@@ -109,8 +109,8 @@ typedef struct
     int32_t maximum_speed_millidegrees_per_second;
     int32_t maximum_acceleration_millidegrees_per_second_squared;
     int32_t permitted_tracking_error_millidegrees;
-    // Optional precise identity. Omitting this field means UNSPECIFIED. Keep part and side for
-    // existing group movement and biped planning.
+    // Optional precise identity. Omitting this field means UNSPECIFIED. Keep part and side for existing group movement
+    // and biped planning.
     kct_motion_joint_location location;
 } kct_motion_joint_configuration;
 
@@ -141,14 +141,14 @@ typedef struct
     size_t step_joint_index;
     int32_t signed_steps;
     bool check_support;
-    // Discrete movement requests use exactly 1.8 degrees per step. Ordinary timed segments leave
-    // these fields zero-initialised.
+    // Discrete movement requests use exactly 1.8 degrees per step. Ordinary timed segments leave these fields
+    // zero-initialised.
     bool discrete_step_movement;
 } kct_motion_segment;
 
 /// @brief Describe a two-segment arm or leg in one flat plane.
-/// @details Horizontal x is positive forwards. Vertical y is positive downwards. Joint angles are
-/// relative to the downwards axis. A positive bend uses the positive knee or elbow direction.
+/// @details Horizontal x is positive forwards. Vertical y is positive downwards. Joint angles are relative to the
+/// downwards axis. A positive bend uses the positive knee or elbow direction.
 typedef struct
 {
     size_t root_joint_index;
@@ -168,10 +168,10 @@ typedef struct
 } kct_motion_biped;
 
 /// @brief Joint-count-sized state owned by the application.
-/// @details Initialisation makes one bounded allocation for all joint data, poses and the movement
-/// queue; updates, arming and planning never allocate. Release the allocation with deinitialise()
-/// after disabling the drives. KCT_MOTION_PSRAM_FIRST optionally prefers PSRAM for this allocation,
-/// falling back to the ordinary heap. Check motion timing before enabling it.
+/// @details Initialisation makes one bounded allocation for all joint data, poses and the movement queue; updates,
+/// arming and planning never allocate. Release the allocation with deinitialise() after disabling the drives.
+/// KCT_MOTION_PSRAM_FIRST optionally prefers PSRAM for this allocation, falling back to the ordinary heap. Check motion
+/// timing before enabling it.
 /// @warning One task owns this object. Do not call the APIs concurrently or from an ISR.
 typedef struct
 {
@@ -189,8 +189,8 @@ typedef struct
     size_t queue_head;
     size_t queue_count;
     uint32_t segment_start_milliseconds;
-    // Step movements use a per-step clock, not fractional interpolation. The configured rate can
-    // be changed while a step move is active.
+    // Step movements use a per-step clock, not fractional interpolation. The configured rate can be changed while a
+    // step move is active.
     uint32_t step_last_milliseconds;
     // Fractional step credit in thousandths; carries timing remainder.
     uint32_t step_phase_thousandths;
@@ -214,29 +214,25 @@ typedef struct
 } kct_motion_control_system;
 
 /// @brief Create a controller using borrowed driver functions.
-/// @details Allocates joint-count-sized storage once; call deinitialise() to return it. No motors
-/// move until a measured pose is supplied, arms the drives, queues a movement and calls update()
-/// regularly.
+/// @details Allocates joint-count-sized storage once; call deinitialise() to return it. No motors move until a measured
+/// pose is supplied, arms the drives, queues a movement and calls update() regularly.
 esp_err_t kct_motion_control_system_initialize(kct_motion_control_system *control,
-    const kct_motion_joint_configuration *joints, size_t joint_count,
-    kct_motion_write_joint write_joint, kct_motion_enable_drives enable_drives,
-    kct_motion_disable_drives disable_drives);
+    const kct_motion_joint_configuration *joints, size_t joint_count, kct_motion_write_joint write_joint,
+    kct_motion_enable_drives enable_drives, kct_motion_disable_drives disable_drives);
 
 /// @brief Initialise with a queue capacity of 2 through 8 segments.
 esp_err_t kct_motion_control_system_initialize_with_queue_capacity(kct_motion_control_system *control,
-    const kct_motion_joint_configuration *joints, size_t joint_count,
-    kct_motion_write_joint write_joint, kct_motion_enable_drives enable_drives,
-    kct_motion_disable_drives disable_drives, size_t queue_capacity);
+    const kct_motion_joint_configuration *joints, size_t joint_count, kct_motion_write_joint write_joint,
+    kct_motion_enable_drives enable_drives, kct_motion_disable_drives disable_drives, size_t queue_capacity);
 
 /// @brief Set optional position and foot-support sensor functions.
 /// @note Configure these while the controller is disarmed.
-esp_err_t kct_motion_control_system_set_feedback(kct_motion_control_system *control,
-    kct_motion_read_joint read_joint, kct_motion_read_support read_support);
+esp_err_t kct_motion_control_system_set_feedback(kct_motion_control_system *control, kct_motion_read_joint read_joint,
+    kct_motion_read_support read_support);
 
 /// @brief Set the largest permitted interval between update calls.
 /// @note Set before arming. A missed deadline latches a fault.
-esp_err_t kct_motion_control_system_set_watchdog(kct_motion_control_system *control,
-    uint32_t maximum_gap_milliseconds);
+esp_err_t kct_motion_control_system_set_watchdog(kct_motion_control_system *control, uint32_t maximum_gap_milliseconds);
 
 /// @brief Supply measured signed millidegree angles after calibration.
 /// @warning Never use desired or assumed positions as sensor readings.
@@ -261,60 +257,53 @@ esp_err_t kct_motion_control_system_move_pose(kct_motion_control_system *control
     const int32_t *destination_millidegrees, size_t count, uint32_t duration_milliseconds);
 
 /// @brief Queue a move for one joint, leaving the others unchanged.
-esp_err_t kct_motion_control_system_move_joint(kct_motion_control_system *control,
-    size_t joint, int32_t destination_millidegrees, uint32_t duration_milliseconds);
+esp_err_t kct_motion_control_system_move_joint(kct_motion_control_system *control, size_t joint,
+    int32_t destination_millidegrees, uint32_t duration_milliseconds);
 
 /// @brief Change the commanded rate for discrete step movements.
-/// @details One full step is 1.8 degrees; the rate is in steps/second. Allowed rates are 1 to 20
-/// steps/second. Changing the rate while moving takes effect at the next step. The driver must
-/// still provide suitable motor pulse generation and external safety protection.
+/// @details One full step is 1.8 degrees; the rate is in steps/second. Allowed rates are 1 to 20 steps/second. Changing
+/// the rate while moving takes effect at the next step. The driver must still provide suitable motor pulse generation
+/// and external safety protection.
 /// @note Call only from the task which owns the controller.
-esp_err_t kct_motion_control_system_set_step_speed(kct_motion_control_system *control,
-    uint32_t steps_per_second);
+esp_err_t kct_motion_control_system_set_step_speed(kct_motion_control_system *control, uint32_t steps_per_second);
 
 /// @brief Queue a signed number of exact 1.8-degree steps for one joint.
-/// @details Positive counts increase the angle; negative counts decrease it. The move starts from
-/// the last queued destination. Other joints remain stationary. Unlike the smooth timed API, this
-/// sends discrete positions to the motor-driver callback at the selected rate.
-/// @warning This is a position-demand scheduler, not a hardware STEP pulse generator. Use a driver
-/// with appropriate pulse timing and acceleration protection before connecting a physical stepper
-/// motor.
-esp_err_t kct_motion_control_system_move_joint_steps(kct_motion_control_system *control,
-    size_t joint, int32_t signed_steps);
+/// @details Positive counts increase the angle; negative counts decrease it. The move starts from the last queued
+/// destination. Other joints remain stationary. Unlike the smooth timed API, this sends discrete positions to the
+/// motor-driver callback at the selected rate.
+/// @warning This is a position-demand scheduler, not a hardware STEP pulse generator. Use a driver with appropriate
+/// pulse timing and acceleration protection before connecting a physical stepper motor.
+esp_err_t kct_motion_control_system_move_joint_steps(kct_motion_control_system *control, size_t joint,
+    int32_t signed_steps);
 
 /// @brief Queue a movement for one named body area and side.
 /// @details Targets follow the order of matching configured joints.
-esp_err_t kct_motion_control_system_move_part(kct_motion_control_system *control,
-    kct_motion_part part, kct_motion_side side, const int32_t *destination_millidegrees,
-    size_t count, uint32_t duration_milliseconds);
+esp_err_t kct_motion_control_system_move_part(kct_motion_control_system *control, kct_motion_part part,
+    kct_motion_side side, const int32_t *destination_millidegrees, size_t count, uint32_t duration_milliseconds);
 
 /// @brief Solve two-link geometry using integer millimetres and angles.
-/// @details Outputs signed millidegrees. Returns an error for unreachable positions and
-/// near-straight/folded singularities. Planning uses bounded fixed-point integer trigonometry; it
-/// never uses floating point.
-esp_err_t kct_motion_control_system_solve_two_link(const kct_motion_two_link *limb, int32_t x_mm,
-    int32_t y_mm, int32_t *root_millidegrees, int32_t *bend_millidegrees);
+/// @details Outputs signed millidegrees. Returns an error for unreachable positions and near-straight/folded
+/// singularities. Planning uses bounded fixed-point integer trigonometry; it never uses floating point.
+esp_err_t kct_motion_control_system_solve_two_link(const kct_motion_two_link *limb, int32_t x_mm, int32_t y_mm,
+    int32_t *root_millidegrees, int32_t *bend_millidegrees);
 
 /// @brief Queue a supported, two-stage leg swing for a walking prototype.
-/// @details An outside balance controller must confirm the standing foot. This function does not
-/// control the torso, centre of mass or obstacles. A foot-support callback is required and checked
-/// throughout the movement. This is not safe for free-standing or human-carrying robots.
-esp_err_t kct_motion_control_system_plan_biped_step(kct_motion_control_system *control,
-    const kct_motion_biped *body, kct_motion_side moving_leg, int32_t step_mm, int32_t lift_mm,
-    uint32_t duration_milliseconds);
+/// @details An outside balance controller must confirm the standing foot. This function does not control the torso,
+/// centre of mass or obstacles. A foot-support callback is required and checked throughout the movement. This is not
+/// safe for free-standing or human-carrying robots.
+esp_err_t kct_motion_control_system_plan_biped_step(kct_motion_control_system *control, const kct_motion_biped *body,
+    kct_motion_side moving_leg, int32_t step_mm, int32_t lift_mm, uint32_t duration_milliseconds);
 
 /// @brief Calculate and send bounded joint commands at a regular interval.
-/// @details Use a monotonic millisecond clock from one application task. This does not create a
-/// task or perform allocations. The timing is best-effort and is subject to the chosen hardware
-/// and scheduler.
-esp_err_t kct_motion_control_system_update(kct_motion_control_system *control,
-    uint32_t now_milliseconds);
+/// @details Use a monotonic millisecond clock from one application task. This does not create a task or perform
+/// allocations. The timing is best-effort and is subject to the chosen hardware and scheduler.
+esp_err_t kct_motion_control_system_update(kct_motion_control_system *control, uint32_t now_milliseconds);
 
 /// @brief Report state or integer millidegree positions without I/O.
 kct_motion_state kct_motion_control_system_get_state(const kct_motion_control_system *control);
 
-esp_err_t kct_motion_control_system_get_pose(const kct_motion_control_system *control,
-    int32_t *position_millidegrees, size_t count);
+esp_err_t kct_motion_control_system_get_pose(const kct_motion_control_system *control, int32_t *position_millidegrees,
+    size_t count);
 
 /// @brief Disable and release an application-owned controller.
 esp_err_t kct_motion_control_system_deinitialize(kct_motion_control_system *control);

@@ -14,8 +14,7 @@
 
 /// @brief Report driver unavailability without touching Wi-Fi hardware.
 /// @details Firmware may omit Wi-Fi even on a chip with Wi-Fi capability.
-esp_err_t kct_esp_microcontrollers_inspect_esp_now(
-    kct_esp_microcontrollers_esp_now_snapshot *information)
+esp_err_t kct_esp_microcontrollers_inspect_esp_now(kct_esp_microcontrollers_esp_now_snapshot *information)
 {
     if(information == NULL)
     {

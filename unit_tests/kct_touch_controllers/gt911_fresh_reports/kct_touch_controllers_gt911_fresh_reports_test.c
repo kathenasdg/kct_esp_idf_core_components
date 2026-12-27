@@ -29,8 +29,8 @@ static void prepare(uint8_t status, unsigned failure, int timeout)
     expected_timeout = timeout;
 }
 
-esp_err_t i2c_master_transmit_receive(i2c_master_dev_handle_t device,
-    const uint8_t *address, size_t address_size, uint8_t *data, size_t size, int timeout)
+esp_err_t i2c_master_transmit_receive(i2c_master_dev_handle_t device, const uint8_t *address, size_t address_size,
+    uint8_t *data, size_t size, int timeout)
 {
     assert(device == &mock_device && address_size == 2 && address[0] == 0x81);
     assert(timeout == expected_timeout);
@@ -58,11 +58,10 @@ esp_err_t i2c_master_transmit_receive(i2c_master_dev_handle_t device,
     return ESP_OK;
 }
 
-esp_err_t i2c_master_transmit(i2c_master_dev_handle_t device,
-    const uint8_t *data, size_t size, int timeout)
+esp_err_t i2c_master_transmit(i2c_master_dev_handle_t device, const uint8_t *data, size_t size, int timeout)
 {
-    assert(device == &mock_device && size == 3 && data[0] == 0x81 &&
-        data[1] == 0x4e && data[2] == 0 && timeout == expected_timeout);
+    assert(device == &mock_device && size == 3 && data[0] == 0x81 && data[1] == 0x4e && data[2] == 0 &&
+        timeout == expected_timeout);
     ++writes;
     return reads + writes == fail_at ? ESP_ERR_TIMEOUT : ESP_OK;
 }
@@ -70,14 +69,18 @@ esp_err_t i2c_master_transmit(i2c_master_dev_handle_t device,
 // These unrelated interfaces are only needed to link the complete controller driver.
 esp_err_t i2c_master_probe(i2c_master_bus_handle_t bus, uint16_t address, int timeout)
 {
-    (void)bus; (void)address; (void)timeout;
+    (void)bus;
+    (void)address;
+    (void)timeout;
     return ESP_ERR_NOT_SUPPORTED;
 }
 
-esp_err_t i2c_master_bus_add_device(i2c_master_bus_handle_t bus,
-    const i2c_device_config_t *configuration, i2c_master_dev_handle_t *device)
+esp_err_t i2c_master_bus_add_device(i2c_master_bus_handle_t bus, const i2c_device_config_t *configuration,
+    i2c_master_dev_handle_t *device)
 {
-    (void)bus; (void)configuration; (void)device;
+    (void)bus;
+    (void)configuration;
+    (void)device;
     return ESP_ERR_NOT_SUPPORTED;
 }
 
@@ -93,6 +96,7 @@ void vTaskDelay(TickType_t ticks)
 }
 
 static kct_device_configuration_profile profile;
+
 const kct_device_configuration_profile *kct_device_configuration_get_display_with_mcu_devices_build_profile(void)
 {
     return &profile;
@@ -100,30 +104,44 @@ const kct_device_configuration_profile *kct_device_configuration_get_display_wit
 
 static void test_profile_selection(void)
 {
-    profile = (kct_device_configuration_profile){
+    profile = (kct_device_configuration_profile)
+    {
         .touch_runtime_supported = true, .touch_interface = "I2C",
         .touch_i2c_data_gpio_number = 10, .touch_i2c_clock_gpio_number = 11,
         .touch_i2c_clock_frequency_hertz = 100000u, .panel_width_pixels = 480u,
         .panel_height_pixels = 272u
     };
+
     const struct
     {
         const char *name;
         kct_device_configuration_touch_selection selection;
         kct_touch_controllers_controller controller;
         uint8_t address;
-    } cases[] = {
-        {"GT911", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911, 0x14},
-        {"FT6336U", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U, 0x38},
-        {"CST816S", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S, 0x15},
-        {"CST9220", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220, 0x5a},
-        {"GENERIC", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC, 0x20}
+    } cases[] =
+    {
+        {
+            "GT911", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911, 0x14
+        },
+        {
+            "FT6336U", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U, 0x38
+        },
+        {
+            "CST816S", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S, 0x15
+        },
+        {
+            "CST9220", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220, 0x5a
+        },
+        {
+            "GENERIC", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC, 0x20
+        }
     };
+
     kct_touch_controllers_build_configuration configuration;
     for(size_t index = 0u; index < sizeof(cases) / sizeof(cases[0]); index++)
     {
@@ -171,15 +189,16 @@ int main(void)
     prepare(0x82, 0, 10);
     assert(kct_touch_controllers_gt911_read_fresh_points(&device, points, 1, &count, &fresh, 10) == ESP_OK);
     assert(fresh && count == 1 && reads == 2 && writes == 1);
-    assert(points[0].is_pressed && points[0].contact_identifier == 3 &&
-        points[0].x_position == 300 && points[0].y_position == 271 && points[0].contact_area == 288);
+    assert(points[0].is_pressed && points[0].contact_identifier == 3 && points[0].x_position == 300 &&
+        points[0].y_position == 271 && points[0].contact_area == 288);
     assert(points[1].contact_identifier == 99);
 
     // A report cannot be marked fresh after any failed transfer, including acknowledgement.
     for(unsigned failure = 1; failure <= 3; ++failure)
     {
         prepare(0x81, failure, 10);
-        assert(kct_touch_controllers_gt911_read_fresh_points(&device, points, 5, &count, &fresh, 10) == ESP_ERR_TIMEOUT);
+        assert(
+            kct_touch_controllers_gt911_read_fresh_points(&device, points, 5, &count, &fresh, 10) == ESP_ERR_TIMEOUT);
         assert(!fresh && count == 0 && reads + writes == failure);
     }
 
@@ -188,7 +207,8 @@ int main(void)
     assert(kct_touch_controllers_gt911_read_fresh_points(&device, points, 5, &count, &fresh, 0) == ESP_ERR_INVALID_ARG);
     assert(!fresh && count == 0 && reads == 0 && writes == 0);
     device.controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U;
-    assert(kct_touch_controllers_gt911_read_fresh_points(&device, points, 5, &count, &fresh, 10) == ESP_ERR_NOT_SUPPORTED);
+    assert(
+        kct_touch_controllers_gt911_read_fresh_points(&device, points, 5, &count, &fresh, 10) == ESP_ERR_NOT_SUPPORTED);
     assert(!fresh && count == 0 && reads == 0 && writes == 0);
     device.controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911;
 

@@ -43,19 +43,22 @@ void kct_lvgl_system_fps_meter_begin(kct_lvgl_system_fps_meter *meter, int64_t n
 
 void kct_lvgl_system_fps_meter_refresh_started(kct_lvgl_system_fps_meter *meter)
 {
-    if(meter != NULL) meter->rendered_in_refresh = false;
+    if(meter != NULL)
+        meter->rendered_in_refresh = false;
 }
 
 void kct_lvgl_system_fps_meter_render_started(kct_lvgl_system_fps_meter *meter)
 {
-    if(meter != NULL) meter->rendered_in_refresh = true;
+    if(meter != NULL)
+        meter->rendered_in_refresh = true;
 }
 
 void kct_lvgl_system_fps_meter_refresh_finished(kct_lvgl_system_fps_meter *meter)
 {
     if(meter != NULL && meter->rendered_in_refresh)
     {
-        if(meter->pending_frames < UINT32_MAX) ++meter->pending_frames;
+        if(meter->pending_frames < UINT32_MAX)
+            ++meter->pending_frames;
         meter->rendered_in_refresh = false;
     }
 }

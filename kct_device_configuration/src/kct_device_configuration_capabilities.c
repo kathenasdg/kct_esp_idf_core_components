@@ -1,8 +1,7 @@
 ///
 /// @file kct_device_configuration_capabilities.c
 ///
-/// @brief Central display and touch capability information, shared with YAML
-/// tools.
+/// @brief Central display and touch capability information, shared with YAML tools.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///
@@ -14,27 +13,30 @@
 
 #include "kct_device_configuration_capabilities.h"
 
-/// @note YAML profile capability is narrower than driver capability. RGB panels require additional
-/// timing and GPIO information absent from the current YAML schema.
-/// @details Each entry lists three progressively narrower interface sets: what the driver
-/// implements, what the YAML schema can describe and what can be initialised without additional
-/// panel-specific information.
+/// @note YAML profile capability is narrower than driver capability. RGB panels require additional timing and GPIO
+/// information absent from the current YAML schema.
+/// @details Each entry lists three progressively narrower interface sets: what the driver implements, what the YAML
+/// schema can describe and what can be initialised without additional panel-specific information.
 static const kct_device_configuration_display_capability
     kct_device_configuration_display_capabilities[] =
 {
-    {"NV3041A", KCT_DEVICE_CONFIGURATION_INTERFACE_SPI | KCT_DEVICE_CONFIGURATION_INTERFACE_QSPI,
+    {
+        "NV3041A", KCT_DEVICE_CONFIGURATION_INTERFACE_SPI | KCT_DEVICE_CONFIGURATION_INTERFACE_QSPI,
         KCT_DEVICE_CONFIGURATION_INTERFACE_SPI | KCT_DEVICE_CONFIGURATION_INTERFACE_QSPI,
-        KCT_DEVICE_CONFIGURATION_INTERFACE_QSPI},
+        KCT_DEVICE_CONFIGURATION_INTERFACE_QSPI
+    },
     {"ILI6485", KCT_DEVICE_CONFIGURATION_INTERFACE_SPI, KCT_DEVICE_CONFIGURATION_INTERFACE_SPI, 0u},
     {"ST7701S", KCT_DEVICE_CONFIGURATION_INTERFACE_RGB, 0u, 0u},
-    {"ST7796S", KCT_DEVICE_CONFIGURATION_INTERFACE_SPI, KCT_DEVICE_CONFIGURATION_INTERFACE_SPI,
-        KCT_DEVICE_CONFIGURATION_INTERFACE_SPI},
+    {
+        "ST7796S", KCT_DEVICE_CONFIGURATION_INTERFACE_SPI, KCT_DEVICE_CONFIGURATION_INTERFACE_SPI,
+        KCT_DEVICE_CONFIGURATION_INTERFACE_SPI
+    },
     {"ST7262", KCT_DEVICE_CONFIGURATION_INTERFACE_RGB, 0u, 0u},
     {"CO5300", KCT_DEVICE_CONFIGURATION_INTERFACE_QSPI, KCT_DEVICE_CONFIGURATION_INTERFACE_QSPI, 0u}
 };
 
-/// @details Touch addresses use seven-bit notation. A negative fixed address means the controller
-/// has no single prescribed address in this table.
+/// @details Touch addresses use seven-bit notation. A negative fixed address means the controller has no single
+/// prescribed address in this table.
 static const kct_device_configuration_touch_capability
     kct_device_configuration_touch_capabilities[] =
 {
@@ -46,12 +48,11 @@ static const kct_device_configuration_touch_capability
 };
 
 /// @brief Search the internal display capability table by name.
-/// @details Only exact names published in the table can pass; the returned entry is never allocated
-/// or copied.
+/// @details Only exact names published in the table can pass; the returned entry is never allocated or copied.
 /// @param controller_name Case-sensitive controller label.
 /// @return A capability entry or NULL.
-const kct_device_configuration_display_capability *
-    kct_device_configuration_find_display_capability(const char *controller_name)
+const kct_device_configuration_display_capability *kct_device_configuration_find_display_capability(
+    const char *controller_name)
 {
     if(controller_name == NULL)
     {
@@ -59,10 +60,10 @@ const kct_device_configuration_display_capability *
     }
 
     for(size_t index = 0u; index < sizeof(kct_device_configuration_display_capabilities) /
-        sizeof(kct_device_configuration_display_capabilities[0]); index++)
+            sizeof(kct_device_configuration_display_capabilities[0]);
+        index++)
     {
-        if(strcmp(controller_name,
-            kct_device_configuration_display_capabilities[index].controller_name) == 0)
+        if(strcmp(controller_name, kct_device_configuration_display_capabilities[index].controller_name) == 0)
         {
             return &kct_device_configuration_display_capabilities[index];
         }
@@ -72,8 +73,7 @@ const kct_device_configuration_display_capability *
 }
 
 /// @brief Map a textual bus interface onto its flag value.
-/// @details Unknown names have no flag so callers can reject an unsupported configuration with a
-/// simple bit-mask test.
+/// @details Unknown names have no flag so callers can reject an unsupported configuration with a simple bit-mask test.
 /// @param interface_name SPI, SPI4, QSPI or RGB.
 /// @return The corresponding interface flag, or zero.
 unsigned int kct_device_configuration_interface_bit(const char *interface_name)
@@ -102,8 +102,8 @@ unsigned int kct_device_configuration_interface_bit(const char *interface_name)
 }
 
 /// @brief Find the interface bit for a particular controller.
-static unsigned int kct_device_configuration_controller_interface_bit(
-    const char *controller_name, const char *interface_name)
+static unsigned int kct_device_configuration_controller_interface_bit(const char *controller_name,
+    const char *interface_name)
 {
     // Only ST7796S has the four-pin hardware SPI driver.
     if(interface_name != NULL && strcmp(interface_name, "SPI4") == 0 &&
@@ -120,17 +120,15 @@ static unsigned int kct_device_configuration_controller_interface_bit(
 /// @param controller_name Display controller.
 /// @param interface_name Requested interface.
 /// @return true if the driver capability mask includes the requested bus.
-bool kct_device_configuration_display_supports_interface(const char *controller_name,
-    const char *interface_name)
+bool kct_device_configuration_display_supports_interface(const char *controller_name, const char *interface_name)
 {
     const kct_device_configuration_display_capability *capability =
         kct_device_configuration_find_display_capability(controller_name);
 
-    const unsigned int interface_bit = kct_device_configuration_controller_interface_bit(
-        controller_name, interface_name);
+    const unsigned int interface_bit =
+        kct_device_configuration_controller_interface_bit(controller_name, interface_name);
 
-    return capability != NULL && interface_bit != 0u &&
-        (capability->driver_interfaces & interface_bit) != 0u;
+    return capability != NULL && interface_bit != 0u && (capability->driver_interfaces & interface_bit) != 0u;
 }
 
 /// @brief Check YAML schema coverage for a particular display bus.
@@ -138,55 +136,50 @@ bool kct_device_configuration_display_supports_interface(const char *controller_
 /// @param controller_name Display controller.
 /// @param interface_name Requested interface.
 /// @return true if the schema capability mask includes the bus.
-bool kct_device_configuration_display_yaml_supports_interface(const char *controller_name,
-    const char *interface_name)
+bool kct_device_configuration_display_yaml_supports_interface(const char *controller_name, const char *interface_name)
 {
     const kct_device_configuration_display_capability *capability =
         kct_device_configuration_find_display_capability(controller_name);
 
-    const unsigned int interface_bit = kct_device_configuration_controller_interface_bit(
-        controller_name, interface_name);
+    const unsigned int interface_bit =
+        kct_device_configuration_controller_interface_bit(controller_name, interface_name);
 
-    return capability != NULL && interface_bit != 0u &&
-        (capability->yaml_profile_interfaces & interface_bit) != 0u;
+    return capability != NULL && interface_bit != 0u && (capability->yaml_profile_interfaces & interface_bit) != 0u;
 }
 
 /// @brief Check the minimum configuration needed for start-up.
-/// @details Only controller and bus combinations flagged as needing no further panel-specific
-/// data are ready.
+/// @details Only controller and bus combinations flagged as needing no further panel-specific data are ready.
 /// @param controller_name Display controller.
 /// @param interface_name Requested interface.
 /// @return true when the ready-profile capability mask includes the bus.
-bool kct_device_configuration_display_profile_is_ready(const char *controller_name,
-    const char *interface_name)
+bool kct_device_configuration_display_profile_is_ready(const char *controller_name, const char *interface_name)
 {
     const kct_device_configuration_display_capability *capability =
         kct_device_configuration_find_display_capability(controller_name);
 
-    const unsigned int interface_bit = kct_device_configuration_controller_interface_bit(
-        controller_name, interface_name);
+    const unsigned int interface_bit =
+        kct_device_configuration_controller_interface_bit(controller_name, interface_name);
 
-    return capability != NULL && interface_bit != 0u &&
-        (capability->ready_profile_interfaces & interface_bit) != 0u;
+    return capability != NULL && interface_bit != 0u && (capability->ready_profile_interfaces & interface_bit) != 0u;
 }
 
 /// @brief Search for touch-controller selection and address rules.
 /// @details Controller names in lookup are case-sensitive and reference a fixed, immutable table.
 /// @param controller_name Name of the controller.
 /// @return A touch capability entry or NULL.
-const kct_device_configuration_touch_capability *
-    kct_device_configuration_find_touch_capability(const char *controller_name)
+const kct_device_configuration_touch_capability *kct_device_configuration_find_touch_capability(
+    const char *controller_name)
 {
     if(controller_name == NULL)
     {
         return NULL;
     }
 
-    for(size_t index = 0u; index < sizeof(kct_device_configuration_touch_capabilities) /
-        sizeof(kct_device_configuration_touch_capabilities[0]); index++)
+    for(size_t index = 0u; index <
+        sizeof(kct_device_configuration_touch_capabilities) / sizeof(kct_device_configuration_touch_capabilities[0]);
+        index++)
     {
-        if(strcmp(controller_name,
-            kct_device_configuration_touch_capabilities[index].controller_name) == 0)
+        if(strcmp(controller_name, kct_device_configuration_touch_capabilities[index].controller_name) == 0)
         {
             return &kct_device_configuration_touch_capabilities[index];
         }
@@ -196,8 +189,8 @@ const kct_device_configuration_touch_capability *
 }
 
 /// @brief Validate a touch I2C address against controller metadata.
-/// @details Reject addresses outside the seven-bit range. GT911 accepts two reset-selectable
-/// addresses; controllers with fixed addresses require the configured value.
+/// @details Reject addresses outside the seven-bit range. GT911 accepts two reset-selectable addresses; controllers
+/// with fixed addresses require the configured value.
 /// @param controller_name Touch controller name.
 /// @param address Seven-bit numeric address.
 /// @return true if the address is allowed.
@@ -220,13 +213,12 @@ bool kct_device_configuration_touch_address_is_valid(const char *controller_name
 }
 
 /// @brief Match a YAML touch selection to a driver controller name.
-/// @details Automatic selection is deliberately limited to the two touch controllers currently
-/// probed; other selections use the canonical names stored in the table.
+/// @details Automatic selection is deliberately limited to the two touch controllers currently probed; other selections
+/// use the canonical names stored in the table.
 /// @param selection_name Configured YAML selection.
 /// @param controller_name Exact controller name.
 /// @return true for a supported pairing.
-bool kct_device_configuration_touch_selection_matches(const char *selection_name,
-    const char *controller_name)
+bool kct_device_configuration_touch_selection_matches(const char *selection_name, const char *controller_name)
 {
     if(selection_name == NULL || controller_name == NULL)
     {
@@ -248,6 +240,5 @@ bool kct_device_configuration_touch_selection_matches(const char *selection_name
 
     return strcmp(selection_name, capability->selection_name) == 0;
 }
-
 
 // End of file.

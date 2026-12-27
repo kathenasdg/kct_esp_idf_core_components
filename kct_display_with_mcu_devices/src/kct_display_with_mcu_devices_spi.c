@@ -8,9 +8,8 @@
 /// License: GPL-3.0-or-later
 ///
 
-// Four pins drive a write-only display: clock, MOSI, CS and D/C. Reset and backlight are optional
-// separate controls. SPI mode 0 is used. SPI2 or SPI3 is owned by this display until successful
-// deinitialisation.
+// Four pins drive a write-only display: clock, MOSI, CS and D/C. Reset and backlight are optional separate controls.
+// SPI mode 0 is used. SPI2 or SPI3 is owned by this display until successful deinitialisation.
 
 #include <string.h>
 
@@ -26,9 +25,7 @@
 #include "kct_display_with_mcu_devices_serial_common.h"
 #include "kct_esp_microcontrollers.h"
 
-
-_Static_assert(KCT_SPI_CHUNK_BYTES >= 64u && KCT_SPI_CHUNK_BYTES % 4u == 0u,
-    "Invalid SPI chunk size");
+_Static_assert(KCT_SPI_CHUNK_BYTES >= 64u && KCT_SPI_CHUNK_BYTES % 4u == 0u, "Invalid SPI chunk size");
 
 enum
 {
@@ -40,8 +37,8 @@ enum
 
 /// @brief Allocate only one bounded DMA buffer before beginning a transfer.
 /// @note Short payloads use the SPI driver's inline byte storage instead.
-static esp_err_t kct_display_with_mcu_devices_spi_prepare_buffer(
-    kct_display_with_mcu_devices *display, size_t length, uint8_t **buffer, size_t *capacity)
+static esp_err_t kct_display_with_mcu_devices_spi_prepare_buffer(kct_display_with_mcu_devices *display, size_t length,
+    uint8_t **buffer, size_t *capacity)
 {
     *buffer = NULL;
     *capacity = 0u;
@@ -59,10 +56,9 @@ static esp_err_t kct_display_with_mcu_devices_spi_prepare_buffer(
     }
 
     const uint32_t capabilities = MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA;
-    const size_t preferred = KCT_SPI_REUSE_BUFFER ? KCT_SPI_CHUNK_BYTES :
-        (length < KCT_SPI_CHUNK_BYTES ? length : KCT_SPI_CHUNK_BYTES);
-    const size_t minimum = length > KCT_SPI_CHUNK_BYTES ?
-        KCT_SPI_LARGE_MINIMUM_BYTES : KCT_SPI_MINIMUM_BYTES;
+    const size_t preferred =
+        KCT_SPI_REUSE_BUFFER ? KCT_SPI_CHUNK_BYTES : (length < KCT_SPI_CHUNK_BYTES ? length : KCT_SPI_CHUNK_BYTES);
+    const size_t minimum = length > KCT_SPI_CHUNK_BYTES ? KCT_SPI_LARGE_MINIMUM_BYTES : KCT_SPI_MINIMUM_BYTES;
     const kct_esp_microcontrollers_adaptive_buffer_request request =
     {
         .preferred_bytes = preferred,
@@ -71,8 +67,7 @@ static esp_err_t kct_display_with_mcu_devices_spi_prepare_buffer(
         .free_reserve_bytes = KCT_SPI_MEMORY_RESERVE_BYTES
     };
 
-    esp_err_t result = kct_esp_microcontrollers_choose_adaptive_buffer_size(
-        heap_caps_get_free_size(capabilities),
+    esp_err_t result = kct_esp_microcontrollers_choose_adaptive_buffer_size(heap_caps_get_free_size(capabilities),
         heap_caps_get_largest_free_block(capabilities), &request, capacity);
 
     if(result != ESP_OK)
@@ -103,8 +98,8 @@ static esp_err_t kct_display_with_mcu_devices_spi_prepare_buffer(
 /// @brief Send bytes with CS held until the last chunk.
 /// @note The SPI bus must already be acquired by this task.
 static esp_err_t kct_display_with_mcu_devices_spi_send_locked(kct_display_with_mcu_devices *display,
-    const uint8_t *bytes, size_t length, bool fill, uint16_t colour, uint8_t *buffer,
-    size_t capacity, const uint16_t *pixels)
+    const uint8_t *bytes, size_t length, bool fill, uint16_t colour, uint8_t *buffer, size_t capacity,
+    const uint16_t *pixels)
 {
     size_t offset = 0u;
     size_t bytes_since_yield = 0u;
@@ -135,17 +130,17 @@ static esp_err_t kct_display_with_mcu_devices_spi_send_locked(kct_display_with_m
             for(size_t byte_index = 0u; byte_index < chunk; byte_index++)
             {
                 transaction.tx_data[byte_index] = fill ?
-                    ((offset + byte_index) & 1u ? (uint8_t)colour : (uint8_t)(colour >> 8u)) : pixels != NULL
-                        ? (uint8_t)(pixels[(offset + byte_index) / 2u] >> (((offset + byte_index) & 1u) ? 0u : 8u)) :
-                        bytes[offset + byte_index];
+                    ((offset + byte_index) & 1u ? (uint8_t)colour : (uint8_t)(colour >> 8u)) :
+                    pixels != NULL ?
+                    (uint8_t)(pixels[(offset + byte_index) / 2u] >> (((offset + byte_index) & 1u) ? 0u : 8u)) :
+                    bytes[offset + byte_index];
             }
         }
         else
         {
             if(pixels != NULL)
             {
-                kct_display_with_mcu_devices_serial_common_convert_rgb565(buffer,
-                    pixels + offset / 2u, chunk / 2u);
+                kct_display_with_mcu_devices_serial_common_convert_rgb565(buffer, pixels + offset / 2u, chunk / 2u);
             }
             else if(!fill)
             {
@@ -173,8 +168,8 @@ static esp_err_t kct_display_with_mcu_devices_spi_send_locked(kct_display_with_m
 }
 
 /// @brief Send one command and its optional payload while CS stays asserted.
-esp_err_t kct_display_with_mcu_devices_spi_write_command(kct_display_with_mcu_devices *display,
-    uint8_t command, const uint8_t *data, size_t length)
+esp_err_t kct_display_with_mcu_devices_spi_write_command(kct_display_with_mcu_devices *display, uint8_t command,
+    const uint8_t *data, size_t length)
 {
     if(display == NULL || display->qspi_device == NULL || (length > 0u && data == NULL))
     {
@@ -183,8 +178,7 @@ esp_err_t kct_display_with_mcu_devices_spi_write_command(kct_display_with_mcu_de
 
     uint8_t *buffer = NULL;
     size_t capacity = 0u;
-    esp_err_t result = kct_display_with_mcu_devices_spi_prepare_buffer(display, length, &buffer,
-        &capacity);
+    esp_err_t result = kct_display_with_mcu_devices_spi_prepare_buffer(display, length, &buffer, &capacity);
     if(result != ESP_OK)
     {
         return result;
@@ -197,8 +191,7 @@ esp_err_t kct_display_with_mcu_devices_spi_write_command(kct_display_with_mcu_de
         if(result == ESP_OK)
         {
             spi_transaction_t transaction = {0};
-            transaction.flags = SPI_TRANS_USE_TXDATA |
-                (length > 0u ? SPI_TRANS_CS_KEEP_ACTIVE : 0u);
+            transaction.flags = SPI_TRANS_USE_TXDATA | (length > 0u ? SPI_TRANS_CS_KEEP_ACTIVE : 0u);
             transaction.length = 8u;
             transaction.tx_data[0] = command;
             result = spi_device_polling_transmit(display->qspi_device, &transaction);
@@ -209,8 +202,8 @@ esp_err_t kct_display_with_mcu_devices_spi_write_command(kct_display_with_mcu_de
             result = gpio_set_level(display->configuration.data_command_gpio_number, 1);
             if(result == ESP_OK)
             {
-                result = kct_display_with_mcu_devices_spi_send_locked(display, data, length,
-                    false, 0u, buffer, capacity, NULL);
+                result = kct_display_with_mcu_devices_spi_send_locked(display, data, length, false, 0u, buffer,
+                    capacity, NULL);
             }
         }
         spi_device_release_bus(display->qspi_device);
@@ -228,8 +221,7 @@ esp_err_t kct_display_with_mcu_devices_spi_write_command(kct_display_with_mcu_de
 static esp_err_t kct_display_with_mcu_devices_spi_data_or_fill(kct_display_with_mcu_devices *display,
     const uint8_t *data, size_t length, bool fill, uint16_t colour, const uint16_t *pixels)
 {
-    if(display == NULL || display->qspi_device == NULL ||
-        (!fill && length > 0u && data == NULL && pixels == NULL))
+    if(display == NULL || display->qspi_device == NULL || (!fill && length > 0u && data == NULL && pixels == NULL))
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -241,8 +233,7 @@ static esp_err_t kct_display_with_mcu_devices_spi_data_or_fill(kct_display_with_
 
     uint8_t *buffer = NULL;
     size_t capacity = 0u;
-    esp_err_t result = kct_display_with_mcu_devices_spi_prepare_buffer(display, length, &buffer,
-        &capacity);
+    esp_err_t result = kct_display_with_mcu_devices_spi_prepare_buffer(display, length, &buffer, &capacity);
     if(result != ESP_OK)
     {
         return result;
@@ -254,8 +245,8 @@ static esp_err_t kct_display_with_mcu_devices_spi_data_or_fill(kct_display_with_
         result = gpio_set_level(display->configuration.data_command_gpio_number, 1);
         if(result == ESP_OK)
         {
-            result = kct_display_with_mcu_devices_spi_send_locked(display, data, length, fill,
-                colour, buffer, capacity, pixels);
+            result = kct_display_with_mcu_devices_spi_send_locked(display, data, length, fill, colour, buffer, capacity,
+                pixels);
         }
         spi_device_release_bus(display->qspi_device);
     }
@@ -268,14 +259,14 @@ static esp_err_t kct_display_with_mcu_devices_spi_data_or_fill(kct_display_with_
     return result;
 }
 
-esp_err_t kct_display_with_mcu_devices_spi_write_data(kct_display_with_mcu_devices *display,
-    const uint8_t *data, size_t length)
+esp_err_t kct_display_with_mcu_devices_spi_write_data(kct_display_with_mcu_devices *display, const uint8_t *data,
+    size_t length)
 {
     return kct_display_with_mcu_devices_spi_data_or_fill(display, data, length, false, 0u, NULL);
 }
 
-esp_err_t kct_display_with_mcu_devices_spi_fill_pixels(kct_display_with_mcu_devices *display,
-    uint16_t colour, uint32_t pixels)
+esp_err_t kct_display_with_mcu_devices_spi_fill_pixels(kct_display_with_mcu_devices *display, uint16_t colour,
+    uint32_t pixels)
 {
     if((uint64_t)pixels * 2u > SIZE_MAX)
     {
@@ -285,8 +276,8 @@ esp_err_t kct_display_with_mcu_devices_spi_fill_pixels(kct_display_with_mcu_devi
     return kct_display_with_mcu_devices_spi_data_or_fill(display, NULL, (size_t)pixels * 2u, true, colour, NULL);
 }
 
-esp_err_t kct_display_with_mcu_devices_spi_write_rgb565(kct_display_with_mcu_devices *display,
-    const uint16_t *pixels, size_t count)
+esp_err_t kct_display_with_mcu_devices_spi_write_rgb565(kct_display_with_mcu_devices *display, const uint16_t *pixels,
+    size_t count)
 {
     if(pixels == NULL || count > SIZE_MAX / 2u)
     {
@@ -300,8 +291,7 @@ esp_err_t kct_display_with_mcu_devices_spi_write_rgb565(kct_display_with_mcu_dev
 esp_err_t kct_display_with_mcu_devices_spi_initialize(kct_display_with_mcu_devices *display)
 {
     // The D/C line must start in data mode before attaching the SPI device.
-    esp_err_t result = gpio_set_direction(
-        display->configuration.data_command_gpio_number, GPIO_MODE_OUTPUT);
+    esp_err_t result = gpio_set_direction(display->configuration.data_command_gpio_number, GPIO_MODE_OUTPUT);
     if(result != ESP_OK)
     {
         return result;
@@ -327,8 +317,8 @@ esp_err_t kct_display_with_mcu_devices_spi_deinitialize(kct_display_with_mcu_dev
 {
     esp_err_t first_error = kct_display_with_mcu_devices_serial_common_disable_backlight(display);
 
-    // Release the SPI device and bus before returning serial-control GPIOs to their reset state.
-    // A bus error is a fatal cleanup failure.
+    // Release the SPI device and bus before returning serial-control GPIOs to their reset state. A bus error is a fatal
+    // cleanup failure.
     esp_err_t result = kct_display_with_mcu_devices_serial_common_close_bus(display);
     if(result != ESP_OK)
     {
@@ -350,8 +340,7 @@ esp_err_t kct_display_with_mcu_devices_spi_deinitialize(kct_display_with_mcu_dev
         display->configuration.backlight_gpio_number : GPIO_NUM_NC
     };
 
-    for(size_t pin_index = 0u;
-        pin_index < sizeof(owned_gpio_numbers) / sizeof(owned_gpio_numbers[0]); pin_index++)
+    for(size_t pin_index = 0u; pin_index < sizeof(owned_gpio_numbers) / sizeof(owned_gpio_numbers[0]); pin_index++)
     {
         if(owned_gpio_numbers[pin_index] == GPIO_NUM_NC)
         {
@@ -377,8 +366,8 @@ esp_err_t kct_display_with_mcu_devices_spi_async_validate(kct_display_with_mcu_d
 esp_err_t kct_display_with_mcu_devices_spi_async_submit(kct_display_with_mcu_devices *display,
     const uint8_t *wire_pixels, size_t wire_bytes, kct_display_with_mcu_devices_transfer *transfer)
 {
-    // RAMWR has completed with CS released, as in the synchronous drawing path.
-    // Keep D/C high until the queued payload is collected under the public API lock.
+    // RAMWR has completed with CS released, as in the synchronous drawing path. Keep D/C high until the queued payload
+    // is collected under the public API lock.
     esp_err_t result = gpio_set_level(display->configuration.data_command_gpio_number, 1);
     if(result != ESP_OK)
     {
@@ -398,8 +387,7 @@ esp_err_t kct_display_with_mcu_devices_spi_async_submit(kct_display_with_mcu_dev
     return kct_display_with_mcu_devices_serial_common_async_queue(display, transfer);
 }
 
-esp_err_t kct_display_with_mcu_devices_spi_async_wait(kct_display_with_mcu_devices *display,
-    TickType_t timeout_ticks)
+esp_err_t kct_display_with_mcu_devices_spi_async_wait(kct_display_with_mcu_devices *display, TickType_t timeout_ticks)
 {
     return kct_display_with_mcu_devices_serial_common_async_wait(display, timeout_ticks);
 }

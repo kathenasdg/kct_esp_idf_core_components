@@ -10,8 +10,8 @@
 #
 # Persistent storage: SPI microSD and optional USB OTG mass storage.
 #
-# USB Host MSC is a managed, optional dependency on USB OTG-capable targets.
-# Other ESP chips retain working SD-card support without a USB Host driver.
+# USB Host MSC is a managed, optional dependency on USB OTG-capable targets. Other ESP chips retain working SD-card
+# support without a USB Host driver.
 
 set(kct_storage_sources
     "src/kct_storage_controllers.c"

@@ -27,26 +27,22 @@ static esp_err_t kct_esp_microcontrollers_wireless_check_disabled(
     return ESP_OK;
 }
 
-esp_err_t kct_esp_microcontrollers_check_wifi(
-    kct_esp_microcontrollers_wireless_information *information)
+esp_err_t kct_esp_microcontrollers_check_wifi(kct_esp_microcontrollers_wireless_information *information)
 {
     return kct_esp_microcontrollers_wireless_check_disabled(information);
 }
 
-esp_err_t kct_esp_microcontrollers_check_bluetooth_classic(
-    kct_esp_microcontrollers_wireless_information *information)
+esp_err_t kct_esp_microcontrollers_check_bluetooth_classic(kct_esp_microcontrollers_wireless_information *information)
 {
     return kct_esp_microcontrollers_wireless_check_disabled(information);
 }
 
-esp_err_t kct_esp_microcontrollers_check_bluetooth_ble(
-    kct_esp_microcontrollers_wireless_information *information)
+esp_err_t kct_esp_microcontrollers_check_bluetooth_ble(kct_esp_microcontrollers_wireless_information *information)
 {
     return kct_esp_microcontrollers_wireless_check_disabled(information);
 }
 
-const char *kct_esp_microcontrollers_get_wireless_status_name(
-    kct_esp_microcontrollers_wireless_status status)
+const char *kct_esp_microcontrollers_get_wireless_status_name(kct_esp_microcontrollers_wireless_status status)
 {
     if(status == KCT_ESP_MICROCONTROLLERS_WIRELESS_NOT_BUILT)
     {
@@ -57,8 +53,7 @@ const char *kct_esp_microcontrollers_get_wireless_status_name(
 }
 
 /// @brief Return a disabled result when all wireless checks are omitted.
-esp_err_t kct_esp_microcontrollers_inspect_esp_now(
-    kct_esp_microcontrollers_esp_now_snapshot *snapshot)
+esp_err_t kct_esp_microcontrollers_inspect_esp_now(kct_esp_microcontrollers_esp_now_snapshot *snapshot)
 {
     if(snapshot == NULL)
     {

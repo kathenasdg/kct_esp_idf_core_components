@@ -13,8 +13,7 @@
 #include "kct_mcu_development_devices.h"
 
 /// @brief Keep configuration and runtime information separate.
-esp_err_t kct_mcu_development_devices_inspect_esp_now(
-    kct_mcu_development_devices_esp_now_snapshot *report)
+esp_err_t kct_mcu_development_devices_inspect_esp_now(kct_mcu_development_devices_esp_now_snapshot *report)
 {
     if(report == NULL)
     {
@@ -23,22 +22,21 @@ esp_err_t kct_mcu_development_devices_inspect_esp_now(
 
     memset(report, 0, sizeof(*report));
 
-    const kct_device_configuration_mcu_development_devices_build_configuration
-        *profile = kct_device_configuration_get_mcu_development_devices_build_profile();
+    const kct_device_configuration_mcu_development_devices_build_configuration *profile =
+        kct_device_configuration_get_mcu_development_devices_build_profile();
     if(profile == NULL)
     {
         return ESP_ERR_INVALID_STATE;
     }
     report->configured_support = profile->esp_now_support;
 
-    // The profile only describes expected hardware. It must not claim that Wi-Fi or ESP-NOW is
-    // running, even on a known ESP32-S3 board.
+    // The profile only describes expected hardware. It must not claim that Wi-Fi or ESP-NOW is running, even on a known
+    // ESP32-S3 board.
     return kct_esp_microcontrollers_inspect_esp_now(&report->runtime);
 }
 
 /// @brief Translate a YAML board capability into plain English.
-const char *kct_mcu_development_devices_describe_esp_now_support(
-    kct_mcu_development_devices_esp_now_support support)
+const char *kct_mcu_development_devices_describe_esp_now_support(kct_mcu_development_devices_esp_now_support support)
 {
     switch(support)
     {

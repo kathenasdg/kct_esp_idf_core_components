@@ -14,8 +14,8 @@
 #include "kct_display_with_mcu_devices_chip.h"
 
 /// @brief Send a 16-clock frame containing a register address and value.
-/// @note ST7262 uses seven address bits and one data byte, not the ST7701S nine-bit command/data
-/// framing. CS stays low for 16 clocks.
+/// @note ST7262 uses seven address bits and one data byte, not the ST7701S nine-bit command/data framing. CS stays low
+/// for 16 clocks.
 /// @param display Prepared RGB display, before starting scanout.
 /// @param register_address Seven-bit ST7262 register address.
 /// @param data_bytes Pointer to the one-byte register value.
@@ -42,8 +42,7 @@ esp_err_t kct_display_with_mcu_devices_st7262_write_command(kct_display_with_mcu
     for(uint8_t bit_position = 0u; bit_position < 16u && result == ESP_OK; bit_position++)
     {
         const uint32_t signal_level = (register_frame & (0x8000u >> bit_position)) != 0u ? 1u : 0u;
-        result = gpio_set_level(configuration->clock_gpio_number,
-            configuration->st7701s_spi_falling_edge ? 1u : 0u);
+        result = gpio_set_level(configuration->clock_gpio_number, configuration->st7701s_spi_falling_edge ? 1u : 0u);
         if(result == ESP_OK)
         {
             result = gpio_set_level(configuration->data_gpio_number, signal_level);
@@ -56,8 +55,8 @@ esp_err_t kct_display_with_mcu_devices_st7262_write_command(kct_display_with_mcu
 
         if(result == ESP_OK)
         {
-            result = gpio_set_level(configuration->clock_gpio_number,
-                configuration->st7701s_spi_falling_edge ? 0u : 1u);
+            result =
+                gpio_set_level(configuration->clock_gpio_number, configuration->st7701s_spi_falling_edge ? 0u : 1u);
         }
 
         if(result == ESP_OK && configuration->clock_half_period_microseconds != 0u)
@@ -87,8 +86,7 @@ esp_err_t kct_display_with_mcu_devices_st7262_validate_configuration(
         return ESP_ERR_INVALID_ARG;
     }
 
-    if(configuration->bus != KCT_DISPLAY_WITH_MCU_DEVICES_BUS_RGB ||
-        configuration->colour_inversion_enabled ||
+    if(configuration->bus != KCT_DISPLAY_WITH_MCU_DEVICES_BUS_RGB || configuration->colour_inversion_enabled ||
         configuration->initialization_command_count == 0u ||
         configuration->rotation != KCT_DISPLAY_WITH_MCU_DEVICES_ROTATION_ZERO)
     {

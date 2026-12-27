@@ -24,8 +24,7 @@ esp_err_t kct_storage_controllers_usb_initialize(kct_storage_controllers_usb *st
 }
 
 /// @brief Reject USB Host setup on a chip without the required peripheral.
-esp_err_t kct_storage_controllers_usb_initialize_with_configuration(
-    kct_storage_controllers_usb *storage,
+esp_err_t kct_storage_controllers_usb_initialize_with_configuration(kct_storage_controllers_usb *storage,
     const kct_storage_controllers_usb_configuration *configuration)
 {
     if(storage == NULL || configuration == NULL)
@@ -37,8 +36,7 @@ esp_err_t kct_storage_controllers_usb_initialize_with_configuration(
 }
 
 /// @brief USB Host is permanently stopped on this target.
-kct_storage_controllers_usb_status kct_storage_controllers_usb_get_status(
-    kct_storage_controllers_usb *storage)
+kct_storage_controllers_usb_status kct_storage_controllers_usb_get_status(kct_storage_controllers_usb *storage)
 {
     if(storage != NULL)
     {
@@ -101,8 +99,8 @@ esp_err_t kct_storage_controllers_usb_write_text(kct_storage_controllers_usb *st
 }
 
 /// @brief Reject USB reads without a USB Host peripheral.
-esp_err_t kct_storage_controllers_usb_read_text(kct_storage_controllers_usb *storage,
-    const char *filename, char *contents, size_t capacity)
+esp_err_t kct_storage_controllers_usb_read_text(kct_storage_controllers_usb *storage, const char *filename,
+    char *contents, size_t capacity)
 {
     if(storage == NULL || filename == NULL || contents == NULL || capacity == 0u)
     {

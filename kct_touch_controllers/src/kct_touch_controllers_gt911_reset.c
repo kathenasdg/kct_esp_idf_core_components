@@ -16,13 +16,11 @@
 
 #include "kct_touch_controllers.h"
 
-esp_err_t kct_touch_controllers_gt911_prepare(gpio_num_t reset_gpio_number,
-    gpio_num_t interrupt_gpio_number, uint8_t i2c_address)
+esp_err_t kct_touch_controllers_gt911_prepare(gpio_num_t reset_gpio_number, gpio_num_t interrupt_gpio_number,
+    uint8_t i2c_address)
 {
-    if((i2c_address != 0x5Du && i2c_address != 0x14u) ||
-        !GPIO_IS_VALID_OUTPUT_GPIO(reset_gpio_number) ||
-        !GPIO_IS_VALID_OUTPUT_GPIO(interrupt_gpio_number) ||
-        reset_gpio_number == interrupt_gpio_number)
+    if((i2c_address != 0x5Du && i2c_address != 0x14u) || !GPIO_IS_VALID_OUTPUT_GPIO(reset_gpio_number) ||
+        !GPIO_IS_VALID_OUTPUT_GPIO(interrupt_gpio_number) || reset_gpio_number == interrupt_gpio_number)
     {
         return ESP_ERR_INVALID_ARG;
     }

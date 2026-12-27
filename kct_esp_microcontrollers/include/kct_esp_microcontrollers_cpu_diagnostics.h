@@ -27,13 +27,11 @@ typedef struct
 } kct_esp_microcontrollers_cpu_diagnostics;
 
 /// @brief Capture the idle task runtime for each core and compute interval load.
-/// @details First successful sample establishes a baseline (interval_valid is false). Subsequent
-/// samples report busy time in parts per thousand, not task affinity. Sample at intervals of around
-/// one second, from a single task; never from an ISR. Requires FreeRTOS trace facility and runtime
-/// statistics. Disabled builds return ESP_ERR_NOT_SUPPORTED. On counter wrap or an inconsistent
-/// snapshot, rebaseline. The temporary task snapshot prefers PSRAM by default; set
+/// @details First successful sample establishes a baseline (interval_valid is false). Subsequent samples report busy
+/// time in parts per thousand, not task affinity. Sample at intervals of around one second, from a single task; never
+/// from an ISR. Requires FreeRTOS trace facility and runtime statistics. Disabled builds return ESP_ERR_NOT_SUPPORTED.
+/// On counter wrap or an inconsistent snapshot, rebaseline. The temporary task snapshot prefers PSRAM by default; set
 /// KCT_CPU_DIAGNOSTICS_PSRAM_FIRST to OFF to use the ordinary allocator instead.
-esp_err_t kct_esp_microcontrollers_sample_cpu_diagnostics(
-    kct_esp_microcontrollers_cpu_diagnostics *diagnostics);
+esp_err_t kct_esp_microcontrollers_sample_cpu_diagnostics(kct_esp_microcontrollers_cpu_diagnostics *diagnostics);
 
 // End of file.

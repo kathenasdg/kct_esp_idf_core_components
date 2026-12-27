@@ -57,8 +57,8 @@ esp_err_t kct_storage_controllers_write_text(const kct_storage_controllers *stor
 }
 
 /// @brief Use the optional staged-write path without additional state.
-esp_err_t kct_storage_controllers_write_text_staged(const kct_storage_controllers *storage,
-    const char *filename, const char *contents)
+esp_err_t kct_storage_controllers_write_text_staged(const kct_storage_controllers *storage, const char *filename,
+    const char *contents)
 {
     if(storage == NULL)
     {
@@ -92,16 +92,14 @@ const char *kct_storage_controllers_get_mount_point(const kct_storage_controller
 }
 
 /// @brief Get the mounted/unmounted state of the SD-card backend.
-kct_storage_controllers_sdcard_status kct_storage_controllers_get_status(
-    const kct_storage_controllers *storage)
+kct_storage_controllers_sdcard_status kct_storage_controllers_get_status(const kct_storage_controllers *storage)
 {
     return kct_storage_controllers_sdcard_get_status(storage != NULL ? &storage->sdcard : NULL);
 }
 
 /// @brief Open a file for binary streaming through the simple storage API.
-esp_err_t kct_storage_controllers_stream_open(kct_storage_controllers *storage,
-    kct_storage_controllers_stream *stream, const char *filename,
-    kct_storage_controllers_stream_mode mode)
+esp_err_t kct_storage_controllers_stream_open(kct_storage_controllers *storage, kct_storage_controllers_stream *stream,
+    const char *filename, kct_storage_controllers_stream_mode mode)
 {
     if(storage == NULL)
     {
@@ -112,15 +110,15 @@ esp_err_t kct_storage_controllers_stream_open(kct_storage_controllers *storage,
 }
 
 /// @brief Read data from an open stream.
-esp_err_t kct_storage_controllers_stream_read(kct_storage_controllers_stream *stream,
-    uint8_t *data, size_t capacity, size_t *bytes_read)
+esp_err_t kct_storage_controllers_stream_read(kct_storage_controllers_stream *stream, uint8_t *data, size_t capacity,
+    size_t *bytes_read)
 {
     return kct_storage_controllers_sdcard_stream_read(stream, data, capacity, bytes_read);
 }
 
 /// @brief Write data to an open stream.
-esp_err_t kct_storage_controllers_stream_write(kct_storage_controllers_stream *stream,
-    const uint8_t *data, size_t length)
+esp_err_t kct_storage_controllers_stream_write(kct_storage_controllers_stream *stream, const uint8_t *data,
+    size_t length)
 {
     return kct_storage_controllers_sdcard_stream_write(stream, data, length);
 }

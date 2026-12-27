@@ -40,8 +40,8 @@ target_include_directories(${COMPONENT_LIB} PRIVATE
 
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/kct_graphics_configuration.cmake")
 kct_graphics_apply_optimisation(${COMPONENT_LIB})
-# Apply the same profile to the managed LVGL library before any explicit graphics override.
-# Read the requested property from the ESP-IDF component registry.
+# Apply the same profile to the managed LVGL library before any explicit graphics override. Read the requested property
+# from the ESP-IDF component registry.
 idf_component_get_property(_kct_lvgl_library lvgl__lvgl COMPONENT_LIB)
 kct_apply_build_profile(${_kct_lvgl_library})
 kct_graphics_configure_lvgl(${_kct_lvgl_library})

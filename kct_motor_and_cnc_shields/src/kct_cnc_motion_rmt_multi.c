@@ -45,8 +45,8 @@ static esp_err_t kct_cnc_motion_hardware_stop(kct_cnc_motion *motion, esp_err_t 
 static esp_err_t kct_cnc_motion_hardware_close(kct_cnc_motion_hardware_group *group)
 {
     esp_err_t result = ESP_OK;
-    // Disable all channels before removing synchronisation. In particular, a partially submitted
-    // group must not be released to start independently.
+    // Disable all channels before removing synchronisation. In particular, a partially submitted group must not be
+    // released to start independently.
     for(size_t index = 0u; index < group->count; index++)
     {
         if(group->enabled[index])
@@ -201,9 +201,8 @@ static esp_err_t kct_cnc_motion_hardware_open(kct_cnc_motion_hardware_group *gro
 }
 
 /// @brief Generate one bounded coordination tick without busy-waiting for pulse timing.
-static esp_err_t kct_cnc_motion_hardware_tick(kct_cnc_motion *motion,
-    kct_cnc_motion_hardware_group *group, uint32_t ticks, uint32_t high, uint32_t period,
-    bool restart)
+static esp_err_t kct_cnc_motion_hardware_tick(kct_cnc_motion *motion, kct_cnc_motion_hardware_group *group,
+    uint32_t ticks, uint32_t high, uint32_t period, bool restart)
 {
     // Check every participating axis before admitting any pulse for this tick.
     for(size_t index = 0u; index < group->count; index++)
@@ -218,7 +217,8 @@ static esp_err_t kct_cnc_motion_hardware_tick(kct_cnc_motion *motion,
     if(restart && group->synchronization != NULL)
     {
         esp_err_t result = rmt_sync_reset(group->synchronization);
-        if(result != ESP_OK) return result;
+        if(result != ESP_OK)
+            return result;
     }
 
     const rmt_transmit_config_t configuration =
@@ -239,9 +239,9 @@ static esp_err_t kct_cnc_motion_hardware_tick(kct_cnc_motion *motion,
         {
             group->step_errors[index] -= ticks;
         }
-    
-        // Even an idle axis must submit a same-duration, entirely low symbol,
-        // otherwise the hardware synchronisation manager cannot start the group.
+
+        // Even an idle axis must submit a same-duration, entirely low symbol, otherwise the hardware synchronisation
+        // manager cannot start the group.
         group->symbols[index] = (rmt_symbol_word_t)
         {
             .level0 = step ? 1u : 0u,
@@ -250,8 +250,8 @@ static esp_err_t kct_cnc_motion_hardware_tick(kct_cnc_motion *motion,
             .duration1 = period - high
         };
 
-        esp_err_t result = rmt_transmit(group->channels[index], group->encoders[index],
-            &group->symbols[index], sizeof(group->symbols[index]), &configuration);
+        esp_err_t result = rmt_transmit(group->channels[index], group->encoders[index], &group->symbols[index],
+            sizeof(group->symbols[index]), &configuration);
         if(result != ESP_OK)
         {
             return result;
@@ -272,16 +272,15 @@ static esp_err_t kct_cnc_motion_hardware_tick(kct_cnc_motion *motion,
 }
 
 static esp_err_t kct_cnc_motion_hardware_run(kct_cnc_motion *motion, const int32_t signed_steps[4],
-    uint32_t starting_period_microseconds, uint32_t running_period_microseconds, size_t ramp_steps,
-    size_t minimum_axes)
+    uint32_t starting_period_microseconds, uint32_t running_period_microseconds, size_t ramp_steps, size_t minimum_axes)
 {
     if(motion == NULL || signed_steps == NULL)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    if(motion->shield == NULL || !motion->armed || motion->fault_latched ||
-        motion->hardware_cleanup_failed || motion->hardware_group != NULL)
+    if(motion->shield == NULL || !motion->armed || motion->fault_latched || motion->hardware_cleanup_failed ||
+        motion->hardware_group != NULL)
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -289,8 +288,7 @@ static esp_err_t kct_cnc_motion_hardware_run(kct_cnc_motion *motion, const int32
     const kct_cnc_shield_configuration *shield = &motion->shield->configuration;
     const uint32_t high = shield->step_pulse_high_microseconds;
     if(high == 0u || running_period_microseconds <= high ||
-        running_period_microseconds > starting_period_microseconds ||
-        starting_period_microseconds > 32767u)
+        running_period_microseconds > starting_period_microseconds || starting_period_microseconds > 32767u)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -316,8 +314,7 @@ static esp_err_t kct_cnc_motion_hardware_run(kct_cnc_motion *motion, const int32
         }
 
         if(!axes[axis]->axis_enabled || !motion->direction_selected[axis] ||
-            motion->direction_positive[axis] != (steps > 0) ||
-            !GPIO_IS_VALID_OUTPUT_GPIO(axes[axis]->step_gpio_number))
+            motion->direction_positive[axis] != (steps > 0) || !GPIO_IS_VALID_OUTPUT_GPIO(axes[axis]->step_gpio_number))
         {
             return ESP_ERR_INVALID_STATE;
         }
@@ -334,7 +331,8 @@ static esp_err_t kct_cnc_motion_hardware_run(kct_cnc_motion *motion, const int32
         initial.step_counts[index] = count;
         for(size_t prior = 0u; prior < index; prior++)
         {
-            if(initial.pins[prior] == initial.pins[index]) return ESP_ERR_INVALID_ARG;
+            if(initial.pins[prior] == initial.pins[index])
+                return ESP_ERR_INVALID_ARG;
         }
     }
 
@@ -346,12 +344,13 @@ static esp_err_t kct_cnc_motion_hardware_run(kct_cnc_motion *motion, const int32
     for(size_t index = 0u; index < initial.count; index++)
     {
         esp_err_t result = kct_cnc_motion_check_step(motion, initial.axes[index]);
-        if(result != ESP_OK) return kct_cnc_motion_hardware_stop(motion, result);
+        if(result != ESP_OK)
+            return kct_cnc_motion_hardware_stop(motion, result);
     }
 
     // The RMT copy encoder can run in an ISR even when flash cache is disabled.
-    kct_cnc_motion_hardware_group *group = (void *)heap_caps_malloc(sizeof(*group),
-        MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    kct_cnc_motion_hardware_group *group =
+        (void *)heap_caps_malloc(sizeof(*group), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     if(group == NULL)
     {
         return kct_cnc_motion_hardware_stop(motion, ESP_ERR_NO_MEM);
@@ -402,15 +401,15 @@ static esp_err_t kct_cnc_motion_hardware_run(kct_cnc_motion *motion, const int32
 esp_err_t kct_cnc_motion_run_hardware_line(kct_cnc_motion *motion, const int32_t signed_steps[4],
     uint32_t starting_period_microseconds, uint32_t running_period_microseconds, size_t ramp_steps)
 {
-    return kct_cnc_motion_hardware_run(motion, signed_steps, starting_period_microseconds,
-        running_period_microseconds, ramp_steps, 2u);
+    return kct_cnc_motion_hardware_run(motion, signed_steps, starting_period_microseconds, running_period_microseconds,
+        ramp_steps, 2u);
 }
 
 esp_err_t kct_cnc_motion_run_hardware_steps(kct_cnc_motion *motion, kct_cnc_axis axis, size_t steps,
     uint32_t period_microseconds)
 {
-    if(motion == NULL || motion->shield == NULL || axis < KCT_CNC_AXIS_X || axis > KCT_CNC_AXIS_A ||
-        steps == 0u || steps > 10000u)
+    if(motion == NULL || motion->shield == NULL || axis < KCT_CNC_AXIS_X || axis > KCT_CNC_AXIS_A || steps == 0u ||
+        steps > 10000u)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -418,8 +417,7 @@ esp_err_t kct_cnc_motion_run_hardware_steps(kct_cnc_motion *motion, kct_cnc_axis
     int32_t signed_steps[4] = {0};
     signed_steps[axis] = motion->direction_positive[axis] ? (int32_t)steps : -(int32_t)steps;
 
-    return kct_cnc_motion_hardware_run(motion, signed_steps, period_microseconds,
-        period_microseconds, 0u, 1u);
+    return kct_cnc_motion_hardware_run(motion, signed_steps, period_microseconds, period_microseconds, 0u, 1u);
 }
 
 // End of file.

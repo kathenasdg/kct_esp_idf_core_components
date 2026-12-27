@@ -21,20 +21,19 @@ enum
 };
 
 /// @brief Save a small value to the default NVS flash partition.
-/// @details Two copies protect the previous valid value during an interrupted write. Call only from
-/// one task at a time for a given namespace. Never erase the NVS partition automatically after a
-/// write or startup error. Unexpected slot read errors abort the save without writing.
+/// @details Two copies protect the previous valid value during an interrupted write. Call only from one task at a time
+/// for a given namespace. Never erase the NVS partition automatically after a write or startup error. Unexpected slot
+/// read errors abort the save without writing.
 /// @param namespace_name A short name (at most 15 characters) for this value.
 /// @param data Caller-owned bytes, at most 128.
 /// @param length Number of bytes to store.
-esp_err_t kct_storage_controllers_settings_save(const char *namespace_name, const uint8_t *data,
-    size_t length);
+esp_err_t kct_storage_controllers_settings_save(const char *namespace_name, const uint8_t *data, size_t length);
 
 /// @brief Load the newest valid copy without allocating memory.
-/// @details A missing or corrupt pair returns ESP_ERR_NOT_FOUND. The output is unchanged if the
-/// buffer is too small; length still reports the size. Unexpected NVS read errors are returned
-/// rather than treating an unreadable copy as missing.
-esp_err_t kct_storage_controllers_settings_load(const char *namespace_name, uint8_t *data,
-    size_t capacity, size_t *length);
+/// @details A missing or corrupt pair returns ESP_ERR_NOT_FOUND. The output is unchanged if the buffer is too small;
+/// length still reports the size. Unexpected NVS read errors are returned rather than treating an unreadable copy as
+/// missing.
+esp_err_t kct_storage_controllers_settings_load(const char *namespace_name, uint8_t *data, size_t capacity,
+    size_t *length);
 
 // End of file.

@@ -23,7 +23,8 @@ static void test_fps_meter(void)
     kct_lvgl_system_fps_meter_refresh_finished(&meter);
 
     // Count three rendered refreshes without counting duplicate completions.
-    for(int frame_index = 0; frame_index < 3; frame_index++) {
+    for(int frame_index = 0; frame_index < 3; frame_index++)
+    {
         kct_lvgl_system_fps_meter_refresh_started(&meter);
         kct_lvgl_system_fps_meter_render_started(&meter);
         kct_lvgl_system_fps_meter_refresh_finished(&meter);
