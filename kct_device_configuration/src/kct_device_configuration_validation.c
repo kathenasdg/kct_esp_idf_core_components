@@ -139,7 +139,8 @@ kct_device_configuration_validation_status
         return KCT_DEVICE_CONFIGURATION_INCOMPLETE;
     }
 
-    const kct_device_configuration_profile_pin_list pins = kct_device_configuration_profile_audio_pins(audio);
+    const kct_device_configuration_profile_pin_list pins =
+        kct_device_configuration_profile_audio_pins(audio);
     gpio_num_t used[6];
     size_t count = 0u;
 
@@ -270,12 +271,13 @@ kct_device_configuration_validation_status kct_device_configuration_validate_dis
     // QSPI consumes four data lines; SPI uses its separate command/data pin.
     // The active bus pins are required and must all have distinct GPIOs.
     const bool quad = strcmp(profile->display_interface, "QSPI") == 0;
-    const kct_device_configuration_profile_pin_list pins = kct_device_configuration_profile_screen_pins(profile, quad);
+    const kct_device_configuration_profile_pin_list pins =
+        kct_device_configuration_profile_screen_pins(profile, quad);
     gpio_num_t used[16];
     size_t count = 0u;
-    kct_device_configuration_validation_status pin_result = kct_device_configuration_validate_pin_list(&pins,
-        quad ? 6u : 4u, pins.count, profile->microcontroller_chip, used, &count,
-        sizeof(used) / sizeof(used[0]));
+    kct_device_configuration_validation_status pin_result =
+        kct_device_configuration_validate_pin_list(&pins, quad ? 6u : 4u, pins.count,
+            profile->microcontroller_chip, used, &count, sizeof(used) / sizeof(used[0]));
     if(pin_result != KCT_DEVICE_CONFIGURATION_VALID)
     {
         return pin_result;
@@ -339,8 +341,8 @@ kct_device_configuration_validation_status kct_device_configuration_validate_dis
 
         const kct_device_configuration_profile_pin_list touch_pins =
             kct_device_configuration_profile_touch_pins(profile);
-        pin_result = kct_device_configuration_validate_pin_list(&touch_pins, 2u, 3u, profile->microcontroller_chip,
-            used, &count, sizeof(used) / sizeof(used[0]));
+        pin_result = kct_device_configuration_validate_pin_list(&touch_pins, 2u, 3u,
+            profile->microcontroller_chip, used, &count, sizeof(used) / sizeof(used[0]));
         if(pin_result != KCT_DEVICE_CONFIGURATION_VALID)
         {
             return pin_result;
@@ -591,7 +593,8 @@ kct_device_configuration_validation_status kct_device_configuration_validate_pro
     }
 
     const kct_device_configuration_profile *display = profiles->display;
-    const kct_device_configuration_mcu_development_devices_build_configuration *board = profiles->mcu_board;
+    const kct_device_configuration_mcu_development_devices_build_configuration *board =
+        profiles->mcu_board;
     // An integrated display and MCU must not be configured as two different named boards.
     if(display->integrated_main_controller && display->device_id != NULL &&
         board->device_id != NULL && strcmp(display->device_id, "generic") != 0 &&

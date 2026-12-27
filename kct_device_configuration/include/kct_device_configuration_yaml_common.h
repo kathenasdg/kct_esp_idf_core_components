@@ -138,7 +138,8 @@ char *kct_device_configuration_yaml_trim_whitespace(char *value);
 /// @param capacity Destination size including the terminator.
 /// @param value Source YAML scalar.
 /// @return true when the scalar fits and its optional quotes are balanced.
-bool kct_device_configuration_yaml_copy_scalar(char *destination, size_t capacity, const char *value);
+bool kct_device_configuration_yaml_copy_scalar(char *destination, size_t capacity,
+    const char *value);
 
 /// @brief Parse a base-ten integer within supplied inclusive limits.
 /// @details Reject overflow, empty values, out-of-range numbers and trailing non-whitespace text.

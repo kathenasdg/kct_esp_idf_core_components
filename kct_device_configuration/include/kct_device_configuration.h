@@ -117,7 +117,8 @@ kct_device_configuration_identity kct_device_configuration_get_mcu_board_identit
 /// physical hardware.
 /// @param status The result returned by one of the validation functions.
 /// @return An immutable message string, including a fallback for an unknown status.
-const char *kct_device_configuration_validation_message(kct_device_configuration_validation_status status);
+const char *kct_device_configuration_validation_message(
+    kct_device_configuration_validation_status status);
 
 /// @brief Check the selected display and optional touch configuration.
 /// @details Check required values, controller capabilities, chip compatibility and the GPIO

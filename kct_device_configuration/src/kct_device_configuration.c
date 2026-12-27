@@ -39,7 +39,8 @@ const kct_device_configuration_active_profiles *kct_device_configuration_get_pro
 kct_device_configuration_identity kct_device_configuration_get_display_identity(void)
 {
     // The identity uses pointers owned by the profile.
-    const kct_device_configuration_profile *profile = kct_device_configuration_selected_profiles.display;
+    const kct_device_configuration_profile *profile =
+        kct_device_configuration_selected_profiles.display;
 
     return (kct_device_configuration_identity)
     {
@@ -100,7 +101,8 @@ const kct_device_configuration_mcu_development_devices_build_configuration *
 /// @param configured_chip Requested chip name or any.
 /// @param detected_chip Chip name obtained from the running platform.
 /// @return true for a compatible, non-empty detected model.
-bool kct_device_configuration_chip_is_compatible(const char *configured_chip, const char *detected_chip)
+bool kct_device_configuration_chip_is_compatible(const char *configured_chip,
+    const char *detected_chip)
 {
     if(configured_chip == NULL || detected_chip == NULL || detected_chip[0] == '\0')
     {

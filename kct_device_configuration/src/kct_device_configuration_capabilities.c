@@ -19,7 +19,8 @@
 /// @details Each entry lists three progressively narrower interface sets: what the driver
 /// implements, what the YAML schema can describe and what can be initialised without additional
 /// panel-specific information.
-static const kct_device_configuration_display_capability kct_device_configuration_display_capabilities[] =
+static const kct_device_configuration_display_capability
+    kct_device_configuration_display_capabilities[] =
 {
     {"NV3041A", KCT_DEVICE_CONFIGURATION_INTERFACE_SPI | KCT_DEVICE_CONFIGURATION_INTERFACE_QSPI,
         KCT_DEVICE_CONFIGURATION_INTERFACE_SPI | KCT_DEVICE_CONFIGURATION_INTERFACE_QSPI,
@@ -34,7 +35,8 @@ static const kct_device_configuration_display_capability kct_device_configuratio
 
 /// @details Touch addresses use seven-bit notation. A negative fixed address means the controller
 /// has no single prescribed address in this table.
-static const kct_device_configuration_touch_capability kct_device_configuration_touch_capabilities[] =
+static const kct_device_configuration_touch_capability
+    kct_device_configuration_touch_capabilities[] =
 {
     {"GT911", "gt911", -1},
     {"FT6336U", "ft6336u", 0x38},

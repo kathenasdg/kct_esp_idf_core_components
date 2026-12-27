@@ -1,7 +1,8 @@
 ///
 /// @file kct_task_configuration.h
 ///
-/// @brief 
+/// @brief Resolve FreeRTOS task core affinity, falling back to no affinity when the requested core
+/// is unavailable.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///

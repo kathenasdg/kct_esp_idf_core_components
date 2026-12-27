@@ -242,11 +242,11 @@ esp_err_t kct_audio_devices_initialize(kct_audio_devices *audio_device,
     i2s_chan_config_t channel_config = I2S_CHANNEL_DEFAULT_CONFIG(configuration->i2s_port,
         I2S_ROLE_MASTER);
 
-    // At 44.1 kHz, twelve blocks of 480 audio frames provide about 131 milliseconds of DMA capacity.
-    // The default, much smaller queue can run dry while MP3/Ogg decoding or display activity
-    // temporarily occupies the CPU. Each block is at most 480 * 2 slots * 4 bytes = 3840 bytes,
-    // safely below ESP-IDF's 4092-byte DMA descriptor limit even for 32-bit audio. These settings
-    // apply to capture too when full duplex is requested.
+    // At 44.1 kHz, twelve blocks of 480 audio frames provide about 131 milliseconds of DMA
+    // capacity. The default, much smaller queue can run dry while MP3/Ogg decoding or display
+    // activity temporarily occupies the CPU. Each block is at most 480 * 2 slots * 4 bytes = 3840
+    // bytes, safely below ESP-IDF's 4092-byte DMA descriptor limit even for 32-bit audio. These
+    // settings apply to capture too when full duplex is requested.
     channel_config.dma_frame_num = 480u;
     channel_config.dma_desc_num = 12u;
 
@@ -270,8 +270,10 @@ esp_err_t kct_audio_devices_initialize(kct_audio_devices *audio_device,
             .mclk = configuration->master_clock_gpio_number,
             .bclk = configuration->bit_clock_gpio_number,
             .ws = configuration->word_select_gpio_number,
-            .dout = configuration->output_enabled ? configuration->data_out_gpio_number : I2S_GPIO_UNUSED,
-            .din = configuration->input_enabled ? configuration->data_in_gpio_number : I2S_GPIO_UNUSED,
+            .dout = configuration->output_enabled ?
+                configuration->data_out_gpio_number : I2S_GPIO_UNUSED,
+            .din = configuration->input_enabled ?
+                configuration->data_in_gpio_number : I2S_GPIO_UNUSED,
             .invert_flags = {
                 .mclk_inv = false,
                 .bclk_inv = false,
