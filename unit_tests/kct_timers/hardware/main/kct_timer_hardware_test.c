@@ -19,8 +19,11 @@
 
 #include "kct_timers.h"
 
-static const unsigned int sample_count = 200u;
-static const uint32_t period_microseconds = 5000u;
+enum
+{
+    sample_count = 200,
+    period_microseconds = 5000
+};
 
 static esp_err_t measure(kct_timer_backend backend, uint64_t *samples)
 {
@@ -52,8 +55,8 @@ static esp_err_t measure(kct_timer_backend backend, uint64_t *samples)
         if(result == ESP_OK)
         {
             printf("%s: %u samples, mean late=%" PRIu64 " microseconds, max late=%" PRIu64 " microseconds, missed=%u\n",
-                backend == KCT_TIMER_ESP ? "ESP Timer" : "GPTimer", sample_count, total / sample_count, maximum,
-                missed);
+                backend == KCT_TIMER_ESP ? "ESP Timer" : "GPTimer", (unsigned int)sample_count, total / sample_count,
+                maximum, missed);
         }
     }
 

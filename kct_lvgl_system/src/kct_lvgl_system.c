@@ -23,6 +23,14 @@
 #include "kct_lvgl_system.h"
 #include "kct_lvgl_system_flush_internal.h"
 
+// The managed LVGL component owns its build settings. Check dual-unit requests against its public configuration.
+#if defined(LV_DRAW_SW_DRAW_UNIT_CNT) && defined(LV_USE_OS) && defined(LV_OS_FREERTOS)
+_Static_assert(KCT_LVGL_DRAW_UNITS != 2 || (LV_DRAW_SW_DRAW_UNIT_CNT == 2 && LV_USE_OS == LV_OS_FREERTOS),
+    "Configure LVGL for two software draw units and FreeRTOS before selecting KCT_LVGL_DRAW_UNITS=2");
+#else
+_Static_assert(KCT_LVGL_DRAW_UNITS != 2, "The LVGL configuration does not expose dual software draw units");
+#endif
+
 enum
 {
     // Keep serial draw buffers near the selected resource-profile budget. Applications may explicitly request up to 128
@@ -33,9 +41,12 @@ enum
     KCT_LVGL_SYSTEM_MAXIMUM_POLL_MILLISECONDS = 20
 };
 
-// LVGL is a global, single-threaded library. Deliberately support one active KCT graphics instance rather than hiding a
-// task or locking policy.
-static kct_lvgl_system *kct_lvgl_system_active = NULL;
+/// @brief Check ownership without dereferencing a stale display after teardown.
+static bool kct_lvgl_system_is_active(const kct_lvgl_system *ui)
+{
+    return ui != NULL && ui->initialized && lv_is_initialized() && ui->lvgl_display != NULL &&
+        lv_display_get_default() == ui->lvgl_display && lv_display_get_driver_data(ui->lvgl_display) == ui;
+}
 
 /// @brief Give LVGL a millisecond clock without a separate software timer.
 static uint32_t kct_lvgl_system_clock_milliseconds(void)
@@ -48,7 +59,7 @@ static uint32_t kct_lvgl_system_clock_milliseconds(void)
 /// are converted to unsigned values. Even a failed write must signal ready to prevent LVGL from hanging.
 static void kct_lvgl_system_flush(lv_display_t *lvgl_display, const lv_area_t *area, uint8_t *pixel_bytes)
 {
-    kct_lvgl_system *ui = kct_lvgl_system_active;
+    kct_lvgl_system *ui = lv_display_get_driver_data(lvgl_display);
     if(ui == NULL || ui->lvgl_display != lvgl_display || ui->display == NULL || area == NULL || pixel_bytes == NULL)
     {
         lv_display_flush_ready(lvgl_display);
@@ -113,7 +124,7 @@ static void kct_lvgl_system_flush(lv_display_t *lvgl_display, const lv_area_t *a
 /// @note Only the single task calling lv_timer_handler may read input here.
 static void kct_lvgl_system_read_touch(lv_indev_t *input, lv_indev_data_t *data)
 {
-    kct_lvgl_system *ui = kct_lvgl_system_active;
+    kct_lvgl_system *ui = lv_display_get_driver_data(lv_indev_get_display(input));
     data->state = LV_INDEV_STATE_RELEASED;
     if(ui == NULL || ui->lvgl_input != input || ui->touch == NULL)
     {
@@ -182,7 +193,7 @@ static esp_err_t kct_lvgl_system_release_lvgl_objects(kct_lvgl_system *ui)
     }
 
     if(KCT_LVGL_ASYNC_FLUSH)
-        kct_lvgl_system_release_flush_buffer();
+        kct_lvgl_system_release_flush_buffer(ui);
     if(ui->draw_buffer != NULL)
     {
         if(ui->rgb_direct_rendering_enabled)
@@ -224,7 +235,7 @@ esp_err_t kct_lvgl_system_initialize(kct_lvgl_system *ui, kct_display_with_mcu_d
         return ESP_ERR_INVALID_ARG;
     }
 
-    if(ui->initialized || kct_lvgl_system_active != NULL)
+    if(ui->initialized || lv_is_initialized())
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -326,6 +337,7 @@ esp_err_t kct_lvgl_system_initialize(kct_lvgl_system *ui, kct_display_with_mcu_d
         return kct_lvgl_system_initialize_failed(ui, ESP_ERR_NO_MEM);
     }
 
+    lv_display_set_driver_data(ui->lvgl_display, ui);
     lv_display_set_color_format(ui->lvgl_display, LV_COLOR_FORMAT_RGB565);
     lv_display_set_buffers(ui->lvgl_display, ui->draw_buffer, NULL, ui->draw_buffer_bytes,
         direct_rgb ? LV_DISPLAY_RENDER_MODE_DIRECT : LV_DISPLAY_RENDER_MODE_PARTIAL);
@@ -345,7 +357,6 @@ esp_err_t kct_lvgl_system_initialize(kct_lvgl_system *ui, kct_display_with_mcu_d
     }
 
     ui->initialized = true;
-    kct_lvgl_system_active = ui;
     if(KCT_LVGL_ASYNC_FLUSH && !direct_rgb)
     {
         kct_lvgl_system_start_flush_worker(ui);
@@ -372,7 +383,7 @@ esp_err_t kct_lvgl_system_initialize_touch_display(kct_lvgl_system *ui,
 esp_err_t kct_lvgl_system_set_touch_interrupt_aware(kct_lvgl_system *ui, bool enabled,
     uint16_t idle_fallback_milliseconds)
 {
-    if(ui == NULL || !ui->initialized || kct_lvgl_system_active != ui)
+    if(!kct_lvgl_system_is_active(ui))
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -402,7 +413,7 @@ esp_err_t kct_lvgl_system_initialize_display(kct_lvgl_system *ui, kct_display_wi
 static esp_err_t kct_lvgl_system_process_internal(kct_lvgl_system *ui, uint32_t *next_delay_milliseconds,
     bool timer_driven, bool defer_flush)
 {
-    if(ui == NULL || !ui->initialized || kct_lvgl_system_active != ui)
+    if(!kct_lvgl_system_is_active(ui))
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -475,7 +486,7 @@ esp_err_t kct_lvgl_system_process_with_deferred_flush(kct_lvgl_system *ui, uint3
 
 esp_err_t kct_lvgl_system_complete_flush(kct_lvgl_system *ui)
 {
-    if(ui == NULL || !ui->initialized || kct_lvgl_system_active != ui)
+    if(!kct_lvgl_system_is_active(ui))
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -491,7 +502,7 @@ esp_err_t kct_lvgl_system_complete_flush(kct_lvgl_system *ui)
 /// @brief Release LVGL memory without shutting down caller-owned hardware.
 esp_err_t kct_lvgl_system_deinitialize(kct_lvgl_system *ui)
 {
-    if(ui == NULL || !ui->initialized || kct_lvgl_system_active != ui)
+    if(!kct_lvgl_system_is_active(ui))
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -507,7 +518,6 @@ esp_err_t kct_lvgl_system_deinitialize(kct_lvgl_system *ui)
         return result;
     }
 
-    kct_lvgl_system_active = NULL;
     lv_deinit();
     memset(ui, 0, sizeof(*ui));
 
@@ -517,7 +527,7 @@ esp_err_t kct_lvgl_system_deinitialize(kct_lvgl_system *ui)
 /// @brief Create a plain centred button and its LVGL-owned text label.
 lv_obj_t *kct_lvgl_system_create_button(kct_lvgl_system *ui, const char *label, uint16_t width, uint16_t height)
 {
-    if(ui == NULL || !ui->initialized || kct_lvgl_system_active != ui || label == NULL || width == 0u || height == 0u)
+    if(!kct_lvgl_system_is_active(ui) || label == NULL || width == 0u || height == 0u)
     {
         return NULL;
     }

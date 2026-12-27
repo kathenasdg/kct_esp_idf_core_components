@@ -26,9 +26,10 @@ esp_err_t kct_device_session_initialize_from_build_profile(kct_device_session *s
 
     // Check shared peripheral pins before any hardware is started. Missing SD wiring remains the storage driver's own
     // error to report.
+    const kct_device_configuration_active_profiles profiles = kct_device_configuration_get_profiles();
     kct_device_configuration_pin_conflict conflict = {0};
     kct_device_configuration_validation_status pin_result =
-        kct_device_configuration_check_active_peripherals(kct_device_configuration_get_profiles(), mount_sdcard, false,
+        kct_device_configuration_check_active_peripherals(&profiles, mount_sdcard, false,
             false, &conflict);
     if(pin_result != KCT_DEVICE_CONFIGURATION_VALID)
     {

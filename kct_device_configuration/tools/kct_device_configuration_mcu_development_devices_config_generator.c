@@ -98,60 +98,6 @@ typedef struct
     uint64_t seen_fields;
 } kct_mcu_profile_configuration;
 
-/// @brief Map supported YAML entries directly onto typed configuration members.
-static const kct_device_configuration_yaml_field kct_mcu_profile_field_descriptors[] =
-{
-    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, device_id, "device", "id", FIELD_DEVICE_ID),
-    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, device_name, "device", "name", FIELD_DEVICE_NAME),
-    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, manufacturer, "device", "manufacturer", FIELD_MANUFACTURER),
-    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, device_model, "device", "model", FIELD_DEVICE_MODEL),
-    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, revision, "device", "revision", FIELD_REVISION),
-    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, chip, "device", "chip", FIELD_CHIP),
-    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, module, "device", "module", FIELD_MODULE),
-    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, profile, "device", "profile", FIELD_PROFILE),
-    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, esp_now_support, "wireless", "esp_now", FIELD_ESP_NOW_SUPPORT),
-    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, wifi_support, "wireless", "wifi", FIELD_WIFI_SUPPORT),
-    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, bluetooth_classic_support, "wireless", "bluetooth_classic",
-        FIELD_BLUETOOTH_CLASSIC_SUPPORT),
-    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, bluetooth_ble_support, "wireless", "bluetooth_ble",
-        FIELD_BLUETOOTH_BLE_SUPPORT),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, minimum_flash_bytes, "requirements", "minimum_flash_bytes",
-        FIELD_MINIMUM_FLASH_BYTES, 0L, 1073741824L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, minimum_accessible_psram_bytes,
-        "requirements", "minimum_accessible_psram_bytes",
-        FIELD_MINIMUM_ACCESSIBLE_PSRAM_BYTES, 0L, 1073741824L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, i2c_sda, "pins", "i2c_sda", FIELD_I2C_SDA, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, i2c_scl, "pins", "i2c_scl", FIELD_I2C_SCL, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, spi_cs, "pins", "spi_cs", FIELD_SPI_CS, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, spi_sck, "pins", "spi_sck", FIELD_SPI_SCK, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, spi_mosi, "pins", "spi_mosi", FIELD_SPI_MOSI, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, spi_miso, "pins", "spi_miso", FIELD_SPI_MISO, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, uart_tx, "pins", "uart_tx", FIELD_UART_TX, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, uart_rx, "pins", "uart_rx", FIELD_UART_RX, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, onboard_led,
-        "pins", "onboard_led", FIELD_ONBOARD_LED, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[0],
-        "fixed_gpio", "rgb_led_data", FIELD_RGB_LED_DATA, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[1], "fixed_gpio", "current_sense_output",
-        FIELD_CURRENT_SENSE_OUTPUT, -1L, 63L),
-    KCT_YAML_STRING_FIELD(kct_mcu_profile_configuration, sd_card_spi_host,
-        "storage", "sd_card_spi_host", FIELD_SD_CARD_SPI_HOST),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[2], "fixed_gpio", "sd_card_chip_select",
-        FIELD_SD_CARD_CHIP_SELECT, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[3], "fixed_gpio", "sd_card_command",
-        FIELD_SD_CARD_COMMAND, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[4], "fixed_gpio", "sd_card_clock",
-        FIELD_SD_CARD_CLOCK, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[5], "fixed_gpio", "sd_card_data_zero",
-        FIELD_SD_CARD_DATA_ZERO, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[6], "fixed_gpio", "usb_data_plus",
-        FIELD_USB_DATA_PLUS, -1L, 63L),
-    KCT_YAML_INTEGER_FIELD(kct_mcu_profile_configuration, fixed_gpio[7], "fixed_gpio", "usb_data_minus",
-        FIELD_USB_DATA_MINUS, -1L, 63L),
-    KCT_YAML_LIST_FIELD(kct_mcu_profile_configuration, digital, "pins", "digital", FIELD_DIGITAL, -1L, 63L),
-    KCT_YAML_LIST_FIELD(kct_mcu_profile_configuration, analog, "pins", "analog", FIELD_ANALOG, -1L, 63L),
-};
-
 _Static_assert(FIELD_COUNT < 64, "YAML field mask must fit uint64_t");
 
 /// @brief Convert one validated wireless entry to its generated C name.
@@ -174,6 +120,70 @@ static const char *kct_mcu_profile_generator_wireless_support_enum(const char *v
 static bool kct_mcu_profile_generator_assign_field(void *context, const char *section, const char *key,
     const char *value)
 {
+    typedef kct_mcu_profile_configuration profile_type;
+    static const kct_device_configuration_yaml_field kct_mcu_profile_field_descriptors[] =
+    {
+        {"device", "id", FIELD_DEVICE_ID, KCT_YAML_STRING, offsetof(profile_type, device_id), sizeof(((profile_type
+            *)0)->device_id), 0L, 0L},
+        {"device", "name", FIELD_DEVICE_NAME, KCT_YAML_STRING, offsetof(profile_type, device_name),
+            sizeof(((profile_type *)0)->device_name), 0L, 0L},
+        {"device", "manufacturer", FIELD_MANUFACTURER, KCT_YAML_STRING, offsetof(profile_type, manufacturer),
+            sizeof(((profile_type *)0)->manufacturer), 0L, 0L},
+        {"device", "model", FIELD_DEVICE_MODEL, KCT_YAML_STRING, offsetof(profile_type, device_model),
+            sizeof(((profile_type *)0)->device_model), 0L, 0L},
+        {"device", "revision", FIELD_REVISION, KCT_YAML_STRING, offsetof(profile_type, revision), sizeof(((profile_type
+            *)0)->revision), 0L, 0L},
+        {"device", "chip", FIELD_CHIP, KCT_YAML_STRING, offsetof(profile_type, chip), sizeof(((profile_type *)0)->chip),
+            0L, 0L},
+        {"device", "module", FIELD_MODULE, KCT_YAML_STRING, offsetof(profile_type, module), sizeof(((profile_type
+            *)0)->module), 0L, 0L},
+        {"device", "profile", FIELD_PROFILE, KCT_YAML_STRING, offsetof(profile_type, profile), sizeof(((profile_type
+            *)0)->profile), 0L, 0L},
+        {"wireless", "esp_now", FIELD_ESP_NOW_SUPPORT, KCT_YAML_STRING, offsetof(profile_type, esp_now_support),
+            sizeof(((profile_type *)0)->esp_now_support), 0L, 0L},
+        {"wireless", "wifi", FIELD_WIFI_SUPPORT, KCT_YAML_STRING, offsetof(profile_type, wifi_support),
+            sizeof(((profile_type *)0)->wifi_support), 0L, 0L},
+        {"wireless", "bluetooth_classic", FIELD_BLUETOOTH_CLASSIC_SUPPORT, KCT_YAML_STRING, offsetof(profile_type,
+            bluetooth_classic_support), sizeof(((profile_type *)0)->bluetooth_classic_support), 0L, 0L},
+        {"wireless", "bluetooth_ble", FIELD_BLUETOOTH_BLE_SUPPORT, KCT_YAML_STRING, offsetof(profile_type,
+            bluetooth_ble_support), sizeof(((profile_type *)0)->bluetooth_ble_support), 0L, 0L},
+        {"requirements", "minimum_flash_bytes", FIELD_MINIMUM_FLASH_BYTES, KCT_YAML_INTEGER, offsetof(profile_type,
+            minimum_flash_bytes), 1u, 0L, 1073741824L},
+        {"requirements", "minimum_accessible_psram_bytes", FIELD_MINIMUM_ACCESSIBLE_PSRAM_BYTES, KCT_YAML_INTEGER,
+            offsetof(profile_type, minimum_accessible_psram_bytes), 1u, 0L, 1073741824L},
+        {"pins", "i2c_sda", FIELD_I2C_SDA, KCT_YAML_INTEGER, offsetof(profile_type, i2c_sda), 1u, -1L, 63L},
+        {"pins", "i2c_scl", FIELD_I2C_SCL, KCT_YAML_INTEGER, offsetof(profile_type, i2c_scl), 1u, -1L, 63L},
+        {"pins", "spi_cs", FIELD_SPI_CS, KCT_YAML_INTEGER, offsetof(profile_type, spi_cs), 1u, -1L, 63L},
+        {"pins", "spi_sck", FIELD_SPI_SCK, KCT_YAML_INTEGER, offsetof(profile_type, spi_sck), 1u, -1L, 63L},
+        {"pins", "spi_mosi", FIELD_SPI_MOSI, KCT_YAML_INTEGER, offsetof(profile_type, spi_mosi), 1u, -1L, 63L},
+        {"pins", "spi_miso", FIELD_SPI_MISO, KCT_YAML_INTEGER, offsetof(profile_type, spi_miso), 1u, -1L, 63L},
+        {"pins", "uart_tx", FIELD_UART_TX, KCT_YAML_INTEGER, offsetof(profile_type, uart_tx), 1u, -1L, 63L},
+        {"pins", "uart_rx", FIELD_UART_RX, KCT_YAML_INTEGER, offsetof(profile_type, uart_rx), 1u, -1L, 63L},
+        {"pins", "onboard_led", FIELD_ONBOARD_LED, KCT_YAML_INTEGER, offsetof(profile_type, onboard_led), 1u, -1L, 63L},
+        {"fixed_gpio", "rgb_led_data", FIELD_RGB_LED_DATA, KCT_YAML_INTEGER, offsetof(profile_type, fixed_gpio[0]), 1u,
+            -1L, 63L},
+        {"fixed_gpio", "current_sense_output", FIELD_CURRENT_SENSE_OUTPUT, KCT_YAML_INTEGER, offsetof(profile_type,
+            fixed_gpio[1]), 1u, -1L, 63L},
+        {"storage", "sd_card_spi_host", FIELD_SD_CARD_SPI_HOST, KCT_YAML_STRING, offsetof(profile_type,
+            sd_card_spi_host), sizeof(((profile_type *)0)->sd_card_spi_host), 0L, 0L},
+        {"fixed_gpio", "sd_card_chip_select", FIELD_SD_CARD_CHIP_SELECT, KCT_YAML_INTEGER, offsetof(profile_type,
+            fixed_gpio[2]), 1u, -1L, 63L},
+        {"fixed_gpio", "sd_card_command", FIELD_SD_CARD_COMMAND, KCT_YAML_INTEGER, offsetof(profile_type,
+            fixed_gpio[3]), 1u, -1L, 63L},
+        {"fixed_gpio", "sd_card_clock", FIELD_SD_CARD_CLOCK, KCT_YAML_INTEGER, offsetof(profile_type, fixed_gpio[4]),
+            1u, -1L, 63L},
+        {"fixed_gpio", "sd_card_data_zero", FIELD_SD_CARD_DATA_ZERO, KCT_YAML_INTEGER, offsetof(profile_type,
+            fixed_gpio[5]), 1u, -1L, 63L},
+        {"fixed_gpio", "usb_data_plus", FIELD_USB_DATA_PLUS, KCT_YAML_INTEGER, offsetof(profile_type, fixed_gpio[6]),
+            1u, -1L, 63L},
+        {"fixed_gpio", "usb_data_minus", FIELD_USB_DATA_MINUS, KCT_YAML_INTEGER, offsetof(profile_type, fixed_gpio[7]),
+            1u, -1L, 63L},
+        {"pins", "digital", FIELD_DIGITAL, KCT_YAML_INTEGER_LIST, offsetof(profile_type, digital), sizeof(((profile_type
+            *)0)->digital) / sizeof(int), -1L, 63L},
+        {"pins", "analog", FIELD_ANALOG, KCT_YAML_INTEGER_LIST, offsetof(profile_type, analog), sizeof(((profile_type
+            *)0)->analog) / sizeof(int), -1L, 63L},
+    };
+
     kct_mcu_profile_configuration *configuration = context;
     return kct_device_configuration_yaml_assign_field(configuration, &configuration->seen_fields,
         kct_mcu_profile_field_descriptors,
@@ -403,9 +413,10 @@ static bool kct_mcu_profile_generator_generate_source(const char *output_path,
             "// Generated from a device YAML file. Do not edit this "
             "file directly.\n"
             "#include \"kct_device_configuration_mcu_development_devices.h\"\n\n"
-            "const %s\n    %s = {\n",
+            "const %s *\n%s(void)\n{\n    static const %s profile =\n    {\n",
             "kct_device_configuration_mcu_development_devices_build_configuration",
-            "kct_device_configuration_mcu_development_devices_build_config") >= 0;
+            "kct_device_configuration_get_mcu_development_devices_build_profile",
+            "kct_device_configuration_mcu_development_devices_build_configuration") >= 0;
     success = success && fprintf(output, "    .device_id = ") >= 0 &&
         kct_device_configuration_yaml_emit_c_string(output, configuration->device_id);
     success = success && fprintf(output, ",\n    .device_name = ") >= 0 &&
@@ -457,7 +468,7 @@ static bool kct_mcu_profile_generator_generate_source(const char *output_path,
             configuration->spi_mosi, configuration->spi_miso, configuration->uart_tx, configuration->uart_rx,
             configuration->onboard_led) >= 0;
     success = success && kct_mcu_profile_generator_emit_integer_array(output, configuration->fixed_gpio, 8u);
-    success = success && fprintf(output, "\n};\n") >= 0;
+    success = success && fprintf(output, "\n    };\n    return &profile;\n}\n") >= 0;
 
     return kct_device_configuration_yaml_finish_output(output, output_path, success);
 }

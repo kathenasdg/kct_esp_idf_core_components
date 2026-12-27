@@ -13,14 +13,6 @@
 #include "kct_unit_test_check.h"
 #include "kct_touch_display_and_mcu_development_devices.h"
 
-static unsigned forwarded_call_count;
-static unsigned removed_device_count;
-static unsigned display_stop_count;
-static struct kct_mock_i2c_bus bus_token;
-static struct kct_mock_i2c_device device_token;
-static bool display_failure;
-static bool touch_failure;
-static unsigned display_start_count;
 // Only these interactions are expected in the lifecycle scenario.
 
 /// @brief Test double for kct_display_with_mcu_devices_validate_configuration().
@@ -47,11 +39,31 @@ esp_err_t kct_esp_microcontrollers_validate_required_features(const kct_esp_micr
     return ESP_OK;
 }
 
+typedef struct
+{
+    unsigned forwarded_call_count;
+    unsigned removed_device_count;
+    unsigned display_stop_count;
+    struct kct_mock_i2c_bus bus_token;
+    struct kct_mock_i2c_device device_token;
+    bool display_failure;
+    bool touch_failure;
+    unsigned display_start_count;
+} kct_test_fixture;
+
+// SDK callbacks without a context parameter share a fixture only within this test thread.
+static kct_test_fixture *kct_get_fixture(void)
+{
+    static _Thread_local kct_test_fixture fixture;
+    return &fixture;
+}
+
 /// @brief Test double for kct_touch_controllers_probe().
 esp_err_t kct_touch_controllers_probe(i2c_master_bus_handle_t bus, kct_touch_controllers_controller controller,
     uint8_t *address)
 {
-    kct_unit_test_check(bus == &bus_token, __FILE__, __LINE__);
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(bus == &mock->bus_token, __FILE__, __LINE__);
     kct_unit_test_check(KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U == controller, __FILE__, __LINE__);
     *address = 0x38;
     return ESP_OK;
@@ -61,10 +73,11 @@ esp_err_t kct_touch_controllers_probe(i2c_master_bus_handle_t bus, kct_touch_con
 esp_err_t kct_touch_controllers_add_i2c_device(i2c_master_bus_handle_t bus, uint8_t address, uint32_t frequency_hertz,
     i2c_master_dev_handle_t *device)
 {
-    kct_unit_test_check(bus == &bus_token, __FILE__, __LINE__);
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(bus == &mock->bus_token, __FILE__, __LINE__);
     kct_unit_test_check(0x38 == address, __FILE__, __LINE__);
     kct_unit_test_check(100000u == frequency_hertz, __FILE__, __LINE__);
-    *device = &device_token;
+    *device = &mock->device_token;
     return ESP_OK;
 }
 
@@ -72,29 +85,32 @@ esp_err_t kct_touch_controllers_add_i2c_device(i2c_master_bus_handle_t bus, uint
 esp_err_t kct_touch_controllers_initialize(kct_touch_controllers_device *device,
     kct_touch_controllers_controller controller, i2c_master_dev_handle_t device_handle, uint16_t width, uint16_t height)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     kct_unit_test_check(device != NULL, __FILE__, __LINE__);
     kct_unit_test_check(KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U == controller, __FILE__, __LINE__);
-    kct_unit_test_check(device_handle == &device_token, __FILE__, __LINE__);
+    kct_unit_test_check(device_handle == &mock->device_token, __FILE__, __LINE__);
     kct_unit_test_check(480 == width, __FILE__, __LINE__);
     kct_unit_test_check(272 == height, __FILE__, __LINE__);
-    return touch_failure ? ESP_FAIL : ESP_OK;
+    return mock->touch_failure ? ESP_FAIL : ESP_OK;
 }
 
 /// @brief Test double for kct_display_with_mcu_devices_initialize().
 esp_err_t kct_display_with_mcu_devices_initialize(kct_display_with_mcu_devices *display,
     const kct_display_with_mcu_devices_configuration *configuration)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     kct_unit_test_check(display && configuration, __FILE__, __LINE__);
-    ++display_start_count;
-    return display_failure ? ESP_ERR_TIMEOUT : ESP_OK;
+    ++mock->display_start_count;
+    return mock->display_failure ? ESP_ERR_TIMEOUT : ESP_OK;
 }
 
 /// @brief Test double for kct_touch_controllers_remove_i2c_device().
 esp_err_t kct_touch_controllers_remove_i2c_device(i2c_master_dev_handle_t *device)
 {
-    kct_unit_test_check(*device == &device_token, __FILE__, __LINE__);
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(*device == &mock->device_token, __FILE__, __LINE__);
     *device = NULL;
-    ++removed_device_count;
+    ++mock->removed_device_count;
     return ESP_OK;
 }
 
@@ -108,8 +124,9 @@ esp_err_t kct_touch_controllers_deinitialize(kct_touch_controllers_device *devic
 /// @brief Test double for kct_display_with_mcu_devices_deinitialize().
 esp_err_t kct_display_with_mcu_devices_deinitialize(kct_display_with_mcu_devices *display)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     kct_unit_test_check(display != NULL, __FILE__, __LINE__);
-    ++display_stop_count;
+    ++mock->display_stop_count;
     return ESP_OK;
 }
 
@@ -267,8 +284,9 @@ esp_err_t kct_touch_controllers_read_points(kct_touch_controllers_device *device
 esp_err_t kct_display_with_mcu_devices_get_dimensions(const kct_display_with_mcu_devices *display, uint16_t *width,
     uint16_t *height)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     kct_unit_test_check(display != NULL, __FILE__, __LINE__);
-    ++forwarded_call_count;
+    ++mock->forwarded_call_count;
     *width = 480;
     *height = 272;
     return ESP_OK;
@@ -278,8 +296,9 @@ esp_err_t kct_display_with_mcu_devices_get_dimensions(const kct_display_with_mcu
 esp_err_t kct_display_with_mcu_devices_fill_rectangle(kct_display_with_mcu_devices *display, uint16_t start_x,
     uint16_t start_y, uint16_t end_x, uint16_t end_y, uint16_t color)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     kct_unit_test_check(display != NULL, __FILE__, __LINE__);
-    ++forwarded_call_count;
+    ++mock->forwarded_call_count;
     kct_unit_test_check(1 == start_x, __FILE__, __LINE__);
     kct_unit_test_check(2 == start_y, __FILE__, __LINE__);
     kct_unit_test_check(3 == end_x, __FILE__, __LINE__);
@@ -291,6 +310,7 @@ esp_err_t kct_display_with_mcu_devices_fill_rectangle(kct_display_with_mcu_devic
 /// @brief Verify display delegation and touch-display lifetime management.
 static void test_display_forwarding_and_lifecycle(void)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     kct_touch_display_and_mcu_development_devices controller = {0};
     uint16_t width = 0;
     uint16_t height = 0;
@@ -302,7 +322,7 @@ static void test_display_forwarding_and_lifecycle(void)
     kct_unit_test_check(ESP_ERR_INVALID_STATE ==
             kct_touch_display_and_mcu_development_devices_fill_rectangle(&controller, 1, 2, 3, 4, 0xf800),
         __FILE__, __LINE__);
-    kct_unit_test_check(0u == forwarded_call_count, __FILE__, __LINE__);
+    kct_unit_test_check(0u == mock->forwarded_call_count, __FILE__, __LINE__);
 
     // Forward display operations and preserve the underlying failure result.
     controller.initialized = true;
@@ -314,7 +334,7 @@ static void test_display_forwarding_and_lifecycle(void)
     kct_unit_test_check(ESP_ERR_TIMEOUT ==
             kct_touch_display_and_mcu_development_devices_fill_rectangle(&controller, 1, 2, 3, 4, 0xf800),
         __FILE__, __LINE__);
-    kct_unit_test_check(2u == forwarded_call_count, __FILE__, __LINE__);
+    kct_unit_test_check(2u == mock->forwarded_call_count, __FILE__, __LINE__);
 
     // Configure the borrowed I2C bus and touch controller.
     controller.initialized = false;
@@ -322,45 +342,46 @@ static void test_display_forwarding_and_lifecycle(void)
     kct_unit_test_check(ESP_ERR_INVALID_ARG ==
             kct_touch_display_and_mcu_development_devices_initialize(&controller, &configuration),
         __FILE__, __LINE__);
-    configuration.touch_i2c_bus_handle = &bus_token;
+    configuration.touch_i2c_bus_handle = &mock->bus_token;
     configuration.touch_i2c_clock_frequency_hertz = 100000;
     configuration.touch_selection = KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U;
     configuration.display_configuration.panel_width_pixels = 480;
     configuration.display_configuration.panel_height_pixels = 272;
 
     // A failed touch startup removes the device without starting or stopping the display.
-    touch_failure = true;
+    mock->touch_failure = true;
     kct_unit_test_check(ESP_FAIL ==
             kct_touch_display_and_mcu_development_devices_initialize(&controller, &configuration),
         __FILE__, __LINE__);
     kct_unit_test_check(!controller.initialized && !controller.touch_i2c_device_registered &&
             !controller.display_initialization_attempted,
         __FILE__, __LINE__);
-    kct_unit_test_check(removed_device_count == 1u && display_start_count == 0u && display_stop_count == 0u, __FILE__,
+    kct_unit_test_check(
+        mock->removed_device_count == 1u && mock->display_start_count == 0u && mock->display_stop_count == 0u, __FILE__,
         __LINE__);
-    removed_device_count = 0u;
-    touch_failure = false;
+    mock->removed_device_count = 0u;
+    mock->touch_failure = false;
 
     // Release the registered touch device if display initialisation fails.
-    display_failure = true;
+    mock->display_failure = true;
     kct_unit_test_check(ESP_ERR_TIMEOUT ==
             kct_touch_display_and_mcu_development_devices_initialize(&controller, &configuration),
         __FILE__, __LINE__);
     kct_unit_test_check(!controller.initialized && !controller.touch_i2c_device_registered &&
             !controller.display_initialization_attempted,
         __FILE__, __LINE__);
-    kct_unit_test_check(1u == removed_device_count, __FILE__, __LINE__);
-    kct_unit_test_check(1u == display_stop_count, __FILE__, __LINE__);
+    kct_unit_test_check(1u == mock->removed_device_count, __FILE__, __LINE__);
+    kct_unit_test_check(1u == mock->display_stop_count, __FILE__, __LINE__);
 
     // Retry initialisation, then release the owned resources.
-    display_failure = false;
+    mock->display_failure = false;
     kct_unit_test_check(ESP_OK == kct_touch_display_and_mcu_development_devices_initialize(&controller, &configuration),
         __FILE__, __LINE__);
     kct_unit_test_check(controller.initialized && controller.touch_i2c_device_registered, __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_touch_display_and_mcu_development_devices_deinitialize(&controller), __FILE__,
         __LINE__);
-    kct_unit_test_check(2u == removed_device_count, __FILE__, __LINE__);
-    kct_unit_test_check(2u == display_stop_count, __FILE__, __LINE__);
+    kct_unit_test_check(2u == mock->removed_device_count, __FILE__, __LINE__);
+    kct_unit_test_check(2u == mock->display_stop_count, __FILE__, __LINE__);
     kct_unit_test_check(!controller.initialized && !controller.touch_i2c_device_registered, __FILE__, __LINE__);
 }
 

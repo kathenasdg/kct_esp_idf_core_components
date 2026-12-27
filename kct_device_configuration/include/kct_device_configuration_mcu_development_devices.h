@@ -144,11 +144,6 @@ typedef struct
     gpio_num_t fixed_gpio_numbers[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_COUNT];
 } kct_device_configuration_mcu_development_devices_build_configuration;
 
-/// @brief Immutable MCU-board profile object emitted by the host-side generator.
-/// @note The GPIO fields are declarations, not runtime reservations.
-extern const kct_device_configuration_mcu_development_devices_build_configuration
-    kct_device_configuration_mcu_development_devices_build_config;
-
 /// @brief Access the generated MCU development device configuration.
 /// @details C object represents boards chosen at configure time, not board identified at run time.
 /// @return An immutable MCU-board profile selected for this build.

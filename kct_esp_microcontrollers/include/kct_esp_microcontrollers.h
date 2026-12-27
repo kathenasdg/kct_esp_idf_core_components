@@ -290,7 +290,7 @@ typedef struct
 {
     /// @brief ESP-IDF chip model reported by the device or companion probe.
     esp_chip_model_t chip_model;
-    /// @brief Capabilities supplied by ESP-IDF or a registered probe.
+    /// @brief Capabilities supplied by ESP-IDF or a supplied probe.
     uint32_t available_feature_flags;
     /// @brief Application-maintained intent flags, not driver state.
     uint32_t enabled_feature_flags;
@@ -333,42 +333,30 @@ typedef struct
     bool companion_probe_ready;
 } kct_esp_microcontrollers_snapshot;
 
-/// A board/application-specific probe for the second microcontroller. For ESP32-P4 systems, register a probe before
-/// kct_esp_microcontrollers_detect. The probe must populate the companion record and set valid_information_flags for
-/// every field it can retrieve. CHIP_MODEL and PROCESSOR_CORE_COUNT are required. No untyped context pointer is used;
-/// keep probe state in the application's own typed module or static storage.
+/// @brief Populate a companion record and set valid_information_flags for the fields supplied.
+/// @note The caller owns the transport and serialises access while discovery is running.
 typedef esp_err_t (*kct_esp_microcontrollers_companion_probe_function)(
     kct_esp_microcontrollers_device_snapshot *companion_microcontroller_snapshot);
 
-/// @brief Registers a typed board-specific companion probe for any supported host chip.
-/// @param companion_probe_function Typed board-specific callback that identifies the second microcontroller over its
-/// configured transport.
-/// @return ESP_OK on success; otherwise an ESP-IDF error code.
-esp_err_t kct_esp_microcontrollers_register_companion_probe(
-    kct_esp_microcontrollers_companion_probe_function companion_probe_function);
+/// @brief Caller-owned transport settings copied for one discovery attempt.
+/// @note Keep the transport alive until the call returns. A zero initialiser selects no probe.
+typedef struct
+{
+    kct_esp_microcontrollers_companion_probe_function function;
+    bool ready;
+} kct_esp_microcontrollers_companion_probe;
 
-/// @brief Removes the registered companion probe from future detection attempts.
-/// @return ESP_OK on success; otherwise an ESP-IDF error code.
-esp_err_t kct_esp_microcontrollers_unregister_companion_probe(void);
-
-/// Detects the primary chip and optionally invokes a registered, ready companion probe on any supported chip. ESP32-P4
-/// still requires an external radio if wireless connectivity is needed. A missing/unavailable companion does not make
-/// rimary detection fail; inspect companion_search_status and companion_detection_error in the returned snapshot.
-/// @param microcontroller_snapshot Output or input/output snapshot containing the detected primary and companion
-/// devices.
+/// @brief Detect the primary chip without probing a companion.
 esp_err_t kct_esp_microcontrollers_detect(kct_esp_microcontrollers_snapshot *microcontroller_snapshot);
 
-/// @brief Attempts companion discovery after the application marks its transport ready.
-/// @param microcontroller_snapshot Snapshot produced by a previous primary detection call.
-/// @return ESP_OK when a companion is identified, or an ESP-IDF error code when discovery fails.
-esp_err_t kct_esp_microcontrollers_search_for_companion(kct_esp_microcontrollers_snapshot *microcontroller_snapshot);
+/// @brief Detect the primary chip and try the supplied probe if ready.
+/// @details Companion errors are recorded in the snapshot and do not invalidate primary detection.
+esp_err_t kct_esp_microcontrollers_detect_with_probe(kct_esp_microcontrollers_snapshot *microcontroller_snapshot,
+    kct_esp_microcontrollers_companion_probe probe);
 
-/// @brief Mark a registered companion transport ready or unavailable.
-/// @details Nothing is probed until readiness has been set to true. A retry maybe made after the application
-/// initialises the relevant SPI, SDIO or UART bus.
-/// @param ready True only when the registered probe can safely communicate.
-/// @return ESP_OK, or ESP_ERR_INVALID_STATE when no callback is registered.
-esp_err_t kct_esp_microcontrollers_set_companion_probe_ready(bool ready);
+/// @brief Retry companion discovery after the caller has prepared the transport.
+esp_err_t kct_esp_microcontrollers_search_for_companion(kct_esp_microcontrollers_snapshot *microcontroller_snapshot,
+    kct_esp_microcontrollers_companion_probe probe);
 
 /// @brief Read detailed memory information from a detected primary microcontroller.
 /// @param snapshot Snapshot produced by kct_esp_microcontrollers_detect.

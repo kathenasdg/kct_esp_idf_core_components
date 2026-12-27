@@ -61,6 +61,13 @@ static void test_gpio_sharing(void)
 /// @brief Run the native component test scenarios.
 int main(void)
 {
+    const kct_device_configuration_active_profiles profiles = kct_device_configuration_get_profiles();
+    kct_unit_test_check(profiles.display != NULL && profiles.mcu_board != NULL, __FILE__, __LINE__);
+    kct_unit_test_check(profiles.display == kct_device_configuration_get_display_with_mcu_devices_build_profile(),
+        __FILE__, __LINE__);
+    kct_unit_test_check(profiles.mcu_board == kct_device_configuration_get_mcu_development_devices_build_profile(),
+        __FILE__, __LINE__);
+
     test_gpio_sharing();
     return 0;
 }

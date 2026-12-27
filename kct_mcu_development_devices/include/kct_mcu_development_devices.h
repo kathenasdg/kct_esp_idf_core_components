@@ -165,9 +165,11 @@ esp_err_t kct_mcu_development_devices_initialize_from_build_profile(kct_mcu_deve
 /// @brief Initialise a board while optionally retaining a discovered companion record.
 /// @details The caller owns companion_storage for the entire board lifetime. Pass NULL to save memory when companion
 /// details are not needed. No heap allocation is performed. The initialize_from_build_profile() function is equivalent
-/// to passing NULL.
+/// to passing NULL for storage and a zero-initialised probe.
+/// @param probe Transport settings copied for this detection attempt.
 esp_err_t kct_mcu_development_devices_initialize_from_build_profile_with_companion_storage(
-    kct_mcu_development_devices *board, kct_esp_microcontrollers_device_snapshot *companion_storage);
+    kct_mcu_development_devices *board, kct_esp_microcontrollers_device_snapshot *companion_storage,
+    kct_esp_microcontrollers_companion_probe probe);
 
 /// @brief Resolves a configured UNO-style digital pin to its ESP-IDF GPIO number.
 /// @param board Initialised board instance populated from the selected YAML.

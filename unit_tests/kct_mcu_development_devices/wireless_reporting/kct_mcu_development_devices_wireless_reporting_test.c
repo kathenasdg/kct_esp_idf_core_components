@@ -13,14 +13,25 @@
 #include "kct_unit_test_check.h"
 #include "kct_mcu_development_devices.h"
 
-static kct_device_configuration_mcu_development_devices_build_configuration profile;
-static bool profile_available;
+typedef struct
+{
+    kct_device_configuration_mcu_development_devices_build_configuration profile;
+    bool profile_available;
+} kct_test_fixture;
+
+// SDK callbacks without a context parameter share a fixture only within this test thread.
+static kct_test_fixture *kct_get_fixture(void)
+{
+    static _Thread_local kct_test_fixture fixture;
+    return &fixture;
+}
 
 /// @brief Test double for kct_device_configuration_get_mcu_development_devices_build_profile().
 const kct_device_configuration_mcu_development_devices_build_configuration *
 kct_device_configuration_get_mcu_development_devices_build_profile(void)
 {
-    return profile_available ? &profile : NULL;
+    kct_test_fixture *mock = kct_get_fixture();
+    return mock->profile_available ? &mock->profile : NULL;
 }
 
 /// @brief Test double for kct_esp_microcontrollers_check_wifi().
@@ -47,6 +58,7 @@ esp_err_t kct_esp_microcontrollers_check_bluetooth_ble(kct_esp_microcontrollers_
 /// @brief Verify configured and runtime wireless support reporting.
 static void test_wireless_reporting(void)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     kct_mcu_development_devices_wireless_report report;
     kct_unit_test_check(ESP_ERR_INVALID_ARG == kct_mcu_development_devices_check_wifi(NULL), __FILE__, __LINE__);
 
@@ -56,10 +68,10 @@ static void test_wireless_reporting(void)
     kct_unit_test_check(0 == report.runtime.check_error, __FILE__, __LINE__);
 
     // Combine configured board support with the runtime wireless status.
-    profile_available = true;
-    profile.wifi_support = KCT_MCU_DEVELOPMENT_DEVICES_WIRELESS_SUPPORTED;
+    mock->profile_available = true;
+    mock->profile.wifi_support = KCT_MCU_DEVELOPMENT_DEVICES_WIRELESS_SUPPORTED;
     kct_unit_test_check(ESP_OK == kct_mcu_development_devices_check_wifi(&report), __FILE__, __LINE__);
-    kct_unit_test_check(profile.wifi_support == report.configured_support, __FILE__, __LINE__);
+    kct_unit_test_check(mock->profile.wifi_support == report.configured_support, __FILE__, __LINE__);
     kct_unit_test_check(KCT_ESP_MICROCONTROLLERS_WIRELESS_NOT_STARTED == report.runtime.status, __FILE__, __LINE__);
 
     // Retain the runtime BLE error in the report.

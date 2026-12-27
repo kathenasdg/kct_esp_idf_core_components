@@ -11,10 +11,18 @@
 #include "kct_device_configuration_display_with_mcu_devices_build_config.h"
 #include "kct_device_configuration_mcu_development_devices.h"
 
-// The validation tests supply their own explicit profiles, not these placeholders.
-const kct_device_configuration_display_with_mcu_devices_build_configuration
-    kct_device_configuration_display_with_mcu_devices_build_config = {0};
-const kct_device_configuration_mcu_development_devices_build_configuration
-    kct_device_configuration_mcu_development_devices_build_config = {0};
+const kct_device_configuration_display_with_mcu_devices_build_configuration *
+kct_device_configuration_get_display_with_mcu_devices_build_profile(void)
+{
+    static const kct_device_configuration_display_with_mcu_devices_build_configuration profile = {0};
+    return &profile;
+}
+
+const kct_device_configuration_mcu_development_devices_build_configuration *
+kct_device_configuration_get_mcu_development_devices_build_profile(void)
+{
+    static const kct_device_configuration_mcu_development_devices_build_configuration profile = {0};
+    return &profile;
+}
 
 // End of file.

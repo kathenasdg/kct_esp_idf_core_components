@@ -16,72 +16,88 @@
 #include "esp_heap_caps.h"
 #include "esp_memory_utils.h"
 
-#define CHECK(condition) kct_unit_test_check((condition), __FILE__, __LINE__)
-
 enum
 {
     CAPACITY = 256,
     MAX_PIXELS = 650
 };
 
-static struct kct_mock_spi_device
+struct kct_mock_spi_device
 {
     int unused;
-} device;
+};
 
-static uint8_t expected[MAX_PIXELS * 2u];
-static uint8_t buffers[2][512];
-static uint16_t pixels[MAX_PIXELS];
-static size_t expected_length, received, pending, allocations, queue_submissions;
-static bool acquired, qspi_header;
-static spi_transaction_t *queued[2];
-static size_t fail_queue_after, fail_collection_after, collection_failures, collections;
-static bool inject_queue_failure, inject_collection_failure, expect_terminator;
-static size_t terminators;
+typedef struct
+{
+    struct kct_mock_spi_device device;
+    uint8_t expected[MAX_PIXELS * 2u];
+    uint8_t buffers[2][512];
+    uint16_t pixels[MAX_PIXELS];
+    size_t expected_length, received, pending, allocations, queue_submissions;
+    bool acquired, qspi_header;
+    spi_transaction_t *queued[2];
+    size_t fail_queue_after, fail_collection_after, collection_failures, collections;
+    bool inject_queue_failure, inject_collection_failure, expect_terminator;
+    size_t terminators;
+} kct_test_fixture;
+
+// SDK callbacks without a context parameter share a fixture only within this test thread.
+static kct_test_fixture *kct_get_fixture(void)
+{
+    static _Thread_local kct_test_fixture fixture;
+    return &fixture;
+}
 
 static void check_transaction(const spi_transaction_t *transaction)
 {
-    CHECK(acquired && transaction->length % 8u == 0u);
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(mock->acquired && transaction->length % 8u == 0u, __FILE__, __LINE__);
     const size_t length = transaction->length / 8u;
     const uint8_t *data =
         (transaction->flags & SPI_TRANS_USE_TXDATA) != 0u ? transaction->tx_data : transaction->tx_buffer;
-    if(qspi_header)
+    if(mock->qspi_header)
     {
         const uint8_t header[] = {0x32u, 0u, 0x3cu, 0u};
-        CHECK(length == sizeof(header) && memcmp(data, header, length) == 0);
-        CHECK((transaction->flags & SPI_TRANS_CS_KEEP_ACTIVE) != 0u);
-        qspi_header = false;
+        kct_unit_test_check(length == sizeof(header) && memcmp(data, header, length) == 0, __FILE__, __LINE__);
+        kct_unit_test_check((transaction->flags & SPI_TRANS_CS_KEEP_ACTIVE) != 0u, __FILE__, __LINE__);
+        mock->qspi_header = false;
         return;
     }
 
-    CHECK(length > 0u && length <= expected_length - received);
-    CHECK(memcmp(data, expected + received, length) == 0);
-    received += length;
-    CHECK(((transaction->flags & SPI_TRANS_CS_KEEP_ACTIVE) != 0u) == (received < expected_length));
+    kct_unit_test_check(length > 0u && length <= mock->expected_length - mock->received, __FILE__, __LINE__);
+    kct_unit_test_check(memcmp(data, mock->expected + mock->received, length) == 0, __FILE__, __LINE__);
+    mock->received += length;
+    kct_unit_test_check(
+        ((transaction->flags & SPI_TRANS_CS_KEEP_ACTIVE) != 0u) == (mock->received < mock->expected_length), __FILE__,
+        __LINE__);
 }
 
 esp_err_t spi_device_acquire_bus(spi_device_handle_t handle, TickType_t ticks)
 {
-    CHECK(handle == &device && ticks == portMAX_DELAY && !acquired);
-    acquired = true;
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(handle == &mock->device && ticks == portMAX_DELAY && !mock->acquired, __FILE__, __LINE__);
+    mock->acquired = true;
     return ESP_OK;
 }
 
 void spi_device_release_bus(spi_device_handle_t handle)
 {
-    CHECK(handle == &device && acquired && pending == 0u);
-    acquired = false;
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(handle == &mock->device && mock->acquired && mock->pending == 0u, __FILE__, __LINE__);
+    mock->acquired = false;
 }
 
 esp_err_t spi_device_polling_transmit(spi_device_handle_t handle, spi_transaction_t *transaction)
 {
-    CHECK(handle == &device && pending == 0u);
-    if(expect_terminator && !qspi_header)
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(handle == &mock->device && mock->pending == 0u, __FILE__, __LINE__);
+    if(mock->expect_terminator && !mock->qspi_header)
     {
-        CHECK(transaction->length == 16u && (transaction->flags & SPI_TRANS_CS_KEEP_ACTIVE) == 0u);
+        kct_unit_test_check(
+            transaction->length == 16u && (transaction->flags & SPI_TRANS_CS_KEEP_ACTIVE) == 0u, __FILE__, __LINE__);
         const uint8_t *data = transaction->tx_buffer;
-        CHECK(data[0] == 0u && data[1] == 0u);
-        terminators++;
+        kct_unit_test_check(data[0] == 0u && data[1] == 0u, __FILE__, __LINE__);
+        mock->terminators++;
     }
     else
     {
@@ -92,31 +108,35 @@ esp_err_t spi_device_polling_transmit(spi_device_handle_t handle, spi_transactio
 
 esp_err_t spi_device_queue_trans(spi_device_handle_t handle, spi_transaction_t *transaction, TickType_t ticks)
 {
-    CHECK(handle == &device && ticks == portMAX_DELAY && acquired && pending < 2u);
-    if(inject_queue_failure && queue_submissions == fail_queue_after)
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(
+        handle == &mock->device && ticks == portMAX_DELAY && mock->acquired && mock->pending < 2u, __FILE__, __LINE__);
+    if(mock->inject_queue_failure && mock->queue_submissions == mock->fail_queue_after)
     {
-        inject_queue_failure = false;
+        mock->inject_queue_failure = false;
         return ESP_ERR_NO_MEM;
     }
-    queued[pending++] = transaction;
-    queue_submissions++;
+    mock->queued[mock->pending++] = transaction;
+    mock->queue_submissions++;
     return ESP_OK;
 }
 
 esp_err_t spi_device_get_trans_result(spi_device_handle_t handle, spi_transaction_t **transaction, TickType_t ticks)
 {
-    CHECK(handle == &device && ticks == portMAX_DELAY && pending > 0u);
-    if(inject_collection_failure && collections == fail_collection_after && collection_failures > 0u)
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(handle == &mock->device && ticks == portMAX_DELAY && mock->pending > 0u, __FILE__, __LINE__);
+    if(mock->inject_collection_failure && mock->collections == mock->fail_collection_after &&
+        mock->collection_failures > 0u)
     {
-        collection_failures--;
+        mock->collection_failures--;
         return ESP_ERR_TIMEOUT;
     }
-    collections++;
+    mock->collections++;
     // Observe the bytes only at completion, detecting premature DMA-buffer reuse.
-    *transaction = queued[0];
+    *transaction = mock->queued[0];
     check_transaction(*transaction);
-    queued[0] = queued[1];
-    pending--;
+    mock->queued[0] = mock->queued[1];
+    mock->pending--;
     return ESP_OK;
 }
 
@@ -194,18 +214,20 @@ size_t heap_caps_get_largest_free_block(uint32_t capabilities)
 
 void *heap_caps_malloc(size_t size, uint32_t caps)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     (void)caps;
     void *buffer = malloc(size);
-    CHECK(buffer != NULL);
-    allocations++;
+    kct_unit_test_check(buffer != NULL, __FILE__, __LINE__);
+    mock->allocations++;
     memset(buffer, 0xa5, size);
     return buffer;
 }
 
 void heap_caps_free(void *pointer)
 {
-    CHECK(allocations > 0u);
-    allocations--;
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(mock->allocations > 0u, __FILE__, __LINE__);
+    mock->allocations--;
     free(pointer);
 }
 
@@ -222,17 +244,18 @@ esp_err_t kct_esp_microcontrollers_choose_adaptive_buffer_size(size_t free_bytes
 /// @brief Test fill, native pixel conversion and raw wire bytes for the selected transport.
 static void test_stream(kct_display_with_mcu_devices *display, bool quad, size_t count, unsigned mode)
 {
-    expected_length = count * 2u;
-    received = 0u;
-    queue_submissions = 0u;
-    qspi_header = quad && count > 0u;
+    kct_test_fixture *mock = kct_get_fixture();
+    mock->expected_length = count * 2u;
+    mock->received = 0u;
+    mock->queue_submissions = 0u;
+    mock->qspi_header = quad && count > 0u;
     const uint16_t colour = 0x12e7u;
     for(size_t i = 0u; i < count; i++)
     {
-        pixels[i] = (uint16_t)(i * 713u + 0x8101u);
-        const uint16_t pixel = mode == 0u ? colour : pixels[i];
-        expected[2u * i] = (uint8_t)(pixel >> 8u);
-        expected[2u * i + 1u] = (uint8_t)pixel;
+        mock->pixels[i] = (uint16_t)(i * 713u + 0x8101u);
+        const uint16_t pixel = mode == 0u ? colour : mock->pixels[i];
+        mock->expected[2u * i] = (uint8_t)(pixel >> 8u);
+        mock->expected[2u * i + 1u] = (uint8_t)pixel;
     }
 
     esp_err_t result;
@@ -243,75 +266,79 @@ static void test_stream(kct_display_with_mcu_devices *display, bool quad, size_t
     }
     else if(mode == 1u)
     {
-        result = quad ? kct_display_with_mcu_devices_qspi_write_rgb565(display, pixels, count) :
-                        kct_display_with_mcu_devices_spi_write_rgb565(display, pixels, count);
+        result = quad ? kct_display_with_mcu_devices_qspi_write_rgb565(display, mock->pixels, count) :
+                        kct_display_with_mcu_devices_spi_write_rgb565(display, mock->pixels, count);
     }
     else
     {
-        result = quad ? kct_display_with_mcu_devices_qspi_write_data(display, expected, expected_length) :
-                        kct_display_with_mcu_devices_spi_write_data(display, expected, expected_length);
+        result = quad ? kct_display_with_mcu_devices_qspi_write_data(display, mock->expected, mock->expected_length) :
+                        kct_display_with_mcu_devices_spi_write_data(display, mock->expected, mock->expected_length);
     }
-    CHECK(result == ESP_OK && received == expected_length && !qspi_header && !acquired && pending == 0u);
+    kct_unit_test_check(result == ESP_OK && mock->received == mock->expected_length && !mock->qspi_header &&
+            !mock->acquired && mock->pending == 0u,
+        __FILE__, __LINE__);
     const bool should_queue = quad && display->qspi_fast_transfers_enabled && display->qspi_scratch_buffer == NULL &&
-        display->qspi_dma_buffers[1] != NULL && expected_length > display->qspi_dma_capacity_bytes;
-    CHECK((queue_submissions > 0u) == should_queue);
+        display->qspi_dma_buffers[1] != NULL && mock->expected_length > display->qspi_dma_capacity_bytes;
+    kct_unit_test_check((mock->queue_submissions > 0u) == should_queue, __FILE__, __LINE__);
 }
 
 /// @brief A failed collection leaves the descriptor and DMA buffer borrowed until a later success.
 static void test_failed_queue(kct_display_with_mcu_devices *display, bool queue_failure, size_t failure_after,
     size_t count, bool terminate)
 {
-    expected_length = count * 2u;
-    received = 0u;
-    queue_submissions = 0u;
-    collections = 0u;
-    terminators = 0u;
-    qspi_header = true;
-    inject_queue_failure = queue_failure;
-    inject_collection_failure = !queue_failure;
-    fail_queue_after = failure_after;
-    fail_collection_after = failure_after;
-    collection_failures = 3u;
-    expect_terminator = terminate;
-    for(size_t i = 0u; i < expected_length; i += 2u)
+    kct_test_fixture *mock = kct_get_fixture();
+    mock->expected_length = count * 2u;
+    mock->received = 0u;
+    mock->queue_submissions = 0u;
+    mock->collections = 0u;
+    mock->terminators = 0u;
+    mock->qspi_header = true;
+    mock->inject_queue_failure = queue_failure;
+    mock->inject_collection_failure = !queue_failure;
+    mock->fail_queue_after = failure_after;
+    mock->fail_collection_after = failure_after;
+    mock->collection_failures = 3u;
+    mock->expect_terminator = terminate;
+    for(size_t i = 0u; i < mock->expected_length; i += 2u)
     {
-        expected[i] = 0x12u;
-        expected[i + 1u] = 0xe7u;
+        mock->expected[i] = 0x12u;
+        mock->expected[i + 1u] = 0xe7u;
     }
 
     esp_err_t result = kct_display_with_mcu_devices_qspi_fill_pixels(display, 0x12e7u, count);
-    CHECK(result == (queue_failure ? ESP_ERR_NO_MEM : ESP_ERR_TIMEOUT));
-    CHECK(!acquired && !qspi_header && pending == 0u);
-    CHECK(collections == queue_submissions);
-    CHECK(terminators == (terminate ? 1u : 0u));
+    kct_unit_test_check(result == (queue_failure ? ESP_ERR_NO_MEM : ESP_ERR_TIMEOUT), __FILE__, __LINE__);
+    kct_unit_test_check(!mock->acquired && !mock->qspi_header && mock->pending == 0u, __FILE__, __LINE__);
+    kct_unit_test_check(mock->collections == mock->queue_submissions, __FILE__, __LINE__);
+    kct_unit_test_check(mock->terminators == (terminate ? 1u : 0u), __FILE__, __LINE__);
     if(!terminate)
     {
-        CHECK(received == expected_length);
+        kct_unit_test_check(mock->received == mock->expected_length, __FILE__, __LINE__);
     }
-    inject_queue_failure = false;
-    inject_collection_failure = false;
-    expect_terminator = false;
+    mock->inject_queue_failure = false;
+    mock->inject_collection_failure = false;
+    mock->expect_terminator = false;
 }
 
 int main(void)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     const size_t counts[] = {0u, 1u, 2u, 3u, 127u, 128u, 129u, 255u, 256u, 257u, 650u};
     kct_display_with_mcu_devices display = {0};
-    display.qspi_device = &device;
+    display.qspi_device = &mock->device;
     for(unsigned path = 0u; path < 4u; path++)
     {
         const bool quad = path != 0u;
         // SPI exercises allocation/reuse policy; QSPI exercises borrowed, owned and temporary paths.
         if(path == 1u)
         {
-            display.qspi_scratch_buffer = buffers[0];
+            display.qspi_scratch_buffer = mock->buffers[0];
         }
         else if(path == 2u)
         {
             display.qspi_scratch_buffer = NULL;
             display.qspi_fast_transfers_enabled = true;
-            display.qspi_dma_buffers[0] = buffers[0];
-            display.qspi_dma_buffers[1] = KCT_QSPI_BUFFER_COUNT == 2u ? buffers[1] : NULL;
+            display.qspi_dma_buffers[0] = mock->buffers[0];
+            display.qspi_dma_buffers[1] = KCT_QSPI_BUFFER_COUNT == 2u ? mock->buffers[1] : NULL;
             display.qspi_dma_capacity_bytes = CAPACITY;
         }
         else if(path == 3u)
@@ -334,37 +361,37 @@ int main(void)
             display.qspi_dma_buffers[0] = NULL;
             display.qspi_dma_capacity_bytes = 0u;
         }
-        CHECK(allocations == 0u);
+        kct_unit_test_check(mock->allocations == 0u, __FILE__, __LINE__);
     }
 
     // Verify the new bounded fill path leaves unused persistent-buffer bytes untouched.
     if(KCT_SPI_REUSE_BUFFER)
     {
-        memset(buffers, 0xa5, sizeof(buffers));
-        display.qspi_dma_buffers[0] = buffers[0];
+        memset(mock->buffers, 0xa5, sizeof(mock->buffers));
+        display.qspi_dma_buffers[0] = mock->buffers[0];
         display.qspi_dma_capacity_bytes = CAPACITY;
         test_stream(&display, false, 3u, 0u);
-        for(size_t i = 6u; i < sizeof(buffers[0]); i++)
+        for(size_t i = 6u; i < sizeof(mock->buffers[0]); i++)
         {
-            CHECK(buffers[0][i] == 0xa5u);
+            kct_unit_test_check(mock->buffers[0][i] == 0xa5u, __FILE__, __LINE__);
         }
     }
-    memset(buffers, 0xa5, sizeof(buffers));
+    memset(mock->buffers, 0xa5, sizeof(mock->buffers));
     display.qspi_fast_transfers_enabled = true;
     display.qspi_dma_capacity_bytes = CAPACITY;
-    display.qspi_dma_buffers[0] = buffers[0];
-    display.qspi_dma_buffers[1] = KCT_QSPI_BUFFER_COUNT == 2u ? buffers[1] : NULL;
+    display.qspi_dma_buffers[0] = mock->buffers[0];
+    display.qspi_dma_buffers[1] = KCT_QSPI_BUFFER_COUNT == 2u ? mock->buffers[1] : NULL;
     test_stream(&display, true, 3u, 0u);
-    for(size_t i = 6u; i < sizeof(buffers[0]); i++)
+    for(size_t i = 6u; i < sizeof(mock->buffers[0]); i++)
     {
-        CHECK(buffers[0][i] == 0xa5u);
+        kct_unit_test_check(mock->buffers[0][i] == 0xa5u, __FILE__, __LINE__);
     }
     if(KCT_QSPI_BUFFER_COUNT == 2u)
     {
         test_stream(&display, true, 129u, 0u);
-        for(size_t i = 2u; i < sizeof(buffers[1]); i++)
+        for(size_t i = 2u; i < sizeof(mock->buffers[1]); i++)
         {
-            CHECK(buffers[1][i] == 0xa5u);
+            kct_unit_test_check(mock->buffers[1][i] == 0xa5u, __FILE__, __LINE__);
         }
     }
     if(KCT_QSPI_BUFFER_COUNT == 2u)

@@ -38,7 +38,11 @@ static void kct_timer_shared_alarm(void *arg)
     (void)xSemaphoreGive((SemaphoreHandle_t)arg);
 }
 
-static bool IRAM_ATTR kct_timer_dedicated_alarm(gptimer_handle_t timer, const gptimer_alarm_event_data_t *event,
+static bool
+#ifdef IRAM_ATTR
+IRAM_ATTR
+#endif
+kct_timer_dedicated_alarm(gptimer_handle_t timer, const gptimer_alarm_event_data_t *event,
     void *arg)
 {
     (void)timer;

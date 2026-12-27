@@ -99,17 +99,6 @@ typedef struct
     long maximum;
 } kct_device_configuration_yaml_field;
 
-/// @brief Bind a field to the actual member offset and capacity at compile time.
-#define KCT_YAML_STRING_FIELD(type, member, section, key, field) \
-    {section, key, field, KCT_YAML_STRING, offsetof(type, member), sizeof(((type *)0)->member), 0L, 0L}
-
-#define KCT_YAML_INTEGER_FIELD(type, member, section, key, field, minimum, maximum) \
-    {section, key, field, KCT_YAML_INTEGER, offsetof(type, member), 1u, minimum, maximum}
-
-#define KCT_YAML_LIST_FIELD(type, member, section, key, field, minimum, maximum) \
-    {section, key, field, KCT_YAML_INTEGER_LIST, offsetof(type, member), sizeof(((type *)0)->member) / sizeof(int), \
-        minimum, maximum}
-
 /// @brief Resolve and parse a field, rejecting unknown or previously seen keys.
 /// @param detailed_errors Preserve the display generator's specific scalar diagnostics.
 bool kct_device_configuration_yaml_assign_field(void *configuration, uint64_t *seen_fields,

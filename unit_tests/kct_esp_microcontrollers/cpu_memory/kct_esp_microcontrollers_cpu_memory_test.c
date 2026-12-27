@@ -14,20 +14,31 @@
 #include "kct_cpu_memory.h"
 #include "kct_unit_test_check.h"
 
-static uint32_t requested[2];
-static unsigned int calls;
-static unsigned int failures;
-static bool used_calloc;
-static size_t requested_bytes;
+typedef struct
+{
+    uint32_t requested[2];
+    unsigned int calls;
+    unsigned int failures;
+    bool used_calloc;
+    size_t requested_bytes;
+} kct_test_fixture;
+
+// SDK callbacks without a context parameter share a fixture only within this test thread.
+static kct_test_fixture *kct_get_fixture(void)
+{
+    static _Thread_local kct_test_fixture fixture;
+    return &fixture;
+}
 
 static void *allocate(size_t count, size_t size, uint32_t capabilities, bool clear)
 {
-    if(calls < 2u)
-        requested[calls] = capabilities;
-    calls++;
-    used_calloc = clear;
-    requested_bytes = count * size;
-    if(calls <= failures)
+    kct_test_fixture *mock = kct_get_fixture();
+    if(mock->calls < 2u)
+        mock->requested[mock->calls] = capabilities;
+    mock->calls++;
+    mock->used_calloc = clear;
+    mock->requested_bytes = count * size;
+    if(mock->calls <= mock->failures)
         return NULL;
     return clear ? calloc(count, size) : malloc(count * size);
 }
@@ -44,11 +55,12 @@ void *heap_caps_calloc(size_t count, size_t size, uint32_t capabilities)
 
 static void reset(unsigned int fail_count)
 {
-    calls = 0u;
-    failures = fail_count;
-    used_calloc = false;
-    requested_bytes = 0u;
-    memset(requested, 0, sizeof(requested));
+    kct_test_fixture *mock = kct_get_fixture();
+    mock->calls = 0u;
+    mock->failures = fail_count;
+    mock->used_calloc = false;
+    mock->requested_bytes = 0u;
+    memset(mock->requested, 0, sizeof(mock->requested));
 }
 
 /// @brief Report unexpected success without leaking the returned allocation on the failing path.
@@ -63,11 +75,13 @@ static void expect_allocation_failure(void *buffer)
 
 int main(void)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     reset(0u);
     uint8_t *buffer = kct_cpu_memory_allocate(4u, 8u, true, true);
     kct_unit_test_check(buffer != NULL, __FILE__, __LINE__);
-    kct_unit_test_check(calls == 1u && requested[0] == (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT), __FILE__, __LINE__);
-    kct_unit_test_check(used_calloc && requested_bytes == 32u, __FILE__, __LINE__);
+    kct_unit_test_check(
+        mock->calls == 1u && mock->requested[0] == (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT), __FILE__, __LINE__);
+    kct_unit_test_check(mock->used_calloc && mock->requested_bytes == 32u, __FILE__, __LINE__);
     for(size_t i = 0u; i < 32u; i++)
         kct_unit_test_check(buffer[i] == 0u, __FILE__, __LINE__);
     free(buffer);
@@ -75,9 +89,10 @@ int main(void)
     reset(1u);
     buffer = kct_cpu_memory_allocate(3u, 16u, true, true);
     kct_unit_test_check(buffer != NULL, __FILE__, __LINE__);
-    kct_unit_test_check(calls == 2u && requested[0] == (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT), __FILE__, __LINE__);
-    kct_unit_test_check(requested[1] == (MALLOC_CAP_DEFAULT | MALLOC_CAP_8BIT), __FILE__, __LINE__);
-    kct_unit_test_check(used_calloc && requested_bytes == 48u, __FILE__, __LINE__);
+    kct_unit_test_check(
+        mock->calls == 2u && mock->requested[0] == (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT), __FILE__, __LINE__);
+    kct_unit_test_check(mock->requested[1] == (MALLOC_CAP_DEFAULT | MALLOC_CAP_8BIT), __FILE__, __LINE__);
+    kct_unit_test_check(mock->used_calloc && mock->requested_bytes == 48u, __FILE__, __LINE__);
     for(size_t i = 0u; i < 48u; i++)
         kct_unit_test_check(buffer[i] == 0u, __FILE__, __LINE__);
     free(buffer);
@@ -85,25 +100,26 @@ int main(void)
     reset(0u);
     buffer = kct_cpu_memory_allocate(1u, 128u, false, false);
     kct_unit_test_check(buffer != NULL, __FILE__, __LINE__);
-    kct_unit_test_check(calls == 1u && requested[0] == (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT), __FILE__, __LINE__);
-    kct_unit_test_check(!used_calloc && requested_bytes == 128u, __FILE__, __LINE__);
+    kct_unit_test_check(
+        mock->calls == 1u && mock->requested[0] == (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT), __FILE__, __LINE__);
+    kct_unit_test_check(!mock->used_calloc && mock->requested_bytes == 128u, __FILE__, __LINE__);
     free(buffer);
 
     reset(1u);
     buffer = kct_cpu_memory_allocate(1u, 64u, false, false);
-    kct_unit_test_check(buffer != NULL && calls == 2u, __FILE__, __LINE__);
-    kct_unit_test_check(requested[1] == (MALLOC_CAP_DEFAULT | MALLOC_CAP_8BIT), __FILE__, __LINE__);
-    kct_unit_test_check(!used_calloc && requested_bytes == 64u, __FILE__, __LINE__);
+    kct_unit_test_check(buffer != NULL && mock->calls == 2u, __FILE__, __LINE__);
+    kct_unit_test_check(mock->requested[1] == (MALLOC_CAP_DEFAULT | MALLOC_CAP_8BIT), __FILE__, __LINE__);
+    kct_unit_test_check(!mock->used_calloc && mock->requested_bytes == 64u, __FILE__, __LINE__);
     free(buffer);
 
     reset(2u);
     expect_allocation_failure(kct_cpu_memory_allocate(1u, 64u, true, false));
-    kct_unit_test_check(calls == 2u, __FILE__, __LINE__);
+    kct_unit_test_check(mock->calls == 2u, __FILE__, __LINE__);
     reset(0u);
     expect_allocation_failure(kct_cpu_memory_allocate(SIZE_MAX, 2u, true, true));
     expect_allocation_failure(kct_cpu_memory_allocate(0u, 1u, true, false));
     expect_allocation_failure(kct_cpu_memory_allocate(1u, 0u, true, true));
-    kct_unit_test_check(calls == 0u, __FILE__, __LINE__);
+    kct_unit_test_check(mock->calls == 0u, __FILE__, __LINE__);
     return 0;
 }
 

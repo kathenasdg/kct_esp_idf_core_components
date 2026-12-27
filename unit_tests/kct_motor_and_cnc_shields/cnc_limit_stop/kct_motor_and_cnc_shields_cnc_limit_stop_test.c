@@ -20,17 +20,27 @@ esp_err_t kct_cnc_motion_hardware_release(kct_cnc_motion *motion)
     return ESP_ERR_INVALID_STATE;
 }
 
-static bool motors_enabled;
+typedef struct
+{
+    bool motors_enabled;
+    bool maximum_limit_active;
+    unsigned pulse_count;
+    unsigned delay_count;
+} kct_test_fixture;
 
-static bool maximum_limit_active;
-static unsigned pulse_count;
-static unsigned delay_count;
+// SDK callbacks without a context parameter share a fixture only within this test thread.
+static kct_test_fixture *kct_get_fixture(void)
+{
+    static _Thread_local kct_test_fixture fixture;
+    return &fixture;
+}
 
 /// @brief Test double for kct_cnc_shield_set_motors_enabled().
 esp_err_t kct_cnc_shield_set_motors_enabled(kct_cnc_shield *shield, bool enable)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     kct_unit_test_check(shield != NULL, __FILE__, __LINE__);
-    motors_enabled = enable;
+    mock->motors_enabled = enable;
     return ESP_OK;
 }
 
@@ -55,27 +65,30 @@ esp_err_t kct_cnc_shield_read_minimum_limit(kct_cnc_shield *shield, kct_cnc_axis
 /// @brief Test double for kct_cnc_shield_read_maximum_limit().
 esp_err_t kct_cnc_shield_read_maximum_limit(kct_cnc_shield *shield, kct_cnc_axis axis, bool *active)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     kct_unit_test_check(shield != NULL, __FILE__, __LINE__);
     kct_unit_test_check(KCT_CNC_AXIS_X == axis, __FILE__, __LINE__);
-    *active = maximum_limit_active;
+    *active = mock->maximum_limit_active;
     return ESP_OK;
 }
 
 /// @brief Test double for kct_cnc_shield_pulse_axis().
 esp_err_t kct_cnc_shield_pulse_axis(kct_cnc_shield *shield, kct_cnc_axis axis)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     kct_unit_test_check(shield != NULL, __FILE__, __LINE__);
     kct_unit_test_check(KCT_CNC_AXIS_X == axis, __FILE__, __LINE__);
-    kct_unit_test_check(motors_enabled, __FILE__, __LINE__);
-    ++pulse_count;
+    kct_unit_test_check(mock->motors_enabled, __FILE__, __LINE__);
+    ++mock->pulse_count;
     return ESP_OK;
 }
 
 /// @brief Test double for esp_rom_delay_us().
 void esp_rom_delay_us(uint32_t microseconds)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     kct_unit_test_check(10u == microseconds, __FILE__, __LINE__);
-    ++delay_count;
+    ++mock->delay_count;
 }
 
 static esp_err_t paced_delay(void *context, uint32_t interval)
@@ -88,15 +101,17 @@ static esp_err_t paced_delay(void *context, uint32_t interval)
 
 static esp_err_t limit_during_wait(void *context, uint32_t interval)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     (void)context;
     kct_unit_test_check(interval == 10u, __FILE__, __LINE__);
-    maximum_limit_active = true;
+    mock->maximum_limit_active = true;
     return ESP_OK;
 }
 
 /// @brief Verify CNC arming, limit stops and fault recovery.
 static void test_cnc_limit_stop(void)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     kct_cnc_shield shield =
     {
         .initialized = true
@@ -108,27 +123,27 @@ static void test_cnc_limit_stop(void)
 
     // Initialise with motors disabled; arming requires a direction.
     kct_unit_test_check(ESP_OK == kct_cnc_motion_initialize(&motion, &shield), __FILE__, __LINE__);
-    kct_unit_test_check(!motors_enabled, __FILE__, __LINE__);
+    kct_unit_test_check(!mock->motors_enabled, __FILE__, __LINE__);
     kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_cnc_motion_arm(&motion), __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_cnc_motion_set_direction(&motion, KCT_CNC_AXIS_X, true), __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_cnc_motion_arm(&motion), __FILE__, __LINE__);
-    kct_unit_test_check(motors_enabled, __FILE__, __LINE__);
+    kct_unit_test_check(mock->motors_enabled, __FILE__, __LINE__);
 
     // Verify the step count and delays between pulses.
     kct_unit_test_check(ESP_OK == kct_cnc_motion_run_steps(&motion, KCT_CNC_AXIS_X, 3, 10), __FILE__, __LINE__);
-    kct_unit_test_check(3u == pulse_count, __FILE__, __LINE__);
-    kct_unit_test_check(2u == delay_count, __FILE__, __LINE__);
+    kct_unit_test_check(3u == mock->pulse_count, __FILE__, __LINE__);
+    kct_unit_test_check(2u == mock->delay_count, __FILE__, __LINE__);
 
     // Assert the maximum limit; the next pulse must latch a fault and disable the motors.
-    maximum_limit_active = true;
+    mock->maximum_limit_active = true;
     kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_cnc_motion_pulse(&motion, KCT_CNC_AXIS_X), __FILE__, __LINE__);
     kct_unit_test_check(kct_cnc_motion_fault_is_latched(&motion), __FILE__, __LINE__);
-    kct_unit_test_check(!motors_enabled, __FILE__, __LINE__);
-    kct_unit_test_check(3u == pulse_count, __FILE__, __LINE__);
+    kct_unit_test_check(!mock->motors_enabled, __FILE__, __LINE__);
+    kct_unit_test_check(3u == mock->pulse_count, __FILE__, __LINE__);
     kct_unit_test_check(ESP_ERR_INVALID_STATE == kct_cnc_motion_clear_fault(&motion), __FILE__, __LINE__);
 
     // Allow fault clearance only after the limit is released.
-    maximum_limit_active = false;
+    mock->maximum_limit_active = false;
     kct_unit_test_check(ESP_OK == kct_cnc_motion_clear_fault(&motion), __FILE__, __LINE__);
     kct_unit_test_check(!kct_cnc_motion_fault_is_latched(&motion), __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_cnc_motion_set_direction(&motion, KCT_CNC_AXIS_X, true), __FILE__, __LINE__);
@@ -137,7 +152,8 @@ static void test_cnc_limit_stop(void)
     kct_unit_test_check(ESP_ERR_TIMEOUT ==
             kct_cnc_motion_run_steps_paced(&motion, KCT_CNC_AXIS_X, 3, 10, paced_delay, &calls),
         __FILE__, __LINE__);
-    kct_unit_test_check(calls == 1u && pulse_count == 4u && !motors_enabled && kct_cnc_motion_fault_is_latched(&motion),
+    kct_unit_test_check(
+        calls == 1u && mock->pulse_count == 4u && !mock->motors_enabled && kct_cnc_motion_fault_is_latched(&motion),
         __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_cnc_motion_clear_fault(&motion), __FILE__, __LINE__);
     kct_unit_test_check(ESP_OK == kct_cnc_motion_set_direction(&motion, KCT_CNC_AXIS_X, true), __FILE__, __LINE__);
@@ -145,8 +161,8 @@ static void test_cnc_limit_stop(void)
     kct_unit_test_check(ESP_ERR_INVALID_STATE ==
             kct_cnc_motion_run_line_xy_paced(&motion, 3, 0, 10, 10, 0, limit_during_wait, NULL),
         __FILE__, __LINE__);
-    kct_unit_test_check(pulse_count == 5u && !motors_enabled && kct_cnc_motion_fault_is_latched(&motion), __FILE__,
-        __LINE__);
+    kct_unit_test_check(mock->pulse_count == 5u && !mock->motors_enabled && kct_cnc_motion_fault_is_latched(&motion),
+        __FILE__, __LINE__);
 }
 
 /// @brief Run the native component test scenarios.

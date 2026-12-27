@@ -27,7 +27,7 @@ formatting changes must not alter ownership, hardware selections, timing, binary
 | Boolean predicate | Name the subject and condition | `kct_device_session_storage_is_ready` |
 | Constants shared between modules | Uppercase snake case, `KCT_` prefix | `KCT_TIMER_MAX_WAIT_MICROSECONDS` |
 | Local variable or member | Descriptive lowercase snake case | `configuration`, `pixel_index`, `first_error` |
-| File-scope state or table | Use the owning family where appropriate | `kct_device_configuration_selected_profiles` |
+| State | Store mutable state on the owning instance | `ui->flush` |
 
 Other rules:
 

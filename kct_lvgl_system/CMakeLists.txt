@@ -44,7 +44,7 @@ kct_graphics_apply_optimisation(${COMPONENT_LIB})
 # from the ESP-IDF component registry.
 idf_component_get_property(_kct_lvgl_library lvgl__lvgl COMPONENT_LIB)
 kct_apply_build_profile(${_kct_lvgl_library})
-kct_graphics_configure_lvgl(${_kct_lvgl_library})
+kct_graphics_apply_optimisation(${_kct_lvgl_library})
 
 target_include_directories(${COMPONENT_LIB} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../common/include")
 

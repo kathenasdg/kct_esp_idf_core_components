@@ -13,6 +13,9 @@ option(KCT_LVGL_INTERNAL_FIRST "Prefer internal memory for LVGL buffers" OFF)
 option(KCT_MOTION_PSRAM_FIRST "Prefer PSRAM for task-owned motion planning storage" OFF)
 option(KCT_CPU_DIAGNOSTICS_PSRAM_FIRST "Prefer PSRAM for CPU diagnostic snapshots" ON)
 
+set(KCT_LVGL_DRAW_UNITS 1 CACHE STRING "LVGL software draw units (1 or 2)")
+set_property(CACHE KCT_LVGL_DRAW_UNITS PROPERTY STRINGS 1 2)
+
 set(KCT_LVGL_BUFFER_BYTES 16384 CACHE STRING "Preferred LVGL draw buffer size in bytes")
 set(KCT_DISPLAY_NATIVE_TRANSFER_BYTES 8192 CACHE STRING "Maximum native asynchronous transfer size")
 set(KCT_DISPLAY_BUS_TRANSFER_BYTES 8192 CACHE STRING "SPI bus maximum transfer size")
@@ -26,6 +29,9 @@ set(KCT_LVGL_FLUSH_TASK_CORE -1 CACHE STRING "LVGL flush task affinity (-1 unpin
 set(_kct_resource_template_dir "${CMAKE_CURRENT_LIST_DIR}")
 
 function(kct_generate_resource_configuration output_dir)
+    if(NOT "${KCT_LVGL_DRAW_UNITS}" MATCHES "^[12]$")
+        message(FATAL_ERROR "KCT_LVGL_DRAW_UNITS must be 1 or 2")
+    endif()
     foreach(_name IN ITEMS KCT_LVGL_BUFFER_BYTES KCT_DISPLAY_NATIVE_TRANSFER_BYTES
             KCT_DISPLAY_BUS_TRANSFER_BYTES KCT_QSPI_CONFIGURED_CHUNK_BYTES KCT_SPI_CHUNK_BYTES)
         if(NOT "${${_name}}" MATCHES "^[1-9][0-9]*$" OR "${${_name}}" GREATER 2147483647)

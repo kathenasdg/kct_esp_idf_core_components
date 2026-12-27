@@ -202,14 +202,14 @@ esp_err_t kct_mcu_development_devices_verify_hardware(const kct_esp_microcontrol
 
     // Validate the complete integrated display/board pair when both refer to the same named physical product. A generic
     // display remains unspecified.
-    const kct_device_configuration_active_profiles *profiles = kct_device_configuration_get_profiles();
+    const kct_device_configuration_active_profiles profiles = kct_device_configuration_get_profiles();
 
-    if(profiles != NULL && profiles->display != NULL && profiles->display->integrated_main_controller &&
-        profiles->display->device_id != NULL && strcmp(profiles->display->device_id, "generic") != 0 &&
+    if(profiles.display != NULL && profiles.display->integrated_main_controller &&
+        profiles.display->device_id != NULL && strcmp(profiles.display->device_id, "generic") != 0 &&
         profile->board_model != KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GENERIC)
     {
         kct_device_configuration_validation_status pair_status =
-            kct_device_configuration_validate_profiles(profiles, report->detected_chip_name);
+            kct_device_configuration_validate_profiles(&profiles, report->detected_chip_name);
 
         if(pair_status != KCT_DEVICE_CONFIGURATION_VALID)
         {
@@ -373,7 +373,8 @@ esp_err_t kct_mcu_development_devices_format_hardware_report(const kct_mcu_devel
 
 /// @brief Initialises the caller-owned board from the selected YAML-generated build configuration.
 esp_err_t kct_mcu_development_devices_initialize_from_build_profile_with_companion_storage(
-    kct_mcu_development_devices *board, kct_esp_microcontrollers_device_snapshot *companion_storage)
+    kct_mcu_development_devices *board, kct_esp_microcontrollers_device_snapshot *companion_storage,
+    kct_esp_microcontrollers_companion_probe probe)
 {
     if(board == NULL)
     {
@@ -390,7 +391,7 @@ esp_err_t kct_mcu_development_devices_initialize_from_build_profile_with_compani
     }
 
     kct_esp_microcontrollers_snapshot microcontroller_snapshot;
-    esp_err_t detection_result = kct_esp_microcontrollers_detect(&microcontroller_snapshot);
+    esp_err_t detection_result = kct_esp_microcontrollers_detect_with_probe(&microcontroller_snapshot, probe);
     if(detection_result != ESP_OK)
     {
         return detection_result;
@@ -445,7 +446,8 @@ esp_err_t kct_mcu_development_devices_initialize_from_build_profile_with_compani
 /// @brief Initialise without retaining the optional companion-chip record.
 esp_err_t kct_mcu_development_devices_initialize_from_build_profile(kct_mcu_development_devices *board)
 {
-    return kct_mcu_development_devices_initialize_from_build_profile_with_companion_storage(board, NULL);
+    return kct_mcu_development_devices_initialize_from_build_profile_with_companion_storage(board, NULL,
+        (kct_esp_microcontrollers_companion_probe){0});
 }
 
 /// @brief Resolves one UNO-style digital pin to its configured ESP-IDF GPIO number.

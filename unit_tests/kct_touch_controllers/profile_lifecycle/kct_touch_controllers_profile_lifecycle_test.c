@@ -10,13 +10,6 @@
 #include "kct_touch_controllers.h"
 #include "kct_io_expanders_tca9554.h"
 
-#define CHECK(condition) kct_unit_test_check((condition), __FILE__, __LINE__)
-
-static struct kct_mock_i2c_bus bus;
-static struct kct_mock_i2c_device device;
-static unsigned bus_created, bus_deleted, device_removed;
-static esp_err_t probe_result, delete_result;
-
 esp_err_t kct_touch_controllers_get_build_configuration(kct_touch_controllers_build_configuration *config)
 {
     *config = (kct_touch_controllers_build_configuration)
@@ -28,41 +21,61 @@ esp_err_t kct_touch_controllers_get_build_configuration(kct_touch_controllers_bu
     return ESP_OK;
 }
 
+typedef struct
+{
+    struct kct_mock_i2c_bus bus;
+    struct kct_mock_i2c_device device;
+    unsigned bus_created, bus_deleted, device_removed;
+    esp_err_t probe_result, delete_result;
+} kct_test_fixture;
+
+// SDK callbacks without a context parameter share a fixture only within this test thread.
+static kct_test_fixture *kct_get_fixture(void)
+{
+    static _Thread_local kct_test_fixture fixture;
+    return &fixture;
+}
+
 esp_err_t i2c_new_master_bus(const i2c_master_bus_config_t *config, i2c_master_bus_handle_t *handle)
 {
-    CHECK(config->i2c_port == I2C_NUM_1 && config->sda_io_num == 10 && config->scl_io_num == 11 &&
-        config->flags.enable_internal_pullup);
-    ++bus_created;
-    *handle = &bus;
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(config->i2c_port == I2C_NUM_1 && config->sda_io_num == 10 && config->scl_io_num == 11 &&
+        config->flags.enable_internal_pullup, __FILE__, __LINE__);
+    ++mock->bus_created;
+    *handle = &mock->bus;
     return ESP_OK;
 }
 
 esp_err_t i2c_del_master_bus(i2c_master_bus_handle_t handle)
 {
-    CHECK(handle == &bus);
-    ++bus_deleted;
-    return delete_result;
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(handle == &mock->bus, __FILE__, __LINE__);
+    ++mock->bus_deleted;
+    return mock->delete_result;
 }
 
 esp_err_t kct_touch_controllers_probe_from_build_profile(i2c_master_bus_handle_t handle, uint8_t *address)
 {
-    CHECK(handle == &bus);
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(handle == &mock->bus, __FILE__, __LINE__);
     *address = 0x38;
-    return probe_result;
+    return mock->probe_result;
 }
 
 esp_err_t kct_touch_controllers_add_i2c_device_from_build_profile(i2c_master_bus_handle_t handle,
     i2c_master_dev_handle_t *output)
 {
-    CHECK(handle == &bus);
-    *output = &device;
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(handle == &mock->bus, __FILE__, __LINE__);
+    *output = &mock->device;
     return ESP_OK;
 }
 
 esp_err_t kct_touch_controllers_initialize_from_build_profile(kct_touch_controllers_device *touch,
     i2c_master_dev_handle_t handle)
 {
-    CHECK(handle == &device);
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(handle == &mock->device, __FILE__, __LINE__);
     touch->initialized = true;
     return ESP_OK;
 }
@@ -75,8 +88,9 @@ esp_err_t kct_touch_controllers_deinitialize(kct_touch_controllers_device *touch
 
 esp_err_t kct_touch_controllers_remove_i2c_device(i2c_master_dev_handle_t *handle)
 {
-    CHECK(*handle == &device);
-    ++device_removed;
+    kct_test_fixture *mock = kct_get_fixture();
+    kct_unit_test_check(*handle == &mock->device, __FILE__, __LINE__);
+    ++mock->device_removed;
     *handle = NULL;
     return ESP_OK;
 }
@@ -131,26 +145,32 @@ esp_err_t kct_touch_controllers_read_points(kct_touch_controllers_device *touch,
 
 int main(void)
 {
+    kct_test_fixture *mock = kct_get_fixture();
     kct_touch_controllers_profile_device profile = {0};
-    CHECK(kct_touch_controllers_profile_initialize_with_bus(&profile, NULL) == ESP_ERR_INVALID_ARG);
-    CHECK(kct_touch_controllers_profile_initialize(&profile) == ESP_OK && profile.bus_owned &&
-        profile.touch_device.initialized && bus_created == 1u);
-    CHECK(kct_touch_controllers_profile_initialize(&profile) == ESP_ERR_INVALID_STATE);
-    CHECK(kct_touch_controllers_profile_deinitialize(&profile) == ESP_OK && bus_deleted == 1u && device_removed == 1u &&
-        profile.bus_handle == NULL);
-    CHECK(kct_touch_controllers_profile_initialize_with_bus(&profile, &bus) == ESP_OK && !profile.bus_owned &&
-        bus_created == 1u);
-    CHECK(kct_touch_controllers_profile_deinitialize(&profile) == ESP_OK && bus_deleted == 1u && device_removed == 2u &&
-        profile.bus_handle == NULL);
-    probe_result = ESP_ERR_NOT_FOUND;
-    delete_result = ESP_FAIL;
-    CHECK(kct_touch_controllers_profile_initialize(&profile) == ESP_ERR_NOT_FOUND && profile.bus_owned &&
-        profile.bus_handle == &bus && bus_deleted == 2u);
-    delete_result = ESP_OK;
-    CHECK(kct_touch_controllers_profile_deinitialize(&profile) == ESP_OK && bus_deleted == 3u &&
-        profile.bus_handle == NULL);
-    CHECK(kct_touch_controllers_profile_initialize_with_bus(&profile, &bus) == ESP_ERR_NOT_FOUND &&
-        !profile.bus_owned && profile.bus_handle == NULL && bus_deleted == 3u);
+    kct_unit_test_check(
+        kct_touch_controllers_profile_initialize_with_bus(&profile, NULL) == ESP_ERR_INVALID_ARG, __FILE__, __LINE__);
+    kct_unit_test_check(kct_touch_controllers_profile_initialize(&profile) == ESP_OK && profile.bus_owned &&
+        profile.touch_device.initialized && mock->bus_created == 1u, __FILE__, __LINE__);
+    kct_unit_test_check(
+        kct_touch_controllers_profile_initialize(&profile) == ESP_ERR_INVALID_STATE, __FILE__, __LINE__);
+    kct_unit_test_check(kct_touch_controllers_profile_deinitialize(&profile) == ESP_OK && mock->bus_deleted == 1u &&
+            mock->device_removed == 1u && profile.bus_handle == NULL,
+        __FILE__, __LINE__);
+    kct_unit_test_check(kct_touch_controllers_profile_initialize_with_bus(&profile, &mock->bus) == ESP_OK &&
+            !profile.bus_owned && mock->bus_created == 1u,
+        __FILE__, __LINE__);
+    kct_unit_test_check(kct_touch_controllers_profile_deinitialize(&profile) == ESP_OK && mock->bus_deleted == 1u &&
+            mock->device_removed == 2u && profile.bus_handle == NULL,
+        __FILE__, __LINE__);
+    mock->probe_result = ESP_ERR_NOT_FOUND;
+    mock->delete_result = ESP_FAIL;
+    kct_unit_test_check(kct_touch_controllers_profile_initialize(&profile) == ESP_ERR_NOT_FOUND && profile.bus_owned &&
+        profile.bus_handle == &mock->bus && mock->bus_deleted == 2u, __FILE__, __LINE__);
+    mock->delete_result = ESP_OK;
+    kct_unit_test_check(kct_touch_controllers_profile_deinitialize(&profile) == ESP_OK && mock->bus_deleted == 3u &&
+        profile.bus_handle == NULL, __FILE__, __LINE__);
+    kct_unit_test_check(kct_touch_controllers_profile_initialize_with_bus(&profile, &mock->bus) == ESP_ERR_NOT_FOUND &&
+        !profile.bus_owned && profile.bus_handle == NULL && mock->bus_deleted == 3u, __FILE__, __LINE__);
     return EXIT_SUCCESS;
 }
 

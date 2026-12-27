@@ -10,6 +10,6 @@
 
 #pragma once
 
-// IRAM_ATTR is provided by the native timer backend test build; host code needs no IRAM placement.
+// The host has no IRAM section.
 
 // End of file.

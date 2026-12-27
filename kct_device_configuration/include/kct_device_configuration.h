@@ -94,10 +94,8 @@ typedef struct
 } kct_device_configuration_pin_conflict;
 
 /// @brief Return the two profiles compiled into this firmware.
-/// @details The returned pointer refers to a static pair of generated configuration objects. Neither this function nor
-/// the profiles perform hardware discovery.
-/// @return A non-NULL pointer which remains valid for the lifetime of the firmware.
-const kct_device_configuration_active_profiles *kct_device_configuration_get_profiles(void);
+/// @return A pair of borrowed pointers valid for the lifetime of the firmware.
+kct_device_configuration_active_profiles kct_device_configuration_get_profiles(void);
 
 /// @brief Get the identity fields of the selected display device.
 /// @details Create a small value containing borrowed string pointers from the generated display profile. Only identity

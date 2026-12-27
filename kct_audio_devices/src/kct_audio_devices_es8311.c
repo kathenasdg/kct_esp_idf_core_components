@@ -152,21 +152,21 @@ esp_err_t kct_audio_devices_es8311_initialize(kct_audio_devices_es8311 *codec, i
 esp_err_t kct_audio_devices_es8311_initialize_from_build_profile(kct_audio_devices_es8311 *codec,
     i2c_master_bus_handle_t bus_handle, kct_io_expanders_tca9554 *amplifier_expander)
 {
-    const kct_device_configuration_active_profiles *profiles = kct_device_configuration_get_profiles();
-    if(profiles == NULL || profiles->display == NULL || profiles->display->audio.codec_name == NULL ||
-        strcmp(profiles->display->audio.codec_name, "ES8311") != 0)
+    const kct_device_configuration_active_profiles profiles = kct_device_configuration_get_profiles();
+    if(profiles.display == NULL || profiles.display->audio.codec_name == NULL ||
+        strcmp(profiles.display->audio.codec_name, "ES8311") != 0)
     {
         return ESP_ERR_NOT_SUPPORTED;
     }
 
     const kct_device_configuration_validation_status status =
-        kct_device_configuration_check_active_peripherals(profiles, false, false, true, NULL);
+        kct_device_configuration_check_active_peripherals(&profiles, false, false, true, NULL);
     if(status != KCT_DEVICE_CONFIGURATION_VALID)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    return kct_audio_devices_es8311_initialize(codec, bus_handle, amplifier_expander, &profiles->display->audio);
+    return kct_audio_devices_es8311_initialize(codec, bus_handle, amplifier_expander, &profiles.display->audio);
 }
 
 /// @brief Limit the public gain setting and program the DAC volume register.

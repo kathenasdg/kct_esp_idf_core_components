@@ -24,11 +24,13 @@
 /// @brief Holds all resources for one LVGL display and optional touch input.
 /// @note The application owns this object, and the hardware controllers. Keep each hardware controller alive until
 /// kct_lvgl_system_deinitialize finishes.
+/// @note KCT owns LVGL initialisation, the default display and its driver data until deinitialisation.
 /// @note Run all LVGL functions from a single application task. Only one KCT LVGL instance can be active at a time.
 typedef struct
 {
     kct_display_with_mcu_devices *display; ///< Borrowed hardware display.
     kct_touch_display_and_mcu_development_devices *touch; ///< Optional borrowed touch device.
+    struct kct_lvgl_flush_state *flush; ///< Private state allocated only for asynchronous transfers.
     lv_display_t *lvgl_display; ///< LVGL-owned display registration.
     lv_indev_t *lvgl_input; ///< Optional LVGL touch registration.
     uint8_t *draw_buffer; ///< Owned partial buffer or borrowed RGB framebuffer.

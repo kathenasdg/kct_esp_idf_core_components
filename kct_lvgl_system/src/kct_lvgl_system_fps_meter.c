@@ -12,7 +12,7 @@
 
 #include <stddef.h>
 
-static const int64_t kct_lvgl_system_fps_meter_sample_interval_microseconds = 1000000;
+enum { KCT_FPS_SAMPLE_MICROSECONDS = 1000000 };
 
 static void kct_lvgl_system_fps_meter_reset_window(kct_lvgl_system_fps_meter *meter, int64_t now_microseconds)
 {
@@ -84,7 +84,7 @@ bool kct_lvgl_system_fps_meter_finish(kct_lvgl_system_fps_meter *meter, int64_t 
     meter->pending_frames = 0u;
 
     uint64_t elapsed = (uint64_t)(now_microseconds - meter->window_started_microseconds);
-    if(elapsed < (uint64_t)kct_lvgl_system_fps_meter_sample_interval_microseconds)
+    if(elapsed < KCT_FPS_SAMPLE_MICROSECONDS)
     {
         return false;
     }

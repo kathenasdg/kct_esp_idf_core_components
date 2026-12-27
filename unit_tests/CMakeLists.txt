@@ -104,7 +104,7 @@ kct_test(
 )
 
 # Exercise a non-1ms scheduler tick: the I2S driver still accepts milliseconds.
-target_compile_definitions(kct_audio_devices__pcm_transfer PRIVATE KCT_TEST_TICK_PERIOD_MILLISECONDS=10u)
+target_include_directories(kct_audio_devices__pcm_transfer BEFORE PRIVATE kct_audio_devices/pcm_transfer)
 
 # Exercise host YAML parsing and descriptor input independently of board hardware.
 kct_test(kct_device_configuration yaml_boundaries)
@@ -349,8 +349,6 @@ kct_test(kct_esp_microcontrollers cpu_memory)
 # Test deadline arithmetic and both firmware backends with deterministic SDK doubles.
 kct_test(kct_timers deadline kct_timer_deadline.c)
 kct_test(kct_timers backend kct_timers.c kct_timer_deadline.c)
-# Preserve the ESP-IDF IRAM annotation in production; host tests need no section placement.
-target_compile_definitions(kct_timers__backend PRIVATE IRAM_ATTR=)
 kct_test(kct_motion_control timed_update kct_motion_control_timed.c)
 target_sources(kct_motion_control__timed_update PRIVATE "${KCT_ROOT}/kct_timers/src/kct_timer_deadline.c")
 

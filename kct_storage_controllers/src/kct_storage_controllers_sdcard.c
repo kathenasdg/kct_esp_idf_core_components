@@ -34,9 +34,6 @@ enum
     KCT_STORAGE_CONTROLLERS_SDCARD_DEFAULT_OPEN_FILES = 3
 };
 
-/// @brief The default path is read-only and has static lifetime.
-static const char kct_storage_controllers_sdcard_default_mount_point[] = "/sdcard";
-
 /// @brief Verify that a pin is present and is suitable for the selected role.
 static bool kct_storage_controllers_sdcard_gpio_is_valid(gpio_num_t gpio, bool output)
 {
@@ -123,7 +120,7 @@ esp_err_t kct_storage_controllers_sdcard_get_default_configuration(
 
     memset(configuration, 0, sizeof(*configuration));
 
-    configuration->mount_point = kct_storage_controllers_sdcard_default_mount_point;
+    configuration->mount_point = "/sdcard";
     configuration->host_id = SPI2_HOST;
     configuration->chip_select_gpio_number = GPIO_NUM_NC;
     configuration->clock_gpio_number = GPIO_NUM_NC;

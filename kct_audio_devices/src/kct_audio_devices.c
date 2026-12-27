@@ -209,9 +209,9 @@ esp_err_t kct_audio_devices_initialize(kct_audio_devices *audio_device,
 
     // Even manual wiring can use the build profile's chip name to reject output assignments to input-only or
     // unavailable target GPIOs.
-    const kct_device_configuration_active_profiles *profiles = kct_device_configuration_get_profiles();
+    const kct_device_configuration_active_profiles profiles = kct_device_configuration_get_profiles();
 
-    const char *chip = profiles != NULL && profiles->display != NULL ? profiles->display->microcontroller_chip : NULL;
+    const char *chip = profiles.display != NULL ? profiles.display->microcontroller_chip : NULL;
 
     kct_device_configuration_validation_status status =
         kct_device_configuration_validate_audio_profile(configuration, chip);
@@ -339,20 +339,20 @@ esp_err_t kct_audio_devices_initialize_from_build_profile(kct_audio_devices *aud
         return ESP_ERR_INVALID_ARG;
     }
 
-    const kct_device_configuration_active_profiles *profiles = kct_device_configuration_get_profiles();
-    if(profiles == NULL || profiles->display == NULL)
+    const kct_device_configuration_active_profiles profiles = kct_device_configuration_get_profiles();
+    if(profiles.display == NULL)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    const kct_device_configuration_audio_configuration *audio = &profiles->display->audio;
+    const kct_device_configuration_audio_configuration *audio = &profiles.display->audio;
     if(!audio->input_enabled && !audio->output_enabled)
     {
         return ESP_ERR_NOT_SUPPORTED;
     }
 
     const kct_device_configuration_validation_status status =
-        kct_device_configuration_check_active_peripherals(profiles, false, false, true, NULL);
+        kct_device_configuration_check_active_peripherals(&profiles, false, false, true, NULL);
     if(status != KCT_DEVICE_CONFIGURATION_VALID)
     {
         return kct_audio_devices_profile_error(status);

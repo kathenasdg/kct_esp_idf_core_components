@@ -31,8 +31,9 @@ void kct_lvgl_system_stop_flush_worker(kct_lvgl_system *ui)
     (void)ui;
 }
 
-void kct_lvgl_system_release_flush_buffer(void)
+void kct_lvgl_system_release_flush_buffer(kct_lvgl_system *ui)
 {
+    (void)ui;
 }
 
 bool kct_lvgl_system_submit_flush(kct_lvgl_system *ui, const lv_area_t *area, const uint16_t *pixels, size_t width,

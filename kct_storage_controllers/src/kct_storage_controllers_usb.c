@@ -37,9 +37,6 @@ enum
     KCT_USB_RETRY_PAUSE_MILLISECONDS = 250
 };
 
-/// @brief The default mount point remains valid for the whole application.
-static const char kct_storage_controllers_usb_default_mount_point[] = "/usb";
-
 /// @brief Keep the worker mutex alive until every admitted call completes.
 /// @details A call may race with the first shutdown request. Count it before touching any other field, and recheck the
 /// stop flag afterwards. Calls arriving after shutdown only inspect atomics, even after mutex deletion.
@@ -367,7 +364,7 @@ esp_err_t kct_storage_controllers_usb_get_default_configuration(
         return ESP_ERR_INVALID_ARG;
     }
 
-    configuration->mount_point = kct_storage_controllers_usb_default_mount_point;
+    configuration->mount_point = "/usb";
     configuration->worker_stack_size_bytes = KCT_USB_WORKER_STACK;
     configuration->worker_priority = KCT_USB_WORKER_PRIORITY;
     configuration->maximum_open_files = KCT_USB_MAX_OPEN_FILES;

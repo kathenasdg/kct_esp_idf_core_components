@@ -12,8 +12,6 @@
 #include <inttypes.h>
 #include <stdio.h>
 
-#include "freertos/FreeRTOS.h"
-
 #include "driver/gpio.h"
 #include "esp_flash.h"
 #include "esp_heap_caps.h"
@@ -21,11 +19,6 @@
 #include "esp_system.h"
 
 #include "kct_esp_microcontrollers.h"
-
-static const char *kct_esp_microcontrollers_log_tag = "kct_esp_microcontrollers";
-static kct_esp_microcontrollers_companion_probe_function kct_esp_microcontrollers_registered_companion_probe;
-static portMUX_TYPE kct_esp_microcontrollers_companion_probe_lock = portMUX_INITIALIZER_UNLOCKED;
-static bool kct_esp_microcontrollers_companion_probe_is_ready;
 
 /// @brief Returns the framework capability flags known for a specific ESP-IDF chip model.
 /// @param chip_model ESP-IDF chip identifier whose known radio capabilities are returned.
@@ -131,7 +124,7 @@ static void kct_esp_microcontrollers_log_core_count(
 {
     if(microcontroller_device_snapshot->processor_core_count < 2u)
     {
-        ESP_LOGW(kct_esp_microcontrollers_log_tag,
+        ESP_LOGW("kct_esp_microcontrollers",
             "%s microcontroller %s has %" PRIu8 " processor core; "
             "this framework is designed for dual-core or greater devices",
             microcontroller_role_name,
@@ -164,11 +157,11 @@ static void kct_esp_microcontrollers_copy_primary_information(
         KCT_ESP_MICROCONTROLLERS_INFORMATION_MINIMUM_FREE_HEAP_BYTES | KCT_ESP_MICROCONTROLLERS_INFORMATION_MEMORY;
 }
 
-/// @brief Invokes the registered board-specific probe and validates its companion-device record.
+/// @brief Invokes the supplied board-specific probe and validates its companion-device record.
 /// @param microcontroller_snapshot Snapshot populated with detected processor information.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
 static esp_err_t kct_esp_microcontrollers_run_companion_probe(
-    kct_esp_microcontrollers_snapshot *microcontroller_snapshot)
+    kct_esp_microcontrollers_snapshot *microcontroller_snapshot, kct_esp_microcontrollers_companion_probe probe)
 {
     microcontroller_snapshot->companion_detection_attempted = false;
     kct_esp_microcontrollers_device_snapshot *companion_microcontroller_snapshot =
@@ -177,18 +170,15 @@ static esp_err_t kct_esp_microcontrollers_run_companion_probe(
     microcontroller_snapshot->detected_microcontroller_count = 1u;
     microcontroller_snapshot->has_single_core_microcontroller =
         microcontroller_snapshot->primary_microcontroller.processor_core_count < 2u;
-    portENTER_CRITICAL(&kct_esp_microcontrollers_companion_probe_lock);
-    kct_esp_microcontrollers_companion_probe_function companion_probe_function =
-        kct_esp_microcontrollers_registered_companion_probe;
-    bool probe_ready = kct_esp_microcontrollers_companion_probe_is_ready;
-    portEXIT_CRITICAL(&kct_esp_microcontrollers_companion_probe_lock);
+    const kct_esp_microcontrollers_companion_probe_function companion_probe_function = probe.function;
+    const bool probe_ready = probe.function != NULL && probe.ready;
     microcontroller_snapshot->companion_probe_ready = probe_ready;
 
     if(companion_probe_function == NULL)
     {
         microcontroller_snapshot->companion_search_status = KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_NOT_CONFIGURED;
         microcontroller_snapshot->companion_detection_error = ESP_ERR_NOT_SUPPORTED;
-        ESP_LOGW(kct_esp_microcontrollers_log_tag, "Companion discovery requested but no typed probe is registered");
+        ESP_LOGW("kct_esp_microcontrollers", "Companion discovery requested but no probe was supplied");
 
         return ESP_ERR_NOT_SUPPORTED;
     }
@@ -207,7 +197,7 @@ static esp_err_t kct_esp_microcontrollers_run_companion_probe(
     {
         microcontroller_snapshot->companion_search_status = KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_NOT_FOUND;
         microcontroller_snapshot->companion_detection_error = probe_result;
-        ESP_LOGW(kct_esp_microcontrollers_log_tag,
+        ESP_LOGW("kct_esp_microcontrollers",
             "Companion probe completed, but no second microcontroller "
             "was found");
 
@@ -218,7 +208,7 @@ static esp_err_t kct_esp_microcontrollers_run_companion_probe(
     {
         microcontroller_snapshot->companion_search_status = KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_FAILED;
         microcontroller_snapshot->companion_detection_error = probe_result;
-        ESP_LOGW(kct_esp_microcontrollers_log_tag, "Companion probe failed: %s", esp_err_to_name(probe_result));
+        ESP_LOGW("kct_esp_microcontrollers", "Companion probe failed: %s", esp_err_to_name(probe_result));
 
         return probe_result;
     }
@@ -232,7 +222,7 @@ static esp_err_t kct_esp_microcontrollers_run_companion_probe(
         microcontroller_snapshot->companion_search_status = KCT_ESP_MICROCONTROLLERS_COMPANION_SEARCH_FAILED;
         microcontroller_snapshot->companion_detection_error = ESP_ERR_INVALID_RESPONSE;
         memset(companion_microcontroller_snapshot, 0, sizeof(*companion_microcontroller_snapshot));
-        ESP_LOGW(kct_esp_microcontrollers_log_tag,
+        ESP_LOGW("kct_esp_microcontrollers",
             "Companion probe returned incomplete identification data; "
             "chip model and core count are required");
 
@@ -261,48 +251,23 @@ static esp_err_t kct_esp_microcontrollers_run_companion_probe(
 
     kct_esp_microcontrollers_log_core_count(companion_microcontroller_snapshot, "Companion");
 
-    ESP_LOGI(kct_esp_microcontrollers_log_tag, "Detected companion microcontroller: %s, %" PRIu8 " core(s)",
+    ESP_LOGI("kct_esp_microcontrollers", "Detected companion microcontroller: %s, %" PRIu8 " core(s)",
         kct_esp_microcontrollers_get_model_name(companion_microcontroller_snapshot->chip_model),
         companion_microcontroller_snapshot->processor_core_count);
 
     return ESP_OK;
 }
 
-/// @brief Registers the typed callback used to discover an ESP32-P4 companion processor.
-/// @param companion_probe_function Typed callback that queries the board-specific companion transport.
-/// @return ESP_OK on success or an ESP-IDF error code on failure.
-esp_err_t kct_esp_microcontrollers_register_companion_probe(
-    kct_esp_microcontrollers_companion_probe_function companion_probe_function)
-{
-    if(companion_probe_function == NULL)
-    {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    portENTER_CRITICAL(&kct_esp_microcontrollers_companion_probe_lock);
-    kct_esp_microcontrollers_registered_companion_probe = companion_probe_function;
-    kct_esp_microcontrollers_companion_probe_is_ready = false;
-    portEXIT_CRITICAL(&kct_esp_microcontrollers_companion_probe_lock);
-
-    return ESP_OK;
-}
-
-/// @brief Removes the registered companion callback so new detections do not invoke it.
-/// @return ESP_OK on success or an ESP-IDF error code on failure.
-esp_err_t kct_esp_microcontrollers_unregister_companion_probe(void)
-{
-    portENTER_CRITICAL(&kct_esp_microcontrollers_companion_probe_lock);
-    kct_esp_microcontrollers_registered_companion_probe = NULL;
-    kct_esp_microcontrollers_companion_probe_is_ready = false;
-    portEXIT_CRITICAL(&kct_esp_microcontrollers_companion_probe_lock);
-
-    return ESP_OK;
-}
-
-/// @brief Detects the primary processor and automatically attempts companion discovery for ESP32-P4.
-/// @param microcontroller_snapshot Snapshot populated with detected processor information.
-/// @return ESP_OK on success or an ESP-IDF error code on failure.
+/// @brief Detect the primary processor without a companion transport.
 esp_err_t kct_esp_microcontrollers_detect(kct_esp_microcontrollers_snapshot *microcontroller_snapshot)
+{
+    return kct_esp_microcontrollers_detect_with_probe(microcontroller_snapshot,
+        (kct_esp_microcontrollers_companion_probe){0});
+}
+
+/// @brief Attempt companion discovery with the caller's transport settings.
+esp_err_t kct_esp_microcontrollers_detect_with_probe(kct_esp_microcontrollers_snapshot *microcontroller_snapshot,
+    kct_esp_microcontrollers_companion_probe probe)
 {
     if(microcontroller_snapshot == NULL)
     {
@@ -319,22 +284,16 @@ esp_err_t kct_esp_microcontrollers_detect(kct_esp_microcontrollers_snapshot *mic
     microcontroller_snapshot->companion_detection_error = ESP_OK;
     microcontroller_snapshot->has_single_core_microcontroller = chip_information.cores < 2u;
 
-    ESP_LOGI(kct_esp_microcontrollers_log_tag, "Detected primary microcontroller: %s, %" PRIu8 " core(s)",
+    ESP_LOGI("kct_esp_microcontrollers", "Detected primary microcontroller: %s, %" PRIu8 " core(s)",
         kct_esp_microcontrollers_get_model_name(chip_information.model), chip_information.cores);
 
     kct_esp_microcontrollers_log_core_count(&microcontroller_snapshot->primary_microcontroller, "Primary");
 
     microcontroller_snapshot->companion_detection_required = chip_information.model == CHIP_ESP32P4;
 
-    // Never contact an unregistered transport. ESP32-P4 reports that a companion may be required even when none has
-    // been configured.
-    portENTER_CRITICAL(&kct_esp_microcontrollers_companion_probe_lock);
-    bool has_companion_probe = kct_esp_microcontrollers_registered_companion_probe != NULL;
-    portEXIT_CRITICAL(&kct_esp_microcontrollers_companion_probe_lock);
-
-    if(has_companion_probe || microcontroller_snapshot->companion_detection_required)
+    if(probe.function != NULL || microcontroller_snapshot->companion_detection_required)
     {
-        kct_esp_microcontrollers_run_companion_probe(microcontroller_snapshot);
+        kct_esp_microcontrollers_run_companion_probe(microcontroller_snapshot, probe);
     }
 
     return ESP_OK;
@@ -343,28 +302,15 @@ esp_err_t kct_esp_microcontrollers_detect(kct_esp_microcontrollers_snapshot *mic
 /// @brief Retries ESP32-P4 companion discovery after the transport has become available.
 /// @param microcontroller_snapshot Snapshot populated with detected processor information.
 /// @return ESP_OK on success or an ESP-IDF error code on failure.
-esp_err_t kct_esp_microcontrollers_search_for_companion(kct_esp_microcontrollers_snapshot *microcontroller_snapshot)
+esp_err_t kct_esp_microcontrollers_search_for_companion(kct_esp_microcontrollers_snapshot *microcontroller_snapshot,
+    kct_esp_microcontrollers_companion_probe probe)
 {
     if(microcontroller_snapshot == NULL || !microcontroller_snapshot->primary_microcontroller.detected)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    return kct_esp_microcontrollers_run_companion_probe(microcontroller_snapshot);
-}
-
-/// @brief Set readiness for the registered, typed companion probe.
-esp_err_t kct_esp_microcontrollers_set_companion_probe_ready(bool ready)
-{
-    portENTER_CRITICAL(&kct_esp_microcontrollers_companion_probe_lock);
-    bool registered = kct_esp_microcontrollers_registered_companion_probe != NULL;
-    if(registered)
-    {
-        kct_esp_microcontrollers_companion_probe_is_ready = ready;
-    }
-    portEXIT_CRITICAL(&kct_esp_microcontrollers_companion_probe_lock);
-
-    return registered ? ESP_OK : ESP_ERR_INVALID_STATE;
+    return kct_esp_microcontrollers_run_companion_probe(microcontroller_snapshot, probe);
 }
 
 /// @brief Return the primary device's actual accessible memory information.

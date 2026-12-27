@@ -15,6 +15,8 @@
 #include <stdint.h>
 #include <stddef.h>
 
+#include <kct_mock_tick.h>
+
 typedef int BaseType_t;
 
 typedef uint32_t TickType_t;
@@ -29,7 +31,7 @@ typedef StaticSemaphore_t *SemaphoreHandle_t;
 
 typedef struct kct_mock_task *TaskHandle_t;
 
-static const TickType_t portMAX_DELAY = UINT32_MAX;
+__extension__ enum { portMAX_DELAY = UINT32_MAX };
 
 enum
 {
@@ -38,10 +40,6 @@ enum
 };
 
 /// @brief Convert milliseconds to ticks using the host fixture's configurable tick period.
-#ifndef KCT_TEST_TICK_PERIOD_MILLISECONDS
-#define KCT_TEST_TICK_PERIOD_MILLISECONDS 1u
-#endif
-
 static inline TickType_t pdMS_TO_TICKS(uint32_t milliseconds)
 {
     return milliseconds / KCT_TEST_TICK_PERIOD_MILLISECONDS;
