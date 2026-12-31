@@ -24,6 +24,31 @@ kct_device_configuration_active_profiles kct_device_configuration_get_profiles(v
     };
 }
 
+/// @brief Derive features from the validated build data without maintaining a second capability table.
+kct_device_configuration_features kct_device_configuration_get_features(void)
+{
+    const kct_device_configuration_active_profiles profiles = kct_device_configuration_get_profiles();
+    const kct_device_configuration_profile *display = profiles.display;
+    const kct_device_configuration_mcu_development_devices_build_configuration *board = profiles.mcu_board;
+    const gpio_num_t *pins = board->fixed_gpio_numbers;
+
+    return (kct_device_configuration_features)
+    {
+        .has_display = display->display_gpio_mapping_complete,
+        .has_touch = display->touch_runtime_supported,
+        .has_audio = display->audio.output_enabled || display->audio.input_enabled,
+        .has_audio_output = display->audio.output_enabled,
+        .has_audio_input = display->audio.input_enabled,
+        .has_sdcard_slot = board->sd_card_spi_host != KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_NONE,
+        .has_usb_data_pins = pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_PLUS] >= 0 &&
+            pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_MINUS] >= 0,
+        .wifi_support = board->wifi_support,
+        .bluetooth_ble_support = board->bluetooth_ble_support,
+        .bluetooth_classic_support = board->bluetooth_classic_support,
+        .esp_now_support = board->esp_now_support
+    };
+}
+
 /// @brief Build the common identity view for the display profile.
 /// @details Copy only the pointers to generated string literals, keeping the original display configuration unchanged.
 /// @return An identity value with borrowed strings.

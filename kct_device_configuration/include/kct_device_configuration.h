@@ -35,7 +35,7 @@ typedef struct
     const char *microcontroller_module;
 } kct_device_configuration_identity;
 
-/// @brief Two independently selected build-time profiles, with their original types.
+/// @brief Two typed views of the same build-selected device.
 typedef struct
 {
     /// @brief Display/touch configuration selected by the build.
@@ -93,7 +93,28 @@ typedef struct
     const char *second_owner;
 } kct_device_configuration_pin_conflict;
 
-/// @brief Return the two profiles compiled into this firmware.
+/// @brief Connections declared by the selected device, independent of live hardware or driver state.
+/// @note An SD slot may be empty. USB data pins alone do not establish connector routing or USB host support.
+/// Wireless declarations retain their AUTO state until chip detection resolves them.
+typedef struct
+{
+    bool has_display;
+    bool has_touch;
+    bool has_audio;
+    bool has_audio_output;
+    bool has_audio_input;
+    bool has_sdcard_slot;
+    bool has_usb_data_pins;
+    kct_mcu_development_devices_wireless_support wifi_support;
+    kct_mcu_development_devices_wireless_support bluetooth_ble_support;
+    kct_mcu_development_devices_wireless_support bluetooth_classic_support;
+    kct_mcu_development_devices_esp_now_support esp_now_support;
+} kct_device_configuration_features;
+
+/// @brief Read the selected device's features without allocating memory or probing any bus.
+kct_device_configuration_features kct_device_configuration_get_features(void);
+
+/// @brief Return both typed views generated from the selected device YAML.
 /// @return A pair of borrowed pointers valid for the lifetime of the firmware.
 kct_device_configuration_active_profiles kct_device_configuration_get_profiles(void);
 

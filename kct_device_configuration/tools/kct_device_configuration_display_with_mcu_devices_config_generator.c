@@ -18,29 +18,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "kct_device_configuration_yaml_common.h"
+#include "kct_device_profile_generator.h"
 #include "kct_device_configuration_capabilities.h"
-
-/// @brief Maximum text length for a scalar in the display/touch schema.
-/// @note This is a build-host limit rather than a firmware allocation.
-enum
-{
-    TEXT_CAPACITY = 512
-};
 
 /// @brief One bit index per recognised YAML field for presence tracking.
 /// @details The final FIELD_COUNT gives the size of the required-fields mask.
 typedef enum
 {
-    FIELD_DEVICE_ID = 0,
-    FIELD_DEVICE_NAME,
-    FIELD_MANUFACTURER,
-    FIELD_DEVICE_MODEL,
-    FIELD_REVISION,
-    FIELD_CHIP,
-    FIELD_MODULE,
-    FIELD_INTEGRATED_CONTROLLER,
-    FIELD_DISPLAY_CONTROLLER,
+    FIELD_DISPLAY_CONTROLLER = 0,
     FIELD_DISPLAY_INTERFACE,
     FIELD_DISPLAY_WIDTH,
     FIELD_DISPLAY_HEIGHT,
@@ -53,7 +38,6 @@ typedef enum
     FIELD_DISPLAY_RESET,
     FIELD_DISPLAY_BACKLIGHT,
     FIELD_DISPLAY_BACKLIGHT_ACTIVE_LEVEL,
-    FIELD_DISPLAY_GPIO_MAPPING_COMPLETE,
     FIELD_TOUCH_CONTROLLER,
     FIELD_TOUCH_TECHNOLOGY,
     FIELD_TOUCH_INTERFACE,
@@ -64,7 +48,6 @@ typedef enum
     FIELD_TOUCH_RESET,
     FIELD_TOUCH_INTERRUPT,
     FIELD_TOUCH_I2C_CLOCK_KHZ,
-    FIELD_TOUCH_RUNTIME_SUPPORTED,
     FIELD_NOTES_SUMMARY,
     FIELD_DISPLAY_COLOR_INVERSION_ENABLED,
     FIELD_DISPLAY_DATA2,
@@ -74,8 +57,6 @@ typedef enum
     FIELD_TOUCH_I2C_PORT,
     FIELD_AUDIO_INTERFACE,
     FIELD_AUDIO_CODEC,
-    FIELD_AUDIO_OUTPUT_ENABLED,
-    FIELD_AUDIO_INPUT_ENABLED,
     FIELD_AUDIO_I2S_PORT,
     FIELD_AUDIO_SAMPLE_RATE,
     FIELD_AUDIO_BITS_PER_SAMPLE,
@@ -90,101 +71,14 @@ typedef enum
     FIELD_COUNT
 } kct_display_profile_field;
 
-typedef struct
-{
-    char device_id[TEXT_CAPACITY];
-    char device_name[TEXT_CAPACITY];
-    char manufacturer[TEXT_CAPACITY];
-    char device_model[TEXT_CAPACITY];
-    char revision[TEXT_CAPACITY];
-    char chip[TEXT_CAPACITY];
-    char module[TEXT_CAPACITY];
-    int integrated_controller;
-    char display_controller[TEXT_CAPACITY];
-    char display_interface[TEXT_CAPACITY];
-    int display_width;
-    int display_height;
-    int display_rotation;
-    int display_chip_select;
-    int display_clock;
-    int display_data_out;
-    int display_data_in;
-    int display_data_command;
-    int display_data2;
-    int display_data3;
-    int display_qspi_clock;
-    int display_qspi_host;
-    int touch_i2c_port;
-    int display_reset;
-    int display_backlight;
-    int display_backlight_active_level;
-    int display_gpio_mapping_complete;
-    char touch_controller[TEXT_CAPACITY];
-    char touch_technology[TEXT_CAPACITY];
-    char touch_interface[TEXT_CAPACITY];
-    char touch_selection[TEXT_CAPACITY];
-    int touch_i2c_address;
-    int touch_i2c_sda;
-    int touch_i2c_scl;
-    int touch_reset;
-    int touch_interrupt;
-    int touch_i2c_clock_khz;
-    int touch_runtime_supported;
-    char notes_summary[TEXT_CAPACITY];
-    int display_colour_inversion_enabled;
-    char audio_interface[TEXT_CAPACITY];
-    char audio_codec[TEXT_CAPACITY];
-    int audio_output_enabled;
-    int audio_input_enabled;
-    int audio_i2s_port;
-    int audio_sample_rate;
-    int audio_bits_per_sample;
-    int audio_channels;
-    int audio_bit_clock;
-    int audio_word_select;
-    int audio_data_out;
-    int audio_data_in;
-    int audio_master_clock;
-    int audio_amplifier_enable;
-    int audio_amplifier_enable_active_level;
-    uint64_t seen_fields;
-} kct_display_profile_configuration;
-
 _Static_assert(FIELD_COUNT < 64, "YAML field mask must fit uint64_t");
 
-/// @brief Compute the seen-field bit for one YAML schema entry.
-/// @details Each schema field has a unique enum index so duplicate and missing values can be checked with a 64-bit
-/// bitset.
-/// @param field Schema field identifier.
-/// @return A mask with the field bit set.
-static uint64_t kct_display_profile_generator_field_bit(kct_display_profile_field field)
-{
-    return UINT64_C(1) << field;
-}
-
-/// @brief Parse one field using the shared typed schema.
-static bool kct_display_profile_generator_assign_field(void *context, const char *section, const char *key,
-    const char *value)
+/// @brief Return field metadata for parsing and completeness checks.
+const kct_device_configuration_yaml_field *kct_display_profile_generator_fields(size_t *count)
 {
     typedef kct_display_profile_configuration profile_type;
-    static const kct_device_configuration_yaml_field kct_display_profile_field_descriptors[] =
+    static const kct_device_configuration_yaml_field fields[] =
     {
-        {"device", "id", FIELD_DEVICE_ID, KCT_YAML_STRING, offsetof(profile_type, device_id), sizeof(((profile_type
-            *)0)->device_id), 0L, 0L},
-        {"device", "name", FIELD_DEVICE_NAME, KCT_YAML_STRING, offsetof(profile_type, device_name),
-            sizeof(((profile_type *)0)->device_name), 0L, 0L},
-        {"device", "manufacturer", FIELD_MANUFACTURER, KCT_YAML_STRING, offsetof(profile_type, manufacturer),
-            sizeof(((profile_type *)0)->manufacturer), 0L, 0L},
-        {"device", "model", FIELD_DEVICE_MODEL, KCT_YAML_STRING, offsetof(profile_type, device_model),
-            sizeof(((profile_type *)0)->device_model), 0L, 0L},
-        {"device", "revision", FIELD_REVISION, KCT_YAML_STRING, offsetof(profile_type, revision), sizeof(((profile_type
-            *)0)->revision), 0L, 0L},
-        {"device", "chip", FIELD_CHIP, KCT_YAML_STRING, offsetof(profile_type, chip), sizeof(((profile_type *)0)->chip),
-            0L, 0L},
-        {"device", "module", FIELD_MODULE, KCT_YAML_STRING, offsetof(profile_type, module), sizeof(((profile_type
-            *)0)->module), 0L, 0L},
-        {"device", "integrated_controller", FIELD_INTEGRATED_CONTROLLER, KCT_YAML_INTEGER, offsetof(profile_type,
-            integrated_controller), 1u, -1L, 40000000L},
         {"display", "controller", FIELD_DISPLAY_CONTROLLER, KCT_YAML_STRING, offsetof(profile_type, display_controller),
             sizeof(((profile_type *)0)->display_controller), 0L, 0L},
         {"display", "interface", FIELD_DISPLAY_INTERFACE, KCT_YAML_STRING, offsetof(profile_type, display_interface),
@@ -223,8 +117,6 @@ static bool kct_display_profile_generator_assign_field(void *context, const char
             offsetof(profile_type, display_backlight_active_level), 1u, -1L, 40000000L},
         {"display", "color_inversion_enabled", FIELD_DISPLAY_COLOR_INVERSION_ENABLED, KCT_YAML_INTEGER,
             offsetof(profile_type, display_colour_inversion_enabled), 1u, -1L, 40000000L},
-        {"display", "gpio_mapping_complete", FIELD_DISPLAY_GPIO_MAPPING_COMPLETE, KCT_YAML_INTEGER,
-            offsetof(profile_type, display_gpio_mapping_complete), 1u, -1L, 40000000L},
         {"touch", "controller", FIELD_TOUCH_CONTROLLER, KCT_YAML_STRING, offsetof(profile_type, touch_controller),
             sizeof(((profile_type *)0)->touch_controller), 0L, 0L},
         {"touch", "technology", FIELD_TOUCH_TECHNOLOGY, KCT_YAML_STRING, offsetof(profile_type, touch_technology),
@@ -245,16 +137,10 @@ static bool kct_display_profile_generator_assign_field(void *context, const char
             1u, -1L, 40000000L},
         {"touch", "i2c_clock_khz", FIELD_TOUCH_I2C_CLOCK_KHZ, KCT_YAML_INTEGER, offsetof(profile_type,
             touch_i2c_clock_khz), 1u, -1L, 40000000L},
-        {"touch", "runtime_supported", FIELD_TOUCH_RUNTIME_SUPPORTED, KCT_YAML_INTEGER, offsetof(profile_type,
-            touch_runtime_supported), 1u, -1L, 40000000L},
         {"audio", "interface", FIELD_AUDIO_INTERFACE, KCT_YAML_STRING, offsetof(profile_type, audio_interface),
             sizeof(((profile_type *)0)->audio_interface), 0L, 0L},
         {"audio", "codec", FIELD_AUDIO_CODEC, KCT_YAML_STRING, offsetof(profile_type, audio_codec),
             sizeof(((profile_type *)0)->audio_codec), 0L, 0L},
-        {"audio", "output_enabled", FIELD_AUDIO_OUTPUT_ENABLED, KCT_YAML_INTEGER, offsetof(profile_type,
-            audio_output_enabled), 1u, -1L, 40000000L},
-        {"audio", "input_enabled", FIELD_AUDIO_INPUT_ENABLED, KCT_YAML_INTEGER, offsetof(profile_type,
-            audio_input_enabled), 1u, -1L, 40000000L},
         {"audio", "i2s_port", FIELD_AUDIO_I2S_PORT, KCT_YAML_INTEGER, offsetof(profile_type, audio_i2s_port), 1u, -1L,
             40000000L},
         {"audio", "sample_rate_hz", FIELD_AUDIO_SAMPLE_RATE, KCT_YAML_INTEGER, offsetof(profile_type,
@@ -281,16 +167,13 @@ static bool kct_display_profile_generator_assign_field(void *context, const char
             sizeof(((profile_type *)0)->notes_summary), 0L, 0L},
     };
 
-    kct_display_profile_configuration *configuration = context;
-    return kct_device_configuration_yaml_assign_field(configuration, &configuration->seen_fields,
-        kct_display_profile_field_descriptors,
-        sizeof(kct_display_profile_field_descriptors) / sizeof(kct_display_profile_field_descriptors[0]), section, key,
-        value, true);
+    *count = sizeof(fields) / sizeof(fields[0]);
+    return fields;
 }
 
 /// @brief Check the general YAML GPIO number range.
 /// @details An unassigned connection is -1; the generator permits 0–63 otherwise. Chip-specific reserved-pin checks
-/// occur when profilesare validated.
+/// occur when profiles are validated.
 /// @param gpio_number Configured GPIO value.
 /// @return true for -1 or a number between 0 and 63.
 static bool kct_display_profile_generator_valid_gpio(int gpio_number)
@@ -298,93 +181,25 @@ static bool kct_display_profile_generator_valid_gpio(int gpio_number)
     return gpio_number >= -1 && gpio_number <= 63;
 }
 
-/// @brief Parse and validate a display/touch YAML device profile.
-/// @details Check required fields and value ranges, the declared display-bus wiring, optional touch hardware and the
-/// controller capability lists before generating firmware data.
-/// @param path Selected input YAML file.
-/// @param configuration Accumulator filled with validated data.
-/// @return true when the complete profile passes generator checks.
-static bool kct_display_profile_generator_parse_configuration(const char *path,
-    kct_display_profile_configuration *configuration)
+/// @brief Validate the declared interfaces before emitting any firmware data.
+bool kct_display_profile_generator_validate(kct_display_profile_configuration *configuration)
 {
-    kct_device_configuration_yaml_reader reader;
-
-    if(!kct_device_configuration_yaml_open(&reader, path, TEXT_CAPACITY))
+    const bool display = configuration->display_gpio_mapping_complete;
+    const bool audio = configuration->audio_output_enabled || configuration->audio_input_enabled;
+    if(display && (configuration->display_width <= 0 || configuration->display_height <= 0))
     {
+        fprintf(stderr, "A display needs positive width and height\n");
         return false;
     }
 
-    memset(configuration, 0, sizeof(*configuration));
-    configuration->display_data2 = -1;
-    configuration->display_data3 = -1;
-    // Older profiles without an audio section stay safely disabled.
-    strcpy(configuration->audio_interface, "none");
-    strcpy(configuration->audio_codec, "none");
-    configuration->audio_bit_clock = -1;
-    configuration->audio_word_select = -1;
-    configuration->audio_data_out = -1;
-    configuration->audio_data_in = -1;
-    configuration->audio_master_clock = -1;
-    configuration->audio_amplifier_enable = -1;
-    configuration->audio_amplifier_enable_active_level = 1;
-
-    // QSPI-specific pins and clock are optional at the general schema level; additional checks require them when a full
-    // QSPI map is declared.
-    const uint64_t required_fields = ((UINT64_C(1) << FIELD_COUNT) - UINT64_C(1)) &
-        ~(kct_display_profile_generator_field_bit(FIELD_DISPLAY_DATA2) |
-            kct_display_profile_generator_field_bit(FIELD_DISPLAY_DATA3) |
-            kct_display_profile_generator_field_bit(FIELD_DISPLAY_QSPI_CLOCK) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_INTERFACE) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_CODEC) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_OUTPUT_ENABLED) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_INPUT_ENABLED) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_I2S_PORT) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_SAMPLE_RATE) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_BITS_PER_SAMPLE) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_CHANNELS) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_BIT_CLOCK) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_WORD_SELECT) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_DATA_OUT) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_DATA_IN) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_MASTER_CLOCK) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_AMPLIFIER_ENABLE) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_AMPLIFIER_ENABLE_ACTIVE_LEVEL));
-
-    bool success =
-        kct_device_configuration_yaml_read_fields(&reader, configuration, kct_display_profile_generator_assign_field);
-    if(success && (configuration->seen_fields & required_fields) != required_fields)
+    if(configuration->board->device_name[0] == '\0' || configuration->display_controller[0] == '\0' ||
+        configuration->touch_controller[0] == '\0')
     {
-        fprintf(stderr, "YAML configuration is incomplete (seen 0x%" PRIx64 ", required 0x%" PRIx64 ")\n",
-            configuration->seen_fields, required_fields);
-        success = false;
-    }
-
-    if(!success)
-    {
+        fprintf(stderr, "Device name and display/touch controller names must be set\n");
         return false;
     }
 
-    if(configuration->device_id[0] == '\0' || configuration->device_name[0] == '\0' || configuration->chip[0] == '\0' ||
-        configuration->display_controller[0] == '\0' || configuration->touch_controller[0] == '\0')
-    {
-        fprintf(stderr,
-            "device.id/name/chip and display/touch controller names "
-            "must be set\n");
-
-        return false;
-    }
-
-    if(strcmp(configuration->chip, "any") != 0 && strcmp(configuration->chip, "ESP32-S3") != 0)
-    {
-        fprintf(stderr, "Unsupported device.chip '%s' (supported: any, ESP32-S3)\n", configuration->chip);
-
-        return false;
-    }
-
-    if(configuration->integrated_controller < 0 || configuration->integrated_controller > 1 ||
-        configuration->display_gpio_mapping_complete < 0 || configuration->display_gpio_mapping_complete > 1 ||
-        configuration->touch_runtime_supported < 0 || configuration->touch_runtime_supported > 1 ||
-        configuration->display_colour_inversion_enabled < 0 || configuration->display_colour_inversion_enabled > 1 ||
+    if(configuration->display_colour_inversion_enabled < 0 || configuration->display_colour_inversion_enabled > 1 ||
         configuration->display_backlight_active_level < 0 || configuration->display_backlight_active_level > 1)
     {
         fprintf(stderr, "Boolean YAML fields and display.backlight_active_level must be 0 or 1\n");
@@ -518,7 +333,7 @@ static bool kct_display_profile_generator_parse_configuration(const char *path,
             used_display_pins[count++] = configuration->display_data_command;
         }
         else if(strcmp(configuration->display_interface, "RGB") == 0 &&
-            strcmp(configuration->device_id, "waveshare_esp32_s3_touch_lcd_4b") == 0 &&
+            strcmp(configuration->board->device_id, "waveshare_esp32_s3_touch_lcd_4b") == 0 &&
             strcmp(configuration->display_controller, "ST7701S") == 0 && configuration->display_chip_select == 0 &&
             configuration->display_clock == 2 && configuration->display_data_out == 1 &&
             configuration->display_data_command == -1)
@@ -584,19 +399,11 @@ static bool kct_display_profile_generator_parse_configuration(const char *path,
         }
     }
 
-    // New YAML files must specify a coherent, correctly wired audio bus. An omitted audio section is kept disabled for
-    // older device files.
-    const bool audio_active = configuration->audio_output_enabled != 0 || configuration->audio_input_enabled != 0;
-
-    if((configuration->audio_output_enabled != 0 && configuration->audio_output_enabled != 1) ||
-        (configuration->audio_input_enabled != 0 && configuration->audio_input_enabled != 1) ||
-        (configuration->audio_amplifier_enable_active_level != 0 &&
+    if((configuration->audio_amplifier_enable_active_level != 0 &&
             configuration->audio_amplifier_enable_active_level != 1) ||
-        (strcmp(configuration->audio_interface, "none") != 0 && strcmp(configuration->audio_interface, "I2S") != 0) ||
-        (audio_active != (strcmp(configuration->audio_interface, "I2S") == 0)))
+        (audio && strcmp(configuration->audio_interface, "I2S") != 0))
     {
-        fprintf(stderr, "Invalid audio interface or enable flags\n");
-
+        fprintf(stderr, "Invalid audio interface or amplifier level\n");
         return false;
     }
 
@@ -607,24 +414,9 @@ static bool kct_display_profile_generator_parse_configuration(const char *path,
         return false;
     }
 
-    if(audio_active)
+    if(audio)
     {
-        const uint64_t audio_required = kct_display_profile_generator_field_bit(FIELD_AUDIO_INTERFACE) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_OUTPUT_ENABLED) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_INPUT_ENABLED) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_I2S_PORT) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_SAMPLE_RATE) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_BITS_PER_SAMPLE) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_CHANNELS) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_BIT_CLOCK) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_WORD_SELECT) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_DATA_OUT) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_DATA_IN) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_MASTER_CLOCK) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_AMPLIFIER_ENABLE) |
-            kct_display_profile_generator_field_bit(FIELD_AUDIO_AMPLIFIER_ENABLE_ACTIVE_LEVEL);
-
-        if((configuration->seen_fields & audio_required) != audio_required || configuration->audio_i2s_port < 0 ||
+        if(configuration->audio_i2s_port < 0 ||
             configuration->audio_i2s_port > 1 || configuration->audio_sample_rate < 8000 ||
             configuration->audio_sample_rate > 96000 ||
             (configuration->audio_bits_per_sample != 16 && configuration->audio_bits_per_sample != 32) ||
@@ -636,10 +428,6 @@ static bool kct_display_profile_generator_parse_configuration(const char *path,
             !kct_display_profile_generator_valid_gpio(configuration->audio_master_clock) ||
             !kct_display_profile_generator_valid_gpio(configuration->audio_amplifier_enable) ||
             configuration->audio_bit_clock < 0 || configuration->audio_word_select < 0 ||
-            (configuration->audio_output_enabled && configuration->audio_data_out < 0) ||
-            (configuration->audio_input_enabled && configuration->audio_data_in < 0) ||
-            (!configuration->audio_output_enabled && configuration->audio_data_out >= 0) ||
-            (!configuration->audio_input_enabled && configuration->audio_data_in >= 0) ||
             (!configuration->audio_output_enabled && configuration->audio_amplifier_enable >= 0))
         {
             fprintf(stderr, "Invalid I2S audio configuration or wiring\n");
@@ -797,25 +585,18 @@ static bool kct_display_profile_generator_emit_boolean_member(FILE *output, cons
 /// @brief Write the fully typed display/touch profile translation unit.
 /// @details Open the destination, resolve enum constants and emit field initialisers. Remove partial output on a write
 /// failure so later builds do not consume an incomplete profile.
-/// @param output_path Destination generated C source.
+/// @param output Shared firmware source stream.
 /// @param configuration Validated display/touch profile values.
-/// @return true when the generated file was completed and closed.
-static bool kct_display_profile_generator_generate_source(const char *output_path,
+/// @return true when the generated file was written.
+bool kct_display_profile_generator_write(FILE *output,
     const kct_display_profile_configuration *configuration)
 {
-    FILE *output = fopen(output_path, "w");
-    if(output == NULL)
-    {
-        fprintf(stderr, "Could not create generated C source '%s'\n", output_path);
-
-        return false;
-    }
-
-    const char *model_enum = kct_display_profile_generator_device_model_enum(configuration->device_id);
+    const kct_mcu_profile_configuration *board = configuration->board;
+    const char *model_enum = kct_display_profile_generator_device_model_enum(
+        configuration->integrated_controller ? board->device_id : "generic");
     if(model_enum == NULL)
     {
         fprintf(stderr, "Unknown device id in YAML\n");
-        fclose(output);
 
         return false;
     }
@@ -836,19 +617,19 @@ static bool kct_display_profile_generator_generate_source(const char *output_pat
             "kct_device_configuration_get_display_with_mcu_devices_build_profile",
             "kct_device_configuration_display_with_mcu_devices_build_configuration") >= 0;
     success =
-        success && kct_display_profile_generator_emit_string_member(output, "device_id", configuration->device_id);
+        success && kct_display_profile_generator_emit_string_member(output, "device_id", board->device_id);
     success =
-        success && kct_display_profile_generator_emit_string_member(output, "device_name", configuration->device_name);
+        success && kct_display_profile_generator_emit_string_member(output, "device_name", board->device_name);
     success = success &&
-        kct_display_profile_generator_emit_string_member(output, "manufacturer", configuration->manufacturer);
+        kct_display_profile_generator_emit_string_member(output, "manufacturer", board->manufacturer);
     success =
-        success && kct_display_profile_generator_emit_string_member(output, "model_name", configuration->device_model);
+        success && kct_display_profile_generator_emit_string_member(output, "model_name", board->device_model);
     success = success &&
-        kct_display_profile_generator_emit_string_member(output, "hardware_revision", configuration->revision);
+        kct_display_profile_generator_emit_string_member(output, "hardware_revision", board->revision);
     success = success &&
-        kct_display_profile_generator_emit_string_member(output, "microcontroller_chip", configuration->chip);
+        kct_display_profile_generator_emit_string_member(output, "microcontroller_chip", board->chip);
     success = success &&
-        kct_display_profile_generator_emit_string_member(output, "microcontroller_module", configuration->module);
+        kct_display_profile_generator_emit_string_member(output, "microcontroller_module", board->module);
     success = success &&
         kct_display_profile_generator_emit_string_member(output, "display_controller_name",
             configuration->display_controller);
@@ -909,7 +690,7 @@ static bool kct_display_profile_generator_generate_source(const char *output_pat
         kct_display_profile_generator_emit_boolean_member(output, "display_gpio_mapping_complete",
             configuration->display_gpio_mapping_complete);
     // Only this exact board has its RGB timings and command table in C.
-    const bool waveshare_rgb_ready = strcmp(configuration->device_id, "waveshare_esp32_s3_touch_lcd_4b") == 0 &&
+    const bool waveshare_rgb_ready = strcmp(board->device_id, "waveshare_esp32_s3_touch_lcd_4b") == 0 &&
         strcmp(configuration->display_controller, "ST7701S") == 0 &&
         strcmp(configuration->display_interface, "RGB") == 0;
     success = success &&
@@ -997,37 +778,7 @@ static bool kct_display_profile_generator_generate_source(const char *output_pat
         success && kct_display_profile_generator_emit_string_member(output, "notes", configuration->notes_summary);
     success = success && fprintf(output, "    .device_model = %s\n    };\n    return &profile;\n}\n", model_enum) >= 0;
 
-    return kct_device_configuration_yaml_finish_output(output, output_path, success);
-}
-
-/// @brief Run the display-with-MCU device profile generator.
-/// @details Require exactly an input YAML path and output C path, validate the profile and return a failing exit code
-/// on any error.
-/// @param argument_count Command-line argument count.
-/// @param arguments Program name, YAML path and generated source path.
-/// @return EXIT_SUCCESS on success; EXIT_FAILURE on invalid input or output.
-int main(int argument_count, char **arguments)
-{
-    if(argument_count != 3)
-    {
-        fprintf(stderr, "Usage: %s <device.yaml> <generated_config.c>\n", arguments[0]);
-
-        return EXIT_FAILURE;
-    }
-
-    kct_display_profile_configuration configuration = {0};
-    configuration.display_qspi_host = 1;
-    if(!kct_display_profile_generator_parse_configuration(arguments[1], &configuration))
-    {
-        return EXIT_FAILURE;
-    }
-
-    if(!kct_display_profile_generator_generate_source(arguments[2], &configuration))
-    {
-        return EXIT_FAILURE;
-    }
-
-    return EXIT_SUCCESS;
+    return success;
 }
 
 // End of file.

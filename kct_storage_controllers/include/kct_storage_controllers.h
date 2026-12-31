@@ -21,7 +21,7 @@ typedef struct
 } kct_storage_controllers;
 
 /// @brief Initialise storage from the MCU-board profile selected by YAML.
-/// @details Select KCT_MCU_DEVELOPMENT_DEVICES_PROFILE at CMake configure time. An absent or unknown SD-card pin
+/// @details Select KCT_DEVICE_PROFILE at CMake configure time. An absent or unknown SD-card pin
 /// mapping returns ESP_ERR_NOT_SUPPORTED.
 /// @param storage Zero-initialised, caller-owned instance.
 /// @return ESP_OK or an ESP-IDF error code.

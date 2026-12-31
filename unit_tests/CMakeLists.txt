@@ -279,6 +279,33 @@ foreach(name IN ITEMS pin_ownership audio_profile_validation display_profile_val
         "${CMAKE_CURRENT_SOURCE_DIR}/mocks/src/kct_unit_test_build_profiles.c")
 endforeach()
 
+# Exercise the actual host generator and link its output into the firmware-facing API.
+set(profile_root "${KCT_ROOT}/kct_device_configuration")
+include("${profile_root}/tools/kct_device_generator.cmake")
+add_executable(kct_profile_generator ${kct_generator_sources})
+target_include_directories(kct_profile_generator PRIVATE "${profile_root}/include")
+target_compile_options(kct_profile_generator PRIVATE -Wall -Wextra -Werror)
+set(profile_test_dir "${CMAKE_CURRENT_SOURCE_DIR}/kct_device_configuration/generated_profiles")
+foreach(board IN ITEMS generic espduino_s3 keyestudio_esp32_s3_pro guition_jc4827w543c waveshare_esp32_s3_touch_lcd_4b)
+    set(yaml "${profile_root}/devices/${board}.yaml")
+    set(output "${CMAKE_CURRENT_BINARY_DIR}/profile_${board}.c")
+    add_custom_command(OUTPUT "${output}"
+        COMMAND kct_profile_generator "${board}" "${yaml}" "${output}"
+        DEPENDS kct_profile_generator "${yaml}" VERBATIM)
+    set(target "kct_profile_${board}")
+    add_executable(${target} "${profile_test_dir}/kct_device_configuration_generated_profiles_test.c" "${output}")
+    foreach(source IN LISTS kct_profile_test_sources)
+        target_sources(${target} PRIVATE "${profile_root}/src/${source}")
+    endforeach()
+    target_include_directories(${target} PRIVATE "${profile_root}/include" mocks/include support)
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Werror)
+    add_test(NAME kct_device_configuration/generated_${board} COMMAND ${target} "${board}")
+endforeach()
+add_test(NAME kct_device_configuration/optional_sections
+    COMMAND "${CMAKE_COMMAND}" "-Dgenerator=$<TARGET_FILE:kct_profile_generator>"
+        "-Dprofile=${profile_root}/devices/guition_jc4827w543c.yaml"
+        -P "${profile_test_dir}/optional_sections.cmake")
+
 # Motion queue and recovery tests use the same production sources as two-link kinematics.
 foreach(name IN ITEMS queue_execution fault_recovery)
     kct_test(kct_motion_control ${name} kct_motion_control.c kct_motion_kinematics.c)

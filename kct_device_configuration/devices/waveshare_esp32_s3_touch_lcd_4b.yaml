@@ -6,8 +6,7 @@
 # License: GPL-3.0-or-later
 #
 
-# Source: Waveshare ESP32-S3-Touch-LCD-4B board BSP and pin mapping. The serial addresses below are TCA9554 EXIO pins,
-# NOT ESP32 GPIOs. The display driver supplies the fixed 480 by 480 RGB timing and GPIO map.
+# Waveshare ESP32-S3-Touch-LCD-4B profile.
 
 device:
   # Device ID used to select this profile.
@@ -24,8 +23,61 @@ device:
   chip: ESP32-S3
   # Module name, if known.
   module: ESP32-S3-WROOM-1-N16R8
-  # Whether the display and MCU are part of the same unit.
-  integrated_controller: 1
+
+# Wireless capabilities describe the board, not a running radio. auto checks the running chip. Wi-Fi passwords do not
+# belong in this file. Declared board radio capabilities; these are not a request to start the radios.
+wireless:
+  # Whether the board supports Wi-Fi.
+  wifi: supported
+  # Whether the board supports Bluetooth Classic.
+  bluetooth_classic: not_supported
+  # Whether the board supports Bluetooth Low Energy.
+  bluetooth_ble: supported
+  # Whether the board supports ESP-NOW.
+  esp_now: supported
+
+# Minimum hardware resources requested by this board profile.
+requirements:
+  # Minimum flash in bytes. Zero means no minimum.
+  minimum_flash_bytes: 16777216
+  # Minimum accessible PSRAM in bytes. Zero means no minimum.
+  minimum_accessible_psram_bytes: 6291456
+
+# Board pin mappings for GPIO and peripheral interfaces.
+pins:
+  # Digital pins in board order. Negative values mean unassigned pins.
+  digital: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
+  # Analogue pins in board order. Negative values mean unassigned pins.
+  analog: [-1, -1, -1, -1, -1, -1]
+  # GPIO pin for I2C SDA.
+  i2c_sda: 47
+  # GPIO pin for I2C SCL.
+  i2c_scl: 48
+  # GPIO pin for SPI CS. A negative value means no pin is assigned.
+  spi_cs: -1
+  # GPIO pin for SPI SCK. A negative value means no pin is assigned.
+  spi_sck: -1
+  # GPIO pin for SPI MOSI. A negative value means no pin is assigned.
+  spi_mosi: -1
+  # GPIO pin for SPI MISO. A negative value means no pin is assigned.
+  spi_miso: -1
+  # GPIO pin for UART TX. A negative value means no pin is assigned.
+  uart_tx: -1
+  # GPIO pin for UART RX. A negative value means no pin is assigned.
+  uart_rx: -1
+  # GPIO pin for onboard led. A negative value means no pin is assigned.
+  onboard_led: -1
+
+# Dedicated signal mappings for onboard hardware and USB.
+fixed_gpio:
+  # GPIO pin for RGB led data. A negative value means no pin is assigned.
+  rgb_led_data: -1
+  # GPIO pin for current sense output. A negative value means no pin is assigned.
+  current_sense_output: -1
+  # GPIO pin for USB data plus.
+  usb_data_plus: 20
+  # GPIO pin for USB data minus.
+  usb_data_minus: 19
 
 # Display controller, dimensions, bus settings and wiring.
 display:
@@ -65,8 +117,6 @@ display:
   backlight_active_level: 0
   # Whether to invert the display colours.
   color_inversion_enabled: 0
-  # Whether all display pins are known.
-  gpio_mapping_complete: 1
 
 # Touch controller, bus address, wiring and runtime support.
 touch:
@@ -92,8 +142,6 @@ touch:
   i2c_clock_khz: 100
   # I2C controller port.
   i2c_port: 0
-  # Whether this profile supports touch at runtime.
-  runtime_supported: 1
 
 # The onboard ES8311 is the playback DAC; ES7210 microphone input is separate. The speaker amplifier is enabled on
 # TCA9554 EXIO3, not an MCU GPIO. I2S format, channel directions, clock/data wiring and amplifier control.
@@ -102,10 +150,6 @@ audio:
   interface: I2S
   # Audio codec used by the board.
   codec: ES8311
-  # Whether audio output is enabled.
-  output_enabled: 1
-  # Whether audio input is enabled.
-  input_enabled: 0
   # I2S controller port.
   i2s_port: 0
   # PCM sample frequency in samples per second.

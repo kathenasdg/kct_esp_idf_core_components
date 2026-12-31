@@ -17,13 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "kct_device_configuration_yaml_common.h"
-
-/// @brief Maximum length of an MCU-board YAML scalar in this generator.
-enum
-{
-    TEXT_CAPACITY = 160
-};
+#include "kct_device_profile_generator.h"
 
 /// @brief Unique index of each required MCU-board YAML field.
 /// @details The complete mask can therefore detect missing and repeated keys.
@@ -36,7 +30,6 @@ typedef enum
     FIELD_REVISION,
     FIELD_CHIP,
     FIELD_MODULE,
-    FIELD_PROFILE,
     FIELD_DIGITAL,
     FIELD_ANALOG,
     FIELD_I2C_SDA,
@@ -66,38 +59,6 @@ typedef enum
     FIELD_COUNT
 } kct_mcu_profile_field;
 
-typedef struct
-{
-    char device_id[TEXT_CAPACITY];
-    char device_name[TEXT_CAPACITY];
-    char manufacturer[TEXT_CAPACITY];
-    char device_model[TEXT_CAPACITY];
-    char revision[TEXT_CAPACITY];
-    char chip[TEXT_CAPACITY];
-    char module[TEXT_CAPACITY];
-    char profile[TEXT_CAPACITY];
-    char sd_card_spi_host[TEXT_CAPACITY];
-    char esp_now_support[TEXT_CAPACITY];
-    char wifi_support[TEXT_CAPACITY];
-    char bluetooth_classic_support[TEXT_CAPACITY];
-    char bluetooth_ble_support[TEXT_CAPACITY];
-    int minimum_flash_bytes;
-    int minimum_accessible_psram_bytes;
-    int digital[14];
-    int analog[6];
-    int i2c_sda;
-    int i2c_scl;
-    int spi_cs;
-    int spi_sck;
-    int spi_mosi;
-    int spi_miso;
-    int uart_tx;
-    int uart_rx;
-    int onboard_led;
-    int fixed_gpio[8];
-    uint64_t seen_fields;
-} kct_mcu_profile_configuration;
-
 _Static_assert(FIELD_COUNT < 64, "YAML field mask must fit uint64_t");
 
 /// @brief Convert one validated wireless entry to its generated C name.
@@ -116,12 +77,11 @@ static const char *kct_mcu_profile_generator_wireless_support_enum(const char *v
     return "KCT_MCU_DEVELOPMENT_DEVICES_WIRELESS_AUTO";
 }
 
-/// @brief Parse one field using the shared typed schema.
-static bool kct_mcu_profile_generator_assign_field(void *context, const char *section, const char *key,
-    const char *value)
+/// @brief Return field metadata for parsing and completeness checks.
+const kct_device_configuration_yaml_field *kct_mcu_profile_generator_fields(size_t *count)
 {
     typedef kct_mcu_profile_configuration profile_type;
-    static const kct_device_configuration_yaml_field kct_mcu_profile_field_descriptors[] =
+    static const kct_device_configuration_yaml_field fields[] =
     {
         {"device", "id", FIELD_DEVICE_ID, KCT_YAML_STRING, offsetof(profile_type, device_id), sizeof(((profile_type
             *)0)->device_id), 0L, 0L},
@@ -137,8 +97,6 @@ static bool kct_mcu_profile_generator_assign_field(void *context, const char *se
             0L, 0L},
         {"device", "module", FIELD_MODULE, KCT_YAML_STRING, offsetof(profile_type, module), sizeof(((profile_type
             *)0)->module), 0L, 0L},
-        {"device", "profile", FIELD_PROFILE, KCT_YAML_STRING, offsetof(profile_type, profile), sizeof(((profile_type
-            *)0)->profile), 0L, 0L},
         {"wireless", "esp_now", FIELD_ESP_NOW_SUPPORT, KCT_YAML_STRING, offsetof(profile_type, esp_now_support),
             sizeof(((profile_type *)0)->esp_now_support), 0L, 0L},
         {"wireless", "wifi", FIELD_WIFI_SUPPORT, KCT_YAML_STRING, offsetof(profile_type, wifi_support),
@@ -166,13 +124,13 @@ static bool kct_mcu_profile_generator_assign_field(void *context, const char *se
             fixed_gpio[1]), 1u, -1L, 63L},
         {"storage", "sd_card_spi_host", FIELD_SD_CARD_SPI_HOST, KCT_YAML_STRING, offsetof(profile_type,
             sd_card_spi_host), sizeof(((profile_type *)0)->sd_card_spi_host), 0L, 0L},
-        {"fixed_gpio", "sd_card_chip_select", FIELD_SD_CARD_CHIP_SELECT, KCT_YAML_INTEGER, offsetof(profile_type,
+        {"storage", "sd_card_chip_select", FIELD_SD_CARD_CHIP_SELECT, KCT_YAML_INTEGER, offsetof(profile_type,
             fixed_gpio[2]), 1u, -1L, 63L},
-        {"fixed_gpio", "sd_card_command", FIELD_SD_CARD_COMMAND, KCT_YAML_INTEGER, offsetof(profile_type,
+        {"storage", "sd_card_command", FIELD_SD_CARD_COMMAND, KCT_YAML_INTEGER, offsetof(profile_type,
             fixed_gpio[3]), 1u, -1L, 63L},
-        {"fixed_gpio", "sd_card_clock", FIELD_SD_CARD_CLOCK, KCT_YAML_INTEGER, offsetof(profile_type, fixed_gpio[4]),
+        {"storage", "sd_card_clock", FIELD_SD_CARD_CLOCK, KCT_YAML_INTEGER, offsetof(profile_type, fixed_gpio[4]),
             1u, -1L, 63L},
-        {"fixed_gpio", "sd_card_data_zero", FIELD_SD_CARD_DATA_ZERO, KCT_YAML_INTEGER, offsetof(profile_type,
+        {"storage", "sd_card_data_zero", FIELD_SD_CARD_DATA_ZERO, KCT_YAML_INTEGER, offsetof(profile_type,
             fixed_gpio[5]), 1u, -1L, 63L},
         {"fixed_gpio", "usb_data_plus", FIELD_USB_DATA_PLUS, KCT_YAML_INTEGER, offsetof(profile_type, fixed_gpio[6]),
             1u, -1L, 63L},
@@ -184,39 +142,14 @@ static bool kct_mcu_profile_generator_assign_field(void *context, const char *se
             *)0)->analog) / sizeof(int), -1L, 63L},
     };
 
-    kct_mcu_profile_configuration *configuration = context;
-    return kct_device_configuration_yaml_assign_field(configuration, &configuration->seen_fields,
-        kct_mcu_profile_field_descriptors,
-        sizeof(kct_mcu_profile_field_descriptors) / sizeof(kct_mcu_profile_field_descriptors[0]), section, key, value,
-        false);
+    *count = sizeof(fields) / sizeof(fields[0]);
+    return fields;
 }
 
-/// @brief Validate a complete MCU development device YAML profile.
-/// @details Require every documented field, a recognised profile name and a supported chip declaration; named boards
-/// must request ESP32-S3.
-/// @param path Selected YAML file.
-/// @param configuration Receives parsed board values.
-/// @return true for a complete profile matching the schema.
-static bool kct_mcu_profile_generator_parse_configuration(const char *path,
-    kct_mcu_profile_configuration *configuration)
+/// @brief Validate board wiring, radio declarations and identity.
+bool kct_mcu_profile_generator_validate(kct_mcu_profile_configuration *configuration)
 {
-    kct_device_configuration_yaml_reader reader;
-    if(!kct_device_configuration_yaml_open(&reader, path, TEXT_CAPACITY))
-    {
-        return false;
-    }
-
-    memset(configuration, 0, sizeof(*configuration));
-    // Every field in the MCU schema is mandatory, even if its pin is -1.
-    const uint64_t required_fields = (UINT64_C(1) << FIELD_COUNT) - UINT64_C(1);
-    bool success =
-        kct_device_configuration_yaml_read_fields(&reader, configuration, kct_mcu_profile_generator_assign_field);
-    if(success && configuration->seen_fields != required_fields)
-    {
-        fprintf(stderr, "YAML configuration is incomplete (seen 0x%" PRIx64 ", required 0x%" PRIx64 ")\n",
-            configuration->seen_fields, required_fields);
-        success = false;
-    }
+    bool success = true;
 
     if(success && strcmp(configuration->esp_now_support, "auto") != 0 &&
         strcmp(configuration->esp_now_support, "supported") != 0 &&
@@ -256,8 +189,7 @@ static bool kct_mcu_profile_generator_parse_configuration(const char *path,
         success = false;
     }
 
-    // An SPI host must be declared, never inferred from peripheral counts. A board without an SD card must explicitly
-    // use none.
+    // An absent storage section defaults to no host and four unassigned pins.
     const bool host_none = strcmp(configuration->sd_card_spi_host, "none") == 0;
     const bool host_spi2 = strcmp(configuration->sd_card_spi_host, "spi2") == 0;
     const bool host_spi3 = strcmp(configuration->sd_card_spi_host, "spi3") == 0;
@@ -275,6 +207,15 @@ static bool kct_mcu_profile_generator_parse_configuration(const char *path,
     bool all_sd_gpio = true;
     for(size_t index = 2u; index <= 5u; index++)
     {
+        for(size_t previous = 2u; previous < index; ++previous)
+        {
+            if(configuration->fixed_gpio[index] >= 0 &&
+                configuration->fixed_gpio[index] == configuration->fixed_gpio[previous])
+            {
+                fprintf(stderr, "SD-card signals require distinct GPIOs\n");
+                return false;
+            }
+        }
         any_sd_gpio = any_sd_gpio || configuration->fixed_gpio[index] >= 0;
         all_sd_gpio = all_sd_gpio && configuration->fixed_gpio[index] >= 0;
     }
@@ -293,13 +234,13 @@ static bool kct_mcu_profile_generator_parse_configuration(const char *path,
         success = false;
     }
 
-    if(success && strcmp(configuration->profile, "generic") != 0 &&
-        strcmp(configuration->profile, "espduino_s3") != 0 &&
-        strcmp(configuration->profile, "keyestudio_esp32_s3_pro") != 0 &&
-        strcmp(configuration->profile, "guition_jc4827w543c") != 0 &&
-        strcmp(configuration->profile, "waveshare_esp32_s3_touch_lcd_4b") != 0)
+    if(success && strcmp(configuration->device_id, "generic") != 0 &&
+        strcmp(configuration->device_id, "espduino_s3") != 0 &&
+        strcmp(configuration->device_id, "keyestudio_esp32_s3_pro") != 0 &&
+        strcmp(configuration->device_id, "guition_jc4827w543c") != 0 &&
+        strcmp(configuration->device_id, "waveshare_esp32_s3_touch_lcd_4b") != 0)
     {
-        fprintf(stderr, "Unsupported device.profile '%s'\n", configuration->profile);
+        fprintf(stderr, "Unsupported device.id '%s'\n", configuration->device_id);
         success = false;
     }
 
@@ -309,7 +250,7 @@ static bool kct_mcu_profile_generator_parse_configuration(const char *path,
         success = false;
     }
 
-    if(success && strcmp(configuration->profile, "generic") != 0 && strcmp(configuration->chip, "ESP32-S3") != 0)
+    if(success && strcmp(configuration->device_id, "generic") != 0 && strcmp(configuration->chip, "ESP32-S3") != 0)
     {
         fprintf(stderr, "Named profiles must use device.chip: ESP32-S3\n");
         success = false;
@@ -353,34 +294,27 @@ static bool kct_mcu_profile_generator_emit_integer_array(FILE *output, const int
 /// @brief Generate the MCU board configuration C object.
 /// @details Convert the YAML board identifier to a public enum, emit immutable metadata and pin arrays, and delete
 /// partial output after write errors.
-/// @param output_path Generated C source filename.
+/// @param output Shared firmware source stream.
 /// @param configuration Validated board values.
 /// @return true if the file was successfully generated.
-static bool kct_mcu_profile_generator_generate_source(const char *output_path,
+bool kct_mcu_profile_generator_write(FILE *output,
     const kct_mcu_profile_configuration *configuration)
 {
-    FILE *output = fopen(output_path, "w");
-    if(output == NULL)
-    {
-        fprintf(stderr, "Could not create generated C source '%s'\n", output_path);
-        return false;
-    }
-
     // Convert the validated YAML profile id into its stable public C enum.
     const char *profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GENERIC";
-    if(strcmp(configuration->profile, "espduino_s3") == 0)
+    if(strcmp(configuration->device_id, "espduino_s3") == 0)
     {
         profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_ESPDUINO_S3";
     }
-    else if(strcmp(configuration->profile, "keyestudio_esp32_s3_pro") == 0)
+    else if(strcmp(configuration->device_id, "keyestudio_esp32_s3_pro") == 0)
     {
         profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_KEYESTUDIO_ESP32_S3_PRO";
     }
-    else if(strcmp(configuration->profile, "guition_jc4827w543c") == 0)
+    else if(strcmp(configuration->device_id, "guition_jc4827w543c") == 0)
     {
         profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GUITION_JC4827W543C";
     }
-    else if(strcmp(configuration->profile, "waveshare_esp32_s3_touch_lcd_4b") == 0)
+    else if(strcmp(configuration->device_id, "waveshare_esp32_s3_touch_lcd_4b") == 0)
     {
         profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_WAVESHARE_ESP32_S3_TOUCH_LCD_4B";
     }
@@ -470,43 +404,7 @@ static bool kct_mcu_profile_generator_generate_source(const char *output_path,
     success = success && kct_mcu_profile_generator_emit_integer_array(output, configuration->fixed_gpio, 8u);
     success = success && fprintf(output, "\n    };\n    return &profile;\n}\n") >= 0;
 
-    return kct_device_configuration_yaml_finish_output(output, output_path, success);
-}
-
-/// @brief Run the MCU development device profile generator.
-/// @details Require an input and output filename, verify device.id matches device.profile and reject any failed parsing
-/// or emission.
-/// @param argument_count Command-line argument count.
-/// @param arguments Program name and input/output paths.
-/// @return EXIT_SUCCESS or EXIT_FAILURE according to generation outcome.
-int main(int argument_count, char **arguments)
-{
-    if(argument_count != 3)
-    {
-        fprintf(stderr, "Usage: %s <device.yaml> <generated_config.c>\n", arguments[0]);
-        return EXIT_FAILURE;
-    }
-
-    kct_mcu_profile_configuration configuration = {0};
-    if(!kct_mcu_profile_generator_parse_configuration(arguments[1], &configuration))
-    {
-        return EXIT_FAILURE;
-    }
-
-    // The MCU-board schema uses the same identifier for device.id and device.profile.
-    if(strcmp(configuration.device_id, configuration.profile) != 0)
-    {
-        fprintf(stderr, "YAML device.id must match device.profile\n");
-
-        return EXIT_FAILURE;
-    }
-
-    if(!kct_mcu_profile_generator_generate_source(arguments[2], &configuration))
-    {
-        return EXIT_FAILURE;
-    }
-
-    return EXIT_SUCCESS;
+    return success;
 }
 
 // End of file.

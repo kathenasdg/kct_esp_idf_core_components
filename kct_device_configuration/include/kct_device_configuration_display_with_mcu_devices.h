@@ -156,7 +156,7 @@ typedef struct
 } kct_device_configuration_profile;
 
 /// @brief Access the generated display-with-MCU device configuration.
-/// @details The build selects exactly one display YAML profile; the generated C object is immutable and lives for the
+/// @details The build selects exactly one device YAML profile; the generated C object is immutable and lives for the
 /// duration of the firmware.
 /// @return The selected display profile; no physical autodetection is performed.
 const kct_device_configuration_profile *kct_device_configuration_get_display_with_mcu_devices_build_profile(void);

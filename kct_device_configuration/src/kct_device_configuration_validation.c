@@ -579,8 +579,21 @@ kct_device_configuration_validation_status kct_device_configuration_validate_pro
         return KCT_DEVICE_CONFIGURATION_INCOMPATIBLE_CHIP;
     }
 
-    kct_device_configuration_validation_status result =
-        kct_device_configuration_validate_display_profile(display, detected_chip);
+    // Headless devices have an explicit disconnected display view. Keep strict checks for partial panel maps.
+    const bool headless = !display->integrated_main_controller && !display->display_gpio_mapping_complete &&
+        !display->display_driver_supported && !display->touch_runtime_supported &&
+        display->display_controller_name != NULL && strcmp(display->display_controller_name, "unknown") == 0 &&
+        display->panel_width_pixels == 0u && display->panel_height_pixels == 0u;
+    kct_device_configuration_validation_status result = KCT_DEVICE_CONFIGURATION_VALID;
+    if(!headless)
+    {
+        result = kct_device_configuration_validate_display_profile(display, detected_chip);
+    }
+    else if(display->audio.output_enabled || display->audio.input_enabled)
+    {
+        result = kct_device_configuration_validate_audio_profile(&display->audio, board->microcontroller_chip);
+    }
+
     if(result != KCT_DEVICE_CONFIGURATION_VALID)
     {
         return result;

@@ -24,8 +24,6 @@ device:
   chip: ESP32-S3
   # Module name, if known.
   module: ESP32-S3-WROOM-1-N16R8
-  # Board profile ID used to generate the configuration.
-  profile: keyestudio_esp32_s3_pro
 
 # Wireless capabilities describe the board, not a running radio. auto checks the running chip. Wi-Fi passwords do not
 # belong in this file. Declared board radio capabilities; these are not a request to start the radios.
@@ -39,11 +37,17 @@ wireless:
   # Whether the board supports ESP-NOW.
   esp_now: supported
 
-# Choose the SD-card SPI controller explicitly, independently of pin counts. Use none where the board has no documented
-# SD-card bus. Storage transport selection and board-specific settings.
+# The SD slot requires an explicit SPI host and all four signal pins.
 storage:
-  # SPI host for the SD card. Use none if there is no host.
   sd_card_spi_host: spi3
+  # GPIO pin for SD card chip select.
+  sd_card_chip_select: 39
+  # GPIO pin for SD card command.
+  sd_card_command: 35
+  # GPIO pin for SD card clock.
+  sd_card_clock: 37
+  # GPIO pin for SD card data zero.
+  sd_card_data_zero: 36
 
 # Minimum hardware resources requested by this board profile.
 requirements:
@@ -77,20 +81,12 @@ pins:
   # GPIO pin for onboard led.
   onboard_led: 45
 
-# Dedicated signal mappings for onboard hardware and storage/USB interfaces.
+# Dedicated signal mappings for onboard hardware and USB.
 fixed_gpio:
   # GPIO pin for RGB led data.
   rgb_led_data: 45
   # GPIO pin for current sense output.
   current_sense_output: 1
-  # GPIO pin for SD card chip select.
-  sd_card_chip_select: 39
-  # GPIO pin for SD card command.
-  sd_card_command: 35
-  # GPIO pin for SD card clock.
-  sd_card_clock: 37
-  # GPIO pin for SD card data zero.
-  sd_card_data_zero: 36
   # GPIO pin for USB data plus.
   usb_data_plus: 20
   # GPIO pin for USB data minus.

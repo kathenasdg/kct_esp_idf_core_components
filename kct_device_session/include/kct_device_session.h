@@ -38,7 +38,7 @@ typedef struct
 
 /// @brief Caller-owned session without extra worker tasks or heap objects.
 /// @details The display and touch components own their initialised hardware and the optional SD-card backend owns or
-/// borrows its SPI host. There is no additional configuration to fill out when both YAML profiles are set.
+/// borrows its SPI host. There is no additional configuration to fill out when the device profile is selected.
 /// Zero-initialise this structure and keep it alive for the application's lifetime; close every manually opened file
 /// stream before deinitialising. Resource ownership is also retained after a failed display startup or cleanup so
 /// deinitialisation may safely be retried.

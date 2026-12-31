@@ -154,7 +154,7 @@ typedef struct
 
 //
 // Initialise the board from the per-device YAML selected at build time. Set the CMake cache variable
-// KCT_MCU_DEVELOPMENT_DEVICES_PROFILE to one of: generic, espduino_s3, keyestudio_esp32_s3_pro, guition_jc4827w543c, or
+// KCT_DEVICE_PROFILE to one of: generic, espduino_s3, keyestudio_esp32_s3_pro, guition_jc4827w543c, or
 // waveshare_esp32_s3_touch_lcd_4b. The default is generic and does not identify the physical board. Named ESP32-S3
 // profiles require an ESP32-S3 target. Use -1 for every unavailable or undocumented pin in the device YAML.
 //

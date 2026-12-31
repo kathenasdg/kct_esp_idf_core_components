@@ -39,9 +39,7 @@ Other rules:
   denotes the YAML-backed lifecycle; retain its `profile_initialize` and `profile_initialize_with_bus` names. An API
   using fixed built-in defaults may retain a paired `initialize` and `initialize_with_configuration` interface when
   neither loads a selected profile.
-- Use the component prefix followed by `_PROFILE` for CMake selectors of YAML device profiles, e.g.
-  `KCT_DISPLAY_WITH_MCU_DEVICES_PROFILE` and `KCT_MCU_DEVELOPMENT_DEVICES_PROFILE`. Reject obsolete selectors instead of
-  silently changing hardware configuration.
+- Select one device YAML file with `KCT_DEVICE_PROFILE`. Derive feature availability from the validated device data.
 - Use `read` for live I/O, `get` for retrieving existing state, and `is_...` or `has_...` for boolean conditions. Use
   `result` for the current operation's `esp_err_t`; distinguish multiple results (e.g. `buffer_result`, `cleanup_result`,
   `first_error`) rather than shadowing them.
