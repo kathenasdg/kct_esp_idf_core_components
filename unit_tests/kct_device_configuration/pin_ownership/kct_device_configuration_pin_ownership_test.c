@@ -58,6 +58,50 @@ static void test_gpio_sharing(void)
         __FILE__, __LINE__);
 }
 
+/// @brief Optional wiring matters only when the corresponding peripheral is requested.
+static void test_peripheral_selection(void)
+{
+    const kct_device_configuration_profile display =
+    {
+        .display_chip_select_gpio_number = 1,
+        .display_clock_gpio_number = 2,
+        .display_data_out_gpio_number = 3,
+        .display_data_in_gpio_number = 4,
+        .display_data_command_gpio_number = 5,
+        .display_reset_gpio_number = 6,
+        .display_backlight_gpio_number = 7
+    };
+    const kct_device_configuration_mcu_development_devices_build_configuration board =
+    {
+        .fixed_gpio_numbers =
+        {
+            [KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CHIP_SELECT] = 8,
+            [KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_COMMAND] = 9,
+            [KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CLOCK] = 10,
+            [KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_DATA_ZERO] = 11,
+            [KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_PLUS] = 8,
+            [KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_MINUS] = 12
+        }
+    };
+    const kct_device_configuration_active_profiles profiles = {.display = &display, .mcu_board = &board};
+    kct_device_configuration_pin_conflict conflict = {0};
+    kct_device_configuration_peripherals requested = {.sdcard = true};
+    kct_unit_test_check(kct_device_configuration_check_peripheral_pins(&profiles, requested, NULL) ==
+        KCT_DEVICE_CONFIGURATION_VALID, __FILE__, __LINE__);
+    requested.usb = true;
+    kct_unit_test_check(kct_device_configuration_check_peripheral_pins(&profiles, requested, &conflict) ==
+        KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO, __FILE__, __LINE__);
+    kct_unit_test_check(conflict.gpio == 8, __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_configuration_check_active_peripherals(&profiles, true, true, false, NULL) ==
+        KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO, __FILE__, __LINE__);
+    requested.sdcard = false;
+    kct_unit_test_check(kct_device_configuration_check_peripheral_pins(&profiles, requested, NULL) ==
+        KCT_DEVICE_CONFIGURATION_VALID, __FILE__, __LINE__);
+    requested.audio = true;
+    kct_unit_test_check(kct_device_configuration_check_peripheral_pins(&profiles, requested, NULL) ==
+        KCT_DEVICE_CONFIGURATION_INCOMPLETE, __FILE__, __LINE__);
+}
+
 /// @brief Run the native component test scenarios.
 int main(void)
 {
@@ -69,6 +113,7 @@ int main(void)
         __FILE__, __LINE__);
 
     test_gpio_sharing();
+    test_peripheral_selection();
     return 0;
 }
 

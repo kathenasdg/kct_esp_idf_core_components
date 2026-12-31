@@ -53,15 +53,13 @@ kct_device_configuration_validation_status kct_device_configuration_validate_aud
     return KCT_DEVICE_CONFIGURATION_VALID;
 }
 
-/// @brief Test double for kct_device_configuration_check_active_peripherals().
-kct_device_configuration_validation_status kct_device_configuration_check_active_peripherals(
-    const kct_device_configuration_active_profiles *profiles, bool storage_enabled, bool usb_enabled,
-    bool audio_enabled, kct_device_configuration_pin_conflict *conflict)
+/// @brief Test double for kct_device_configuration_check_peripheral_pins().
+kct_device_configuration_validation_status kct_device_configuration_check_peripheral_pins(
+    const kct_device_configuration_active_profiles *profiles, kct_device_configuration_peripherals peripherals,
+    kct_device_configuration_pin_conflict *conflict)
 {
     (void)profiles;
-    (void)storage_enabled;
-    (void)usb_enabled;
-    (void)audio_enabled;
+    (void)peripherals;
     (void)conflict;
     return KCT_DEVICE_CONFIGURATION_VALID;
 }

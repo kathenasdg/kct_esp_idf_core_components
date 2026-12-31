@@ -91,8 +91,8 @@ static bool kct_device_configuration_pin_claims_add(kct_device_configuration_pin
     return true;
 }
 
-kct_device_configuration_validation_status kct_device_configuration_check_active_peripherals(
-    const kct_device_configuration_active_profiles *profiles, bool use_sdcard, bool use_usb, bool use_audio,
+kct_device_configuration_validation_status kct_device_configuration_check_peripheral_pins(
+    const kct_device_configuration_active_profiles *profiles, kct_device_configuration_peripherals peripherals,
     kct_device_configuration_pin_conflict *conflict)
 {
     if(profiles == NULL || profiles->display == NULL || profiles->mcu_board == NULL)
@@ -140,7 +140,7 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
     }
 
     const gpio_num_t *fixed = board->fixed_gpio_numbers;
-    if(use_sdcard)
+    if(peripherals.sdcard)
     {
         const char *names[] =
         {
@@ -161,7 +161,7 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
         }
     }
 
-    if(use_usb)
+    if(peripherals.usb)
     {
         if(!kct_device_configuration_pin_claims_add(claims, &count,
                 fixed[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_PLUS], KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE,
@@ -176,7 +176,7 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
 
     // Audio shares one BCLK/WS pair across its optional TX and RX data lines. None of these I2S connections may overlap
     // a display or storage signal.
-    if(use_audio)
+    if(peripherals.audio)
     {
         if(!display->audio.output_enabled && !display->audio.input_enabled)
         {
@@ -215,6 +215,20 @@ kct_device_configuration_validation_status kct_device_configuration_check_active
     }
 
     return kct_device_configuration_check_gpio_claims(claims, count, conflict);
+}
+
+/// @brief Keep one implementation of the wiring checks for both calling conventions.
+kct_device_configuration_validation_status kct_device_configuration_check_active_peripherals(
+    const kct_device_configuration_active_profiles *profiles, bool use_sdcard, bool use_usb, bool use_audio,
+    kct_device_configuration_pin_conflict *conflict)
+{
+    const kct_device_configuration_peripherals requested =
+    {
+        .sdcard = use_sdcard,
+        .usb = use_usb,
+        .audio = use_audio
+    };
+    return kct_device_configuration_check_peripheral_pins(profiles, requested, conflict);
 }
 
 // End of file.

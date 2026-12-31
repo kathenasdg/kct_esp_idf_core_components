@@ -180,15 +180,27 @@ kct_device_configuration_validation_status kct_device_configuration_validate_pro
 kct_device_configuration_validation_status kct_device_configuration_check_gpio_claims(
     const kct_device_configuration_pin_claim *claims, size_t count, kct_device_configuration_pin_conflict *conflict);
 
+/// @brief Select optional wiring to check alongside display and touch.
+/// @details Omitted fields in a designated initialiser are false. Select all peripherals used together.
+typedef struct
+{
+    bool sdcard;
+    bool usb;
+    bool audio;
+} kct_device_configuration_peripherals;
+
 /// @brief Check only the peripherals the application intends to start.
 /// @details Display and enabled touch are always checked. Optional SD, USB and I2S audio are checked when requested.
 /// The function checks declared wiring only; it does not configure pins or probe connected hardware.
 /// @param profiles Pair of build-selected display and MCU board profiles.
-/// @param use_sdcard Include the board's SD-card connections when true.
-/// @param use_usb Include USB data connections when true.
-/// @param use_audio Include active audio connections when true.
+/// @param peripherals Optional devices whose pins must be checked together.
 /// @param conflict Optional output identifying the first pin conflict.
 /// @return VALID, or the first rejected peripheral or pin assignment.
+kct_device_configuration_validation_status kct_device_configuration_check_peripheral_pins(
+    const kct_device_configuration_active_profiles *profiles, kct_device_configuration_peripherals peripherals,
+    kct_device_configuration_pin_conflict *conflict);
+
+/// @brief Positional form retained for existing callers. Prefer named options with check_peripheral_pins.
 kct_device_configuration_validation_status kct_device_configuration_check_active_peripherals(
     const kct_device_configuration_active_profiles *profiles, bool use_sdcard, bool use_usb, bool use_audio,
     kct_device_configuration_pin_conflict *conflict);

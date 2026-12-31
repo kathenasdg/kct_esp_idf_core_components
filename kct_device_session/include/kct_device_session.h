@@ -63,6 +63,23 @@ typedef struct
 /// @param mount_sdcard True to mount the card selected by the board YAML.
 esp_err_t kct_device_session_initialize_from_build_profile(kct_device_session *session, bool mount_sdcard);
 
+/// @brief Start display and touch using the selected build profile. Storage stays offline.
+/// @note Zero-initialise the session, keep its address stable and deinitialise it even if startup fails.
+static inline esp_err_t kct_device_session_initialize(kct_device_session *session)
+{
+    return kct_device_session_initialize_from_build_profile(session, false);
+}
+
+/// @brief Mount the profile-selected SD card while display and touch remain active.
+/// @details Returns the actual mount result. Mounting an already mounted card succeeds without probing the media.
+/// If an earlier attempt left an owned bus, call kct_device_session_unmount_sdcard() before retrying.
+/// @note Serialise all session operations. Check other optional peripherals separately if sharing pins.
+esp_err_t kct_device_session_mount_sdcard(kct_device_session *session);
+
+/// @brief Release only the card and its owned bus. Safe to repeat when no storage is active.
+/// @note Close all streams first. Retry on failure before removing the card or discarding the session.
+esp_err_t kct_device_session_unmount_sdcard(kct_device_session *session);
+
 /// @brief Read up to capacity touch points through the configured controller.
 esp_err_t kct_device_session_read_touch_points(kct_device_session *session, kct_touch_controllers_point *points,
     size_t capacity, size_t *count);
@@ -74,7 +91,7 @@ esp_err_t kct_device_session_set_background(kct_device_session *session, uint16_
 bool kct_device_session_storage_is_ready(const kct_device_session *session);
 
 /// @brief Read the last meaningful result, including its original error.
-/// @details If an optional SD-card mount fails, initialise() can still succeed. This report preserves the storage
+/// @details A combined startup can succeed even when mounting fails. This report preserves the storage
 /// failure for diagnostics.
 /// @param session Caller-owned device session.
 /// @param error Caller-owned output; no heap allocation is performed.

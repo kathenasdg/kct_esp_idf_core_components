@@ -18,21 +18,10 @@ kct_device_configuration_active_profiles kct_device_configuration_get_profiles(v
     return (kct_device_configuration_active_profiles){0};
 }
 
-/// @brief Test double for kct_device_configuration_check_active_peripherals().
-kct_device_configuration_validation_status kct_device_configuration_check_active_peripherals(
-    const kct_device_configuration_active_profiles *profiles, bool sdcard_enabled, bool usb_enabled, bool audio_enabled,
-    kct_device_configuration_pin_conflict *conflict)
-{
-    (void)profiles;
-    (void)sdcard_enabled;
-    (void)usb_enabled;
-    (void)audio_enabled;
-    (void)conflict;
-    return KCT_DEVICE_CONFIGURATION_VALID;
-}
-
 typedef struct
 {
+    bool pin_conflict;
+    unsigned mount_count;
     bool storage_failure;
     bool display_failure;
     bool display_stop_failure;
@@ -47,6 +36,17 @@ static kct_test_fixture *kct_get_fixture(void)
 {
     static _Thread_local kct_test_fixture fixture;
     return &fixture;
+}
+
+/// @brief Test double for kct_device_configuration_check_peripheral_pins().
+kct_device_configuration_validation_status kct_device_configuration_check_peripheral_pins(
+    const kct_device_configuration_active_profiles *profiles, kct_device_configuration_peripherals peripherals,
+    kct_device_configuration_pin_conflict *conflict)
+{
+    (void)profiles;
+    (void)conflict;
+    return peripherals.sdcard && kct_get_fixture()->pin_conflict ?
+        KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO : KCT_DEVICE_CONFIGURATION_VALID;
 }
 
 /// @brief Test double for kct_touch_display_and_mcu_development_devices_initialize_from_build_profile().
@@ -74,7 +74,9 @@ esp_err_t kct_touch_display_and_mcu_development_devices_deinitialize(
 esp_err_t kct_storage_controllers_initialize_from_build_profile(kct_storage_controllers *storage)
 {
     kct_test_fixture *mock = kct_get_fixture();
+    mock->mount_count++;
     storage->sdcard.mounted = !mock->storage_failure;
+    storage->sdcard.bus_owned = mock->storage_stop_failure;
     return mock->storage_failure ? ESP_ERR_TIMEOUT : ESP_OK;
 }
 
@@ -190,10 +192,44 @@ static void test_session_lifecycle(void)
     kct_unit_test_check(!session.display_cleanup_needed, __FILE__, __LINE__);
 }
 
+/// @brief Retry a failed mount without stopping the display or losing ownership of the SPI bus.
+static void test_independent_storage(void)
+{
+    kct_test_fixture *mock = kct_get_fixture();
+    *mock = (kct_test_fixture){0};
+    kct_device_session session = {0};
+    kct_unit_test_check(kct_device_session_mount_sdcard(NULL) == ESP_ERR_INVALID_ARG, __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_session_unmount_sdcard(NULL) == ESP_ERR_INVALID_ARG, __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_session_mount_sdcard(&session) == ESP_ERR_INVALID_STATE, __FILE__, __LINE__);
+    mock->pin_conflict = true;
+    kct_unit_test_check(kct_device_session_initialize(&session) == ESP_OK, __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_session_mount_sdcard(&session) == ESP_ERR_INVALID_ARG, __FILE__, __LINE__);
+    kct_unit_test_check(mock->mount_count == 0u, __FILE__, __LINE__);
+
+    mock->pin_conflict = false;
+    mock->storage_failure = true;
+    mock->storage_stop_failure = true;
+    kct_unit_test_check(kct_device_session_mount_sdcard(&session) == ESP_ERR_TIMEOUT, __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_session_mount_sdcard(&session) == ESP_ERR_INVALID_STATE, __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_session_unmount_sdcard(&session) == ESP_FAIL, __FILE__, __LINE__);
+    mock->storage_stop_failure = false;
+    kct_unit_test_check(kct_device_session_unmount_sdcard(&session) == ESP_OK, __FILE__, __LINE__);
+    mock->storage_failure = false;
+    kct_unit_test_check(kct_device_session_mount_sdcard(&session) == ESP_OK, __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_session_mount_sdcard(&session) == ESP_OK, __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_session_storage_is_ready(&session) && mock->mount_count == 2u, __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_session_unmount_sdcard(&session) == ESP_OK, __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_session_unmount_sdcard(&session) == ESP_OK, __FILE__, __LINE__);
+    kct_unit_test_check(mock->unmount_count == 3u && mock->display_stop_count == 0u, __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_session_set_background(&session, 0x1234) == ESP_OK, __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_session_deinitialize(&session) == ESP_OK, __FILE__, __LINE__);
+}
+
 /// @brief Run the native component test scenarios.
 int main(void)
 {
     test_session_lifecycle();
+    test_independent_storage();
     return 0;
 }
 

@@ -108,6 +108,8 @@ target_include_directories(kct_audio_devices__pcm_transfer BEFORE PRIVATE kct_au
 
 # Exercise host YAML parsing and descriptor input independently of board hardware.
 kct_test(kct_device_configuration yaml_boundaries)
+target_include_directories(kct_device_configuration__yaml_boundaries PRIVATE
+    "${KCT_ROOT}/kct_device_configuration/tools")
 target_sources(kct_device_configuration__yaml_boundaries PRIVATE
     "${KCT_ROOT}/kct_device_configuration/tools/kct_device_configuration_yaml_common.c")
 

@@ -160,7 +160,8 @@ esp_err_t kct_audio_devices_es8311_initialize_from_build_profile(kct_audio_devic
     }
 
     const kct_device_configuration_validation_status status =
-        kct_device_configuration_check_active_peripherals(&profiles, false, false, true, NULL);
+        kct_device_configuration_check_peripheral_pins(&profiles,
+            (kct_device_configuration_peripherals){.audio = true}, NULL);
     if(status != KCT_DEVICE_CONFIGURATION_VALID)
     {
         return ESP_ERR_INVALID_ARG;

@@ -11,7 +11,30 @@
 #include "kct_device_session.h"
 #include "kct_device_configuration.h"
 
-/// @brief Configure only hardware selected by the framework's YAML profiles.
+/// @brief Check the declared pins before starting any requested hardware.
+static esp_err_t kct_device_session_check_pins(bool sdcard)
+{
+    const kct_device_configuration_active_profiles profiles = kct_device_configuration_get_profiles();
+    const kct_device_configuration_peripherals peripherals = {.sdcard = sdcard};
+    const kct_device_configuration_validation_status status =
+        kct_device_configuration_check_peripheral_pins(&profiles, peripherals, NULL);
+
+    return status == KCT_DEVICE_CONFIGURATION_VALID ? ESP_OK : ESP_ERR_INVALID_ARG;
+}
+
+/// @brief Record a failed mount even if releasing the SPI bus also failed.
+static esp_err_t kct_device_session_mount_checked(kct_device_session *session)
+{
+    const esp_err_t result = kct_storage_controllers_initialize_from_build_profile(&session->storage);
+    session->storage_result = result;
+    session->storage_ready = result == ESP_OK;
+    session->storage_cleanup_needed = session->storage.sdcard.mounted || session->storage.sdcard.bus_owned;
+    session->last_error = (kct_device_session_error){KCT_DEVICE_SESSION_OPERATION_STORAGE_MOUNT, result};
+
+    return result;
+}
+
+/// @brief Configure only hardware selected by the framework's YAML profile.
 esp_err_t kct_device_session_initialize_from_build_profile(kct_device_session *session, bool mount_sdcard)
 {
     if(session == NULL)
@@ -24,26 +47,17 @@ esp_err_t kct_device_session_initialize_from_build_profile(kct_device_session *s
         return ESP_ERR_INVALID_STATE;
     }
 
-    // Check shared peripheral pins before any hardware is started. Missing SD wiring remains the storage driver's own
-    // error to report.
-    const kct_device_configuration_active_profiles profiles = kct_device_configuration_get_profiles();
-    kct_device_configuration_pin_conflict conflict = {0};
-    kct_device_configuration_validation_status pin_result =
-        kct_device_configuration_check_active_peripherals(&profiles, mount_sdcard, false,
-            false, &conflict);
-    if(pin_result != KCT_DEVICE_CONFIGURATION_VALID)
+    esp_err_t result = kct_device_session_check_pins(mount_sdcard);
+    if(result != ESP_OK)
     {
-        session->last_error.operation = KCT_DEVICE_SESSION_OPERATION_DISPLAY_START;
-        session->last_error.result = ESP_ERR_INVALID_ARG;
-
-        return ESP_ERR_INVALID_ARG;
+        session->last_error = (kct_device_session_error){KCT_DEVICE_SESSION_OPERATION_DISPLAY_START, result};
+        return result;
     }
     session->storage_result = ESP_ERR_NOT_SUPPORTED;
     session->last_error.operation = KCT_DEVICE_SESSION_OPERATION_DISPLAY_START;
     session->last_error.result = ESP_OK;
 
-    esp_err_t result =
-        kct_touch_display_and_mcu_development_devices_initialize_from_build_profile(&session->touch_display);
+    result = kct_touch_display_and_mcu_development_devices_initialize_from_build_profile(&session->touch_display);
 
     // Successful startup is not the same as owning a resource. An I2C bus may remain owned after a failed
     // initialisation/cleanup attempt.
@@ -63,19 +77,65 @@ esp_err_t kct_device_session_initialize_from_build_profile(kct_device_session *s
 
     if(mount_sdcard)
     {
-        // A removable SD card is optional for this combined session. Preserve its actual error code for the application
-        // to report, but leave the working display and touch controllers available.
-        session->storage_result = kct_storage_controllers_initialize_from_build_profile(&session->storage);
-        session->storage_ready = session->storage_result == ESP_OK;
-
-        // A failed FAT mount can still leave an owned SPI host when its cleanup also failed. Retain this independent
-        // cleanup flag so that deinitialise() can retry without claiming the card is mounted.
-        session->storage_cleanup_needed = session->storage.sdcard.mounted || session->storage.sdcard.bus_owned;
-        session->last_error.operation = KCT_DEVICE_SESSION_OPERATION_STORAGE_MOUNT;
-        session->last_error.result = session->storage_result;
+        // Optional storage failure does not invalidate a successful display startup.
+        (void)kct_device_session_mount_checked(session);
     }
 
     return ESP_OK;
+}
+
+esp_err_t kct_device_session_mount_sdcard(kct_device_session *session)
+{
+    if(session == NULL)
+    {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    if(!session->display_ready)
+    {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    if(session->storage_ready)
+    {
+        return ESP_OK;
+    }
+
+    if(session->storage_cleanup_needed)
+    {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    const esp_err_t result = kct_device_session_check_pins(true);
+    if(result != ESP_OK)
+    {
+        session->storage_result = result;
+        session->last_error = (kct_device_session_error){KCT_DEVICE_SESSION_OPERATION_STORAGE_MOUNT, result};
+        return result;
+    }
+
+    return kct_device_session_mount_checked(session);
+}
+
+esp_err_t kct_device_session_unmount_sdcard(kct_device_session *session)
+{
+    if(session == NULL)
+    {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    if(!session->storage_cleanup_needed)
+    {
+        return ESP_OK;
+    }
+
+    const esp_err_t result = kct_storage_controllers_deinitialize(&session->storage);
+    session->last_error = (kct_device_session_error){KCT_DEVICE_SESSION_OPERATION_STORAGE_UNMOUNT, result};
+    // FAT may be offline while the SPI bus still needs cleanup. An open stream can leave both active.
+    session->storage_ready = result != ESP_OK && session->storage.sdcard.mounted;
+    session->storage_cleanup_needed = result != ESP_OK;
+
+    return result;
 }
 
 /// @brief Read touch contacts through the current device session.
@@ -101,7 +161,7 @@ esp_err_t kct_device_session_set_background(kct_device_session *session, uint16_
 
     uint16_t width = 0u;
     uint16_t height = 0u;
-    esp_err_t result =
+    const esp_err_t result =
         kct_touch_display_and_mcu_development_devices_get_dimensions(&session->touch_display, &width, &height);
 
     if(result != ESP_OK)
@@ -144,28 +204,10 @@ esp_err_t kct_device_session_deinitialize(kct_device_session *session)
         return ESP_ERR_INVALID_ARG;
     }
 
-    esp_err_t result = ESP_OK;
-
-    if(session->storage_cleanup_needed)
+    esp_err_t result = kct_device_session_unmount_sdcard(session);
+    if(result != ESP_OK)
     {
-        // Unmount storage before shutting down the display and touch. Open storage streams prevent unmounting, so keep
-        // the session alive if the application has forgotten to close one.
-        result = kct_storage_controllers_deinitialize(&session->storage);
-        session->last_error.operation = KCT_DEVICE_SESSION_OPERATION_STORAGE_UNMOUNT;
-        session->last_error.result = result;
-
-        if(result == ESP_OK)
-        {
-            session->storage_ready = false;
-            session->storage_cleanup_needed = false;
-        }
-        else
-        {
-            // FAT may already be unmounted even if releasing the SPI host failed. Keep the cleanup requirement, but do
-            // not advertise unavailable storage.
-            session->storage_ready = session->storage.sdcard.mounted;
-            return result;
-        }
+        return result;
     }
 
     if(session->display_cleanup_needed)
