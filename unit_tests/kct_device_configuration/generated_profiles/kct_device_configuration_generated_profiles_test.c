@@ -9,6 +9,44 @@
 #include "kct_unit_test_check.h"
 #include "kct_device_configuration.h"
 
+/// @brief Exercise hand-constructed profiles that bypass the YAML generator.
+static void kct_test_fixed_wiring(kct_device_configuration_active_profiles profiles)
+{
+    kct_device_configuration_mcu_development_devices_build_configuration board = *profiles.mcu_board;
+    profiles.mcu_board = &board;
+    const kct_device_configuration_peripherals usb = {.usb = true};
+    const kct_device_configuration_peripherals sd = {.sdcard = true};
+    kct_device_configuration_pin_conflict conflict = {0};
+    gpio_num_t *pins = board.fixed_gpio_numbers;
+
+    pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_MINUS] = GPIO_NUM_NC;
+    kct_unit_test_check(kct_device_configuration_validate_profiles(&profiles, "ESP32-S3") ==
+        KCT_DEVICE_CONFIGURATION_INCOMPLETE, __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_configuration_check_peripheral_pins(&profiles, usb, NULL) ==
+        KCT_DEVICE_CONFIGURATION_INCOMPLETE, __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_configuration_check_peripheral_pins(&profiles, sd, NULL) ==
+        KCT_DEVICE_CONFIGURATION_VALID, __FILE__, __LINE__);
+
+    pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_MINUS] = 63;
+    kct_unit_test_check(kct_device_configuration_check_peripheral_pins(&profiles, usb, NULL) ==
+        KCT_DEVICE_CONFIGURATION_INVALID_GPIO, __FILE__, __LINE__);
+    pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_MINUS] =
+        pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_PLUS];
+    kct_unit_test_check(kct_device_configuration_validate_profiles(&profiles, "ESP32-S3") ==
+        KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO, __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_configuration_check_peripheral_pins(&profiles, usb, &conflict) ==
+        KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO, __FILE__, __LINE__);
+    kct_unit_test_check(conflict.gpio == pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_PLUS],
+        __FILE__, __LINE__);
+
+    pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CLOCK] = 63;
+    kct_unit_test_check(kct_device_configuration_check_peripheral_pins(&profiles, sd, NULL) ==
+        KCT_DEVICE_CONFIGURATION_INVALID_GPIO, __FILE__, __LINE__);
+    pins[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CLOCK] = GPIO_NUM_NC;
+    kct_unit_test_check(kct_device_configuration_check_peripheral_pins(&profiles, sd, NULL) ==
+        KCT_DEVICE_CONFIGURATION_INCOMPLETE, __FILE__, __LINE__);
+}
+
 int main(int argc, char **argv)
 {
     kct_unit_test_check(argc == 2, __FILE__, __LINE__);
@@ -21,6 +59,19 @@ int main(int argc, char **argv)
 
     const kct_device_configuration_active_profiles profiles = kct_device_configuration_get_profiles();
     const kct_device_configuration_features features = kct_device_configuration_get_features();
+    const kct_device_configuration_peripherals sd = {.sdcard = true};
+    const kct_device_configuration_peripherals usb = {.usb = true};
+    const kct_device_configuration_validation_status valid = KCT_DEVICE_CONFIGURATION_VALID;
+    const kct_device_configuration_validation_status missing = KCT_DEVICE_CONFIGURATION_INCOMPLETE;
+    kct_unit_test_check(kct_device_configuration_check_peripheral_pins(&profiles, sd, NULL) ==
+        (features.has_sdcard_slot ? valid : missing), __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_configuration_check_peripheral_pins(&profiles, usb, NULL) ==
+        (features.has_usb_data_pins ? valid : missing), __FILE__, __LINE__);
+    if(guition)
+    {
+        kct_test_fixed_wiring(profiles);
+    }
+
     kct_unit_test_check(strcmp(profiles.display->device_id, name) == 0, __FILE__, __LINE__);
     kct_unit_test_check(strcmp(profiles.mcu_board->device_id, name) == 0, __FILE__, __LINE__);
     kct_unit_test_check(strcmp(profiles.display->device_name, profiles.mcu_board->device_name) == 0,

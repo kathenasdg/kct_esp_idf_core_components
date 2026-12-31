@@ -191,6 +191,7 @@ typedef struct
 
 /// @brief Check only the peripherals the application intends to start.
 /// @details Display and enabled touch are always checked. Optional SD, USB and I2S audio are checked when requested.
+/// Requested SD and USB groups must be fully wired. Missing signals return KCT_DEVICE_CONFIGURATION_INCOMPLETE.
 /// The function checks declared wiring only; it does not configure pins or probe connected hardware.
 /// @param profiles Pair of build-selected display and MCU board profiles.
 /// @param peripherals Optional devices whose pins must be checked together.

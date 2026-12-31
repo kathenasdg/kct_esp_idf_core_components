@@ -73,6 +73,7 @@ static void test_peripheral_selection(void)
     };
     const kct_device_configuration_mcu_development_devices_build_configuration board =
     {
+        .sd_card_spi_host = KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI2,
         .fixed_gpio_numbers =
         {
             [KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CHIP_SELECT] = 8,

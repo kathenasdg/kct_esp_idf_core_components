@@ -498,22 +498,38 @@ kct_device_configuration_validation_status kct_device_configuration_validate_mcu
         }
     }
 
-    // An SD-card SPI host has meaning only with all four SD signals. This catches incomplete hand-constructed profiles
-    // as well as YAML profiles, without relying on any SPI peripheral-count macros.
-    size_t sd_pins_present = 0u;
-    for(size_t index = KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CHIP_SELECT;
-        index <= KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_DATA_ZERO; index++)
+    // Check complete SD and USB groups even for manually constructed profiles.
+    const gpio_num_t *sd = &profile->fixed_gpio_numbers[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CHIP_SELECT];
+    const gpio_num_t *usb = &profile->fixed_gpio_numbers[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_PLUS];
+    const bool slot = profile->sd_card_spi_host != KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_NONE;
+    const bool wired = usb[0] != GPIO_NUM_NC || usb[1] != GPIO_NUM_NC;
+    kct_device_configuration_validation_status status =
+        kct_device_configuration_validate_fixed_group(sd, 4u, profile->microcontroller_chip, slot);
+    if(status != KCT_DEVICE_CONFIGURATION_VALID)
     {
-        if(profile->fixed_gpio_numbers[index] >= 0)
-        {
-            sd_pins_present++;
-        }
+        return status;
     }
-
-    if((profile->sd_card_spi_host == KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_NONE && sd_pins_present != 0u) ||
-        (profile->sd_card_spi_host != KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_NONE && sd_pins_present != 4u))
+    status = kct_device_configuration_validate_fixed_group(usb, 2u, profile->microcontroller_chip, wired);
+    if(status != KCT_DEVICE_CONFIGURATION_VALID)
     {
-        return KCT_DEVICE_CONFIGURATION_INCOMPLETE;
+        return status;
+    }
+    if(wired && usb[0] == usb[1])
+    {
+        return KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO;
+    }
+    if(slot)
+    {
+        for(size_t i = 1; i < 4u; ++i)
+        {
+            for(size_t previous = 0; previous < i; ++previous)
+            {
+                if(sd[i] == sd[previous])
+                {
+                    return KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO;
+                }
+            }
+        }
     }
 
     // The generic board is a pin template, not a verified hardware configuration.

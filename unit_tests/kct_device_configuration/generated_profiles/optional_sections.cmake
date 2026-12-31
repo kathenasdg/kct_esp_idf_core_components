@@ -51,6 +51,16 @@ check_profile(empty_audio "${without_audio}\naudio:\n" reject)
 check_profile(duplicate "${original}\ndisplay:\n  width: 12\n" reject)
 check_profile(unknown "${original}\nunknown:\n  value: 1\n" reject)
 check_profile(old_flag "${without_audio}\n  runtime_supported: 1\n" reject)
+foreach(pair IN ITEMS "sd_card_clock: 12|63" "usb_data_plus: 20|63" "usb_data_minus: 19|20"
+        "usb_data_minus: 19|-1" "usb_data_plus: 20|-1" "clock_gpio: 47|63" "data_out_gpio: 41|63"
+        "clock_gpio: 47|23" "bit_clock_gpio: 42|46")
+    string(REPLACE "|" ";" fields "${pair}")
+    list(GET fields 0 source)
+    list(GET fields 1 pin)
+    string(REGEX REPLACE ": .*" ": ${pin}" replacement "${source}")
+    string(REPLACE "${source}" "${replacement}" changed "${original}")
+    check_profile("${replacement}" "${changed}" reject)
+endforeach()
 file(REMOVE "${input}" "${output}")
 
 # End of file.

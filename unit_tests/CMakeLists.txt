@@ -53,6 +53,21 @@ kct_test_resource_configuration(default 0 0)
 kct_test_resource_configuration(display_async 1 0)
 kct_test_resource_configuration(motion_psram 0 1)
 
+# Compile each public header first in its own translation unit. Include its real path
+# so a mock with the same filename cannot hide a missing dependency.
+add_library(kct_public_headers OBJECT)
+target_include_directories(kct_public_headers PRIVATE
+    "${CMAKE_CURRENT_BINARY_DIR}/resource_configuration/default"
+    "${CMAKE_CURRENT_SOURCE_DIR}/mocks/include" ${KCT_COMPONENT_HEADERS} "${KCT_ROOT}/common/include")
+target_compile_options(kct_public_headers PRIVATE -Wall -Wextra -Werror)
+file(GLOB_RECURSE public_headers CONFIGURE_DEPENDS RELATIVE "${KCT_ROOT}" "${KCT_ROOT}/kct_*/include/*.h")
+foreach(header IN LISTS public_headers)
+    set(source "${CMAKE_CURRENT_BINARY_DIR}/headers/${header}.c")
+    file(GENERATE OUTPUT "${source}" CONTENT "#include \"${KCT_ROOT}/${header}\"\n")
+    target_sources(kct_public_headers PRIVATE "${source}")
+endforeach()
+
+
 function(kct_test component name)
     set(target "${component}__${name}")
     set(sources "${CMAKE_CURRENT_SOURCE_DIR}/${component}/${name}/${component}_${name}_test.c")
@@ -92,6 +107,50 @@ endfunction()
 
 kct_test_serial_transport_compile(1 OFF OFF)
 kct_test_serial_transport_compile(2 ON ON)
+
+kct_test(kct_motor_and_cnc_shields driver kct_motor_driver.c kct_motor_gpio.c)
+
+kct_test(kct_esp_microcontrollers radio_status
+    kct_esp_microcontrollers_wireless.c
+    kct_esp_microcontrollers_wireless_wifi.c
+    kct_esp_microcontrollers_wireless_bluetooth.c
+    kct_esp_microcontrollers_wireless_ble.c
+    kct_esp_microcontrollers_wireless_classic.c
+    kct_esp_microcontrollers_esp_now.c)
+target_include_directories(kct_esp_microcontrollers__radio_status PRIVATE kct_esp_microcontrollers/radio_status)
+
+# Check translation units whose full hardware paths are outside the host tests.
+# An object library allows mutually exclusive backends to compile without linking them together.
+add_library(kct_component_compile_checks OBJECT
+    "${KCT_ROOT}/kct_audio_devices/src/kct_audio_devices_es8311.c"
+    "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices.c"
+    "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_build_profile.c"
+    "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_chip.c"
+    "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_ili6485.c"
+    "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_nv3041a.c"
+    "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_protocol.c"
+    "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_qspi_disabled.c"
+    "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_rgb_disabled.c"
+    "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_software_spi.c"
+    "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_spi_disabled.c"
+    "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_st7262.c"
+    "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_st7701s.c"
+    "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_waveshare_4b.c"
+    "${KCT_ROOT}/kct_esp_microcontrollers/src/kct_esp_microcontrollers_memory_diagnostics.c"
+    "${KCT_ROOT}/kct_esp_microcontrollers/src/kct_esp_microcontrollers_performance_counter.c"
+    "${KCT_ROOT}/kct_esp_microcontrollers/src/kct_esp_microcontrollers_performance_counter_disabled.c"
+    "${KCT_ROOT}/kct_esp_microcontrollers/src/kct_esp_microcontrollers_wireless_ble_unavailable.c"
+    "${KCT_ROOT}/kct_esp_microcontrollers/src/kct_esp_microcontrollers_wireless_classic_unavailable.c"
+    "${KCT_ROOT}/kct_esp_microcontrollers/src/kct_esp_microcontrollers_wireless_wifi_unavailable.c"
+    "${KCT_ROOT}/kct_mcu_development_devices/src/kct_mcu_development_devices.c"
+    "${KCT_ROOT}/kct_mcu_development_devices/src/kct_mcu_development_devices_esp_now.c"
+    "${KCT_ROOT}/kct_storage_controllers/src/kct_storage_controllers.c"
+    "${KCT_ROOT}/kct_touch_controllers/src/kct_touch_controllers_gt911_reset.c"
+)
+target_include_directories(kct_component_compile_checks PRIVATE
+    "${CMAKE_CURRENT_BINARY_DIR}/resource_configuration/default"
+    "${CMAKE_CURRENT_SOURCE_DIR}/mocks/include" ${KCT_COMPONENT_HEADERS} "${KCT_ROOT}/common/include")
+target_compile_options(kct_component_compile_checks PRIVATE -Wall -Wextra -Werror)
 
 # Native kct_framework_version / version test.
 kct_test(kct_framework_version version)
@@ -288,6 +347,9 @@ add_executable(kct_profile_generator ${kct_generator_sources})
 target_include_directories(kct_profile_generator PRIVATE "${profile_root}/include")
 target_compile_options(kct_profile_generator PRIVATE -Wall -Wextra -Werror)
 set(profile_test_dir "${CMAKE_CURRENT_SOURCE_DIR}/kct_device_configuration/generated_profiles")
+add_test(NAME kct_device_configuration/device_selection
+    COMMAND "${CMAKE_COMMAND}" "-Dcomponent=${profile_root}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/kct_device_configuration/device_selection.cmake")
 foreach(board IN ITEMS generic espduino_s3 keyestudio_esp32_s3_pro guition_jc4827w543c waveshare_esp32_s3_touch_lcd_4b)
     set(yaml "${profile_root}/devices/${board}.yaml")
     set(output "${CMAKE_CURRENT_BINARY_DIR}/profile_${board}.c")
@@ -296,6 +358,7 @@ foreach(board IN ITEMS generic espduino_s3 keyestudio_esp32_s3_pro guition_jc482
         DEPENDS kct_profile_generator "${yaml}" VERBATIM)
     set(target "kct_profile_${board}")
     add_executable(${target} "${profile_test_dir}/kct_device_configuration_generated_profiles_test.c" "${output}")
+    target_sources(${target} PRIVATE "${profile_root}/src/kct_device_configuration_pin_claims.c")
     foreach(source IN LISTS kct_profile_test_sources)
         target_sources(${target} PRIVATE "${profile_root}/src/${source}")
     endforeach()

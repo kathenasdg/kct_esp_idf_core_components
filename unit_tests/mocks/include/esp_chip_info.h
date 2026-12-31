@@ -14,4 +14,13 @@
 
 typedef int esp_chip_model_t;
 
+enum { CHIP_FEATURE_WIFI_BGN = 1, CHIP_FEATURE_BLE = 2, CHIP_FEATURE_BT = 4 };
+
+typedef struct
+{
+    unsigned features;
+} esp_chip_info_t;
+
+void esp_chip_info(esp_chip_info_t *chip);
+
 // End of file.

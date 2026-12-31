@@ -19,6 +19,7 @@
 #include <string.h>
 
 #include "kct_device_profile_generator.h"
+#include "../src/kct_device_configuration_gpio_rules.h"
 #include "kct_device_configuration_capabilities.h"
 
 /// @brief One bit index per recognised YAML field for presence tracking.
@@ -171,15 +172,6 @@ const kct_device_configuration_yaml_field *kct_display_profile_generator_fields(
     return fields;
 }
 
-/// @brief Check the general YAML GPIO number range.
-/// @details An unassigned connection is -1; the generator permits 0–63 otherwise. Chip-specific reserved-pin checks
-/// occur when profiles are validated.
-/// @param gpio_number Configured GPIO value.
-/// @return true for -1 or a number between 0 and 63.
-static bool kct_display_profile_generator_valid_gpio(int gpio_number)
-{
-    return gpio_number >= -1 && gpio_number <= 63;
-}
 
 /// @brief Validate the declared interfaces before emitting any firmware data.
 bool kct_display_profile_generator_validate(kct_display_profile_configuration *configuration)
@@ -234,9 +226,11 @@ bool kct_display_profile_generator_validate(kct_display_profile_configuration *c
 
     for(size_t gpio_index = 0u; gpio_index < sizeof(gpio_values) / sizeof(gpio_values[0]); gpio_index++)
     {
-        if(!kct_display_profile_generator_valid_gpio(gpio_values[gpio_index]))
+        const bool output = gpio_index != 10u; // Touch interrupt is an input.
+        if(!kct_device_configuration_pin_is_valid(gpio_values[gpio_index], configuration->board->chip, output))
         {
-            fprintf(stderr, "GPIO assignments must be -1 or in the range 0..63\n");
+            fprintf(stderr, "Invalid display or touch GPIO %d for %s\n", gpio_values[gpio_index],
+                configuration->board->chip);
 
             return false;
         }
@@ -421,12 +415,6 @@ bool kct_display_profile_generator_validate(kct_display_profile_configuration *c
             configuration->audio_sample_rate > 96000 ||
             (configuration->audio_bits_per_sample != 16 && configuration->audio_bits_per_sample != 32) ||
             (configuration->audio_channels != 1 && configuration->audio_channels != 2) ||
-            !kct_display_profile_generator_valid_gpio(configuration->audio_bit_clock) ||
-            !kct_display_profile_generator_valid_gpio(configuration->audio_word_select) ||
-            !kct_display_profile_generator_valid_gpio(configuration->audio_data_out) ||
-            !kct_display_profile_generator_valid_gpio(configuration->audio_data_in) ||
-            !kct_display_profile_generator_valid_gpio(configuration->audio_master_clock) ||
-            !kct_display_profile_generator_valid_gpio(configuration->audio_amplifier_enable) ||
             configuration->audio_bit_clock < 0 || configuration->audio_word_select < 0 ||
             (!configuration->audio_output_enabled && configuration->audio_amplifier_enable >= 0))
         {
@@ -447,6 +435,12 @@ bool kct_display_profile_generator_validate(kct_display_profile_configuration *c
 
         for(size_t index = 0u; index < sizeof(pins) / sizeof(pins[0]); ++index)
         {
+            const bool output = index != 3u; // I2S data input.
+            if(!kct_device_configuration_pin_is_valid(pins[index], configuration->board->chip, output))
+            {
+                fprintf(stderr, "Invalid audio GPIO %d for %s\n", pins[index], configuration->board->chip);
+                return false;
+            }
             if(pins[index] < 0)
             {
                 continue;

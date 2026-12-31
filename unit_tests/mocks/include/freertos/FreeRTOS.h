@@ -19,6 +19,8 @@
 
 typedef int BaseType_t;
 
+enum { portTICK_PERIOD_MS = KCT_TEST_TICK_PERIOD_MILLISECONDS };
+
 typedef uint32_t TickType_t;
 
 typedef struct kct_mock_semaphore

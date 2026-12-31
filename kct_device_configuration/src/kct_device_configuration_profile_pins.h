@@ -11,6 +11,7 @@
 #pragma once
 
 #include "kct_device_configuration.h"
+#include "kct_device_configuration_gpio.h"
 
 typedef struct
 {
@@ -72,6 +73,25 @@ static inline kct_device_configuration_profile_pin_list kct_device_configuration
     list.values[list.count++] = profile->display_backlight_gpio_number;
 
     return list;
+}
+
+/// @brief Check the range and completeness of a fixed signal group before assigning ownership.
+/// @details An unused group must have no pins. An enabled group requires every pin.
+static inline kct_device_configuration_validation_status kct_device_configuration_validate_fixed_group(
+    const gpio_num_t *pins, size_t count, const char *chip, bool enabled)
+{
+    for(size_t i = 0; i < count; ++i)
+    {
+        if(!kct_device_configuration_gpio_is_valid_for_chip(pins[i], chip, false))
+        {
+            return KCT_DEVICE_CONFIGURATION_INVALID_GPIO;
+        }
+        if((pins[i] != GPIO_NUM_NC) != enabled)
+        {
+            return KCT_DEVICE_CONFIGURATION_INCOMPLETE;
+        }
+    }
+    return KCT_DEVICE_CONFIGURATION_VALID;
 }
 
 // End of file.

@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "kct_device_profile_generator.h"
+#include "../src/kct_device_configuration_gpio_rules.h"
 
 /// @brief Unique index of each required MCU-board YAML field.
 /// @details The complete mask can therefore detect missing and repeated keys.
@@ -149,6 +150,49 @@ const kct_device_configuration_yaml_field *kct_mcu_profile_generator_fields(size
 /// @brief Validate board wiring, radio declarations and identity.
 bool kct_mcu_profile_generator_validate(kct_mcu_profile_configuration *configuration)
 {
+    const char *chip = configuration->chip;
+    const int peripherals[] =
+    {
+        configuration->i2c_sda, configuration->i2c_scl, configuration->spi_cs, configuration->spi_sck,
+        configuration->spi_mosi, configuration->spi_miso, configuration->uart_tx, configuration->uart_rx,
+        configuration->onboard_led
+    };
+    for(size_t i = 0; i < sizeof(peripherals) / sizeof(peripherals[0]); ++i)
+    {
+        if(!kct_device_configuration_pin_is_valid(peripherals[i], chip, true))
+        {
+            fprintf(stderr, "Invalid peripheral GPIO %d for %s\n", peripherals[i], chip);
+            return false;
+        }
+    }
+
+    const int *groups[] = {configuration->digital, configuration->analog, configuration->fixed_gpio};
+    const size_t sizes[] =
+    {
+        sizeof(configuration->digital) / sizeof(int), sizeof(configuration->analog) / sizeof(int),
+        sizeof(configuration->fixed_gpio) / sizeof(int)
+    };
+    for(size_t group = 0; group < sizeof(groups) / sizeof(groups[0]); ++group)
+    {
+        for(size_t i = 0; i < sizes[group]; ++i)
+        {
+            const int pin = groups[group][i];
+            if(!kct_device_configuration_pin_is_valid(pin, chip, false))
+            {
+                fprintf(stderr, "Invalid board GPIO %d for %s\n", pin, chip);
+                return false;
+            }
+        }
+    }
+
+    const int plus = configuration->fixed_gpio[6];
+    const int minus = configuration->fixed_gpio[7];
+    if((plus < 0) != (minus < 0) || (plus >= 0 && plus == minus))
+    {
+        fprintf(stderr, "USB requires two distinct GPIOs or two disconnected pins\n");
+        return false;
+    }
+
     bool success = true;
 
     if(success && strcmp(configuration->esp_now_support, "auto") != 0 &&

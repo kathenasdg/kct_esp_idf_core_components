@@ -6,23 +6,24 @@
 # License: GPL-3.0-or-later
 #
 
-set(KCT_DEVICE_PROFILE "generic" CACHE STRING "Device name from kct_device_configuration/devices")
+# ESP-IDF reads dependencies in script mode before the application cache is available.
+if(NOT CMAKE_SCRIPT_MODE_FILE)
+    set(device_dir "${CMAKE_CURRENT_LIST_DIR}/devices")
+    file(GLOB profiles LIST_DIRECTORIES false RELATIVE "${device_dir}" "${device_dir}/*.yaml")
+    list(TRANSFORM profiles REPLACE "[.]yaml$" "")
 
-set(device_dir "${CMAKE_CURRENT_LIST_DIR}/devices")
+    if(NOT DEFINED KCT_DEVICE_PROFILE OR "${KCT_DEVICE_PROFILE}" STREQUAL "")
+        message(FATAL_ERROR "KCT_DEVICE_PROFILE is required. Available profiles: ${profiles}")
+    endif()
 
-file(GLOB profiles RELATIVE "${device_dir}" "${device_dir}/*.yaml")
+    list(FIND profiles "${KCT_DEVICE_PROFILE}" profile_index)
+    if(NOT "${KCT_DEVICE_PROFILE}" MATCHES "^[a-z0-9_]+$" OR profile_index EQUAL -1)
+        message(FATAL_ERROR "Unknown KCT_DEVICE_PROFILE '${KCT_DEVICE_PROFILE}'. Available profiles: ${profiles}")
+    endif()
 
-list(TRANSFORM profiles REPLACE "[.]yaml$" "")
-
-set_property(CACHE KCT_DEVICE_PROFILE PROPERTY STRINGS ${profiles})
-list(FIND profiles "${KCT_DEVICE_PROFILE}" profile_index)
-if(NOT "${KCT_DEVICE_PROFILE}" MATCHES "^[a-z0-9_]+$" OR profile_index EQUAL -1)
-    message(FATAL_ERROR "Unknown KCT_DEVICE_PROFILE '${KCT_DEVICE_PROFILE}'. Available profiles: ${profiles}")
+    set(device_yaml "${device_dir}/${KCT_DEVICE_PROFILE}.yaml")
+    set(device_source "${CMAKE_CURRENT_BINARY_DIR}/kct_device_${KCT_DEVICE_PROFILE}.c")
 endif()
-
-set(device_yaml "${device_dir}/${KCT_DEVICE_PROFILE}.yaml")
-
-set(device_source "${CMAKE_CURRENT_BINARY_DIR}/kct_device_${KCT_DEVICE_PROFILE}.c")
 
 # Register before defining host build commands. ESP-IDF also evaluates this file during dependency discovery.
 idf_component_register(

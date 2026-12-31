@@ -7,6 +7,18 @@ Default branch: production
 A framework of reusable components built on Espressif's ESP-IDF framework and other libraries, supporting the
 development of embedded libraries and applications.
 
+## Device selection
+
+Set `KCT_DEVICE_PROFILE` before including ESP-IDF project.cmake or supply it on the command line.
+Use the filename without `.yaml` from [devices](kct_device_configuration/devices).
+
+```sh
+idf.py -D KCT_DEVICE_PROFILE=guition_jc4827w543c build
+```
+
+Missing, empty and unknown selections stop configuration. Select `generic` explicitly only for the
+incomplete template. When upgrading, specify the intended device again to replace any cached default.
+
 ## Components
 
 | Component | Purpose |

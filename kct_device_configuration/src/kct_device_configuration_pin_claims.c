@@ -112,6 +112,10 @@ kct_device_configuration_validation_status kct_device_configuration_check_periph
     size_t index;
     for(index = 0u; index < screen.count; index++)
     {
+        if(!kct_device_configuration_gpio_is_valid_for_chip(screen.values[index], board->microcontroller_chip, true))
+        {
+            return KCT_DEVICE_CONFIGURATION_INVALID_GPIO;
+        }
         if(!kct_device_configuration_pin_claims_add(claims, &count, screen.values[index],
                 KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, "Display"))
         {
@@ -131,6 +135,11 @@ kct_device_configuration_validation_status kct_device_configuration_check_periph
 
         for(index = 0u; index < touch.count; index++)
         {
+            if(!kct_device_configuration_gpio_is_valid_for_chip(touch.values[index], board->microcontroller_chip,
+                    index != 3u))
+            {
+                return KCT_DEVICE_CONFIGURATION_INVALID_GPIO;
+            }
             if(!kct_device_configuration_pin_claims_add(claims, &count, touch.values[index], roles[index],
                     names[index]))
             {
@@ -142,6 +151,23 @@ kct_device_configuration_validation_status kct_device_configuration_check_periph
     const gpio_num_t *fixed = board->fixed_gpio_numbers;
     if(peripherals.sdcard)
     {
+        if(board->sd_card_spi_host == KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_NONE)
+        {
+            return KCT_DEVICE_CONFIGURATION_INCOMPLETE;
+        }
+        if(board->sd_card_spi_host != KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI2 &&
+            board->sd_card_spi_host != KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI3)
+        {
+            return KCT_DEVICE_CONFIGURATION_PROFILE_CONFLICT;
+        }
+        const gpio_num_t *sd = &fixed[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CHIP_SELECT];
+        const kct_device_configuration_validation_status status =
+            kct_device_configuration_validate_fixed_group(sd, 4u, board->microcontroller_chip, true);
+        if(status != KCT_DEVICE_CONFIGURATION_VALID)
+        {
+            return status;
+        }
+
         const char *names[] =
         {
             "SD card chip select",
@@ -153,7 +179,7 @@ kct_device_configuration_validation_status kct_device_configuration_check_periph
         for(index = 0u; index < 4u; index++)
         {
             if(!kct_device_configuration_pin_claims_add(claims, &count,
-                    fixed[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CHIP_SELECT + index],
+                    sd[index],
                     KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE, names[index]))
             {
                 return KCT_DEVICE_CONFIGURATION_INVALID_ARGUMENT;
@@ -163,11 +189,19 @@ kct_device_configuration_validation_status kct_device_configuration_check_periph
 
     if(peripherals.usb)
     {
+        const gpio_num_t *usb = &fixed[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_PLUS];
+        const kct_device_configuration_validation_status status =
+            kct_device_configuration_validate_fixed_group(usb, 2u, board->microcontroller_chip, true);
+        if(status != KCT_DEVICE_CONFIGURATION_VALID)
+        {
+            return status;
+        }
+
         if(!kct_device_configuration_pin_claims_add(claims, &count,
-                fixed[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_PLUS], KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE,
+                usb[0], KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE,
                 "USB data plus") ||
             !kct_device_configuration_pin_claims_add(claims, &count,
-                fixed[KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_USB_DATA_MINUS], KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE,
+                usb[1], KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE,
                 "USB data minus"))
         {
             return KCT_DEVICE_CONFIGURATION_INVALID_ARGUMENT;
