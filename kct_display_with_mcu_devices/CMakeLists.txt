@@ -23,6 +23,7 @@ endif()
 # Chip validation must still reject unsupported transports before GPIO access.
 set(_kct_display_sources
     "src/kct_display_with_mcu_devices.c"
+    "src/kct_display_with_mcu_devices_control_gpio.c"
     "src/kct_display_with_mcu_devices_build_profile.c"
     "src/kct_display_with_mcu_devices_waveshare_4b.c"
     "src/kct_display_with_mcu_devices_protocol.c"

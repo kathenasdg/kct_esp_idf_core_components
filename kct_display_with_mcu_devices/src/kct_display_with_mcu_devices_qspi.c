@@ -19,6 +19,7 @@
 #include "kct_resource_configuration.h"
 #include "kct_display_with_mcu_devices_qspi.h"
 #include "kct_display_with_mcu_devices_serial_common.h"
+#include "kct_display_with_mcu_devices_control_gpio.h"
 #include "kct_esp_microcontrollers.h"
 
 _Static_assert(KCT_QSPI_BUFFER_COUNT == 1u || KCT_QSPI_BUFFER_COUNT == 2u, "QSPI needs one or two persistent buffers");
@@ -547,7 +548,7 @@ esp_err_t kct_display_with_mcu_devices_qspi_write_rgb565(kct_display_with_mcu_de
 /// @brief Acquire this transport's GPIO lines and optional bus resources.
 esp_err_t kct_display_with_mcu_devices_qspi_initialize(kct_display_with_mcu_devices *display)
 {
-    esp_err_t result = kct_display_with_mcu_devices_serial_common_initialize_pins(display);
+    esp_err_t result = kct_display_with_mcu_devices_initialize_control_pins(&display->configuration);
     if(result != ESP_OK)
     {
         return result;

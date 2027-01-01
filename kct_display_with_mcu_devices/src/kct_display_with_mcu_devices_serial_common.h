@@ -29,8 +29,6 @@ esp_err_t kct_display_with_mcu_devices_serial_common_async_wait(kct_display_with
 esp_err_t kct_display_with_mcu_devices_serial_common_async_queue(kct_display_with_mcu_devices *display,
     kct_display_with_mcu_devices_transfer *transfer);
 
-esp_err_t kct_display_with_mcu_devices_serial_common_initialize_pins(kct_display_with_mcu_devices *display);
-
 /// @brief Register the selected hardware SPI host and device, retaining ownership on failure.
 esp_err_t kct_display_with_mcu_devices_serial_common_open_bus(kct_display_with_mcu_devices *display, bool quad);
 

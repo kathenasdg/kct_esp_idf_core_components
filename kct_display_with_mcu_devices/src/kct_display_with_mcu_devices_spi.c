@@ -23,6 +23,7 @@
 #include "kct_resource_configuration.h"
 #include "kct_display_with_mcu_devices_spi.h"
 #include "kct_display_with_mcu_devices_serial_common.h"
+#include "kct_display_with_mcu_devices_control_gpio.h"
 #include "kct_esp_microcontrollers.h"
 
 _Static_assert(KCT_SPI_CHUNK_BYTES >= 64u && KCT_SPI_CHUNK_BYTES % 4u == 0u, "Invalid SPI chunk size");
@@ -303,7 +304,7 @@ esp_err_t kct_display_with_mcu_devices_spi_initialize(kct_display_with_mcu_devic
         return result;
     }
 
-    result = kct_display_with_mcu_devices_serial_common_initialize_pins(display);
+    result = kct_display_with_mcu_devices_initialize_control_pins(&display->configuration);
     if(result != ESP_OK)
     {
         return result;

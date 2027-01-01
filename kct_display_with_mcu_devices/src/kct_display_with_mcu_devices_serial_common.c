@@ -125,44 +125,6 @@ esp_err_t kct_display_with_mcu_devices_serial_common_async_queue(kct_display_wit
     return result;
 }
 
-esp_err_t kct_display_with_mcu_devices_serial_common_initialize_pins(kct_display_with_mcu_devices *display)
-{
-    esp_err_t result;
-    if(display->configuration.reset_gpio_number != GPIO_NUM_NC)
-    {
-        result = gpio_set_direction(display->configuration.reset_gpio_number, GPIO_MODE_OUTPUT);
-        if(result != ESP_OK)
-        {
-            return result;
-        }
-
-        result = gpio_set_level(display->configuration.reset_gpio_number, 1);
-        if(result != ESP_OK)
-        {
-            return result;
-        }
-    }
-
-    if(display->configuration.backlight_gpio_configured)
-    {
-        result = gpio_set_direction(display->configuration.backlight_gpio_number, GPIO_MODE_OUTPUT);
-        if(result != ESP_OK)
-        {
-            return result;
-        }
-
-        // Startup leaves the backlight inactive until explicitly enabled.
-        result = gpio_set_level(display->configuration.backlight_gpio_number,
-            1u - display->configuration.backlight_active_level);
-        if(result != ESP_OK)
-        {
-            return result;
-        }
-    }
-
-    return ESP_OK;
-}
-
 static spi_host_device_t kct_display_with_mcu_devices_serial_common_select_host(
     const kct_display_with_mcu_devices *display)
 {

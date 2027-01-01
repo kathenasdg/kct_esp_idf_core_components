@@ -12,6 +12,7 @@
 
 #include "kct_unit_test_check.h"
 #include "kct_display_with_mcu_devices_serial_common.h"
+#include "kct_display_with_mcu_devices_control_gpio.h"
 #include "kct_resource_configuration.h"
 #include "esp_memory_utils.h"
 
@@ -295,27 +296,32 @@ int main(void)
     kct_unit_test_check(display.async_transfer == NULL && transfer.transaction.base.length == 0u, __FILE__, __LINE__);
 
     display.configuration.reset_gpio_number = GPIO_NUM_NC;
-    kct_unit_test_check(kct_display_with_mcu_devices_serial_common_initialize_pins(&display) == ESP_OK &&
+    kct_unit_test_check(kct_display_with_mcu_devices_initialize_control_pins(&display.configuration) == ESP_OK &&
             mock->pin_call == 0u,
         __FILE__, __LINE__);
     display.configuration.reset_gpio_number = 4;
+    kct_unit_test_check(kct_display_with_mcu_devices_initialize_control_pins(&display.configuration) == ESP_OK &&
+            mock->pin_call == 2u,
+        __FILE__, __LINE__);
+    display.configuration.reset_gpio_number = GPIO_NUM_NC;
     display.configuration.backlight_gpio_configured = true;
     display.configuration.backlight_gpio_number = 5;
     display.configuration.backlight_active_level = 0u;
     mock->inactive_level = 1u;
-    kct_unit_test_check(kct_display_with_mcu_devices_serial_common_initialize_pins(&display) == ESP_OK &&
+    kct_unit_test_check(kct_display_with_mcu_devices_initialize_control_pins(&display.configuration) == ESP_OK &&
             mock->pin_call == 4u,
         __FILE__, __LINE__);
+    display.configuration.reset_gpio_number = 4;
     display.configuration.backlight_active_level = 1u;
     mock->inactive_level = 0u;
     mock->pin_call = 0u;
-    kct_unit_test_check(kct_display_with_mcu_devices_serial_common_initialize_pins(&display) == ESP_OK &&
+    kct_unit_test_check(kct_display_with_mcu_devices_initialize_control_pins(&display.configuration) == ESP_OK &&
             mock->pin_call == 4u,
         __FILE__, __LINE__);
     for(mock->fail_at = 1u; mock->fail_at <= 4u; ++mock->fail_at)
     {
         mock->pin_call = 0u;
-        kct_unit_test_check(kct_display_with_mcu_devices_serial_common_initialize_pins(&display) == ESP_FAIL &&
+        kct_unit_test_check(kct_display_with_mcu_devices_initialize_control_pins(&display.configuration) == ESP_FAIL &&
                 mock->pin_call == mock->fail_at,
             __FILE__, __LINE__);
     }

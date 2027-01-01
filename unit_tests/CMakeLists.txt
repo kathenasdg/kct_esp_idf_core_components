@@ -129,6 +129,7 @@ add_library(kct_component_compile_checks OBJECT
     "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_protocol.c"
     "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_qspi_disabled.c"
     "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_rgb_disabled.c"
+    "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_control_gpio.c"
     "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_software_spi.c"
     "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_spi_disabled.c"
     "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_st7262.c"
@@ -193,7 +194,9 @@ kct_test(
 )
 
 # Test the shared hardware serial helpers with native asynchronous transfers enabled and disabled.
-kct_test(kct_display_with_mcu_devices serial_common kct_display_with_mcu_devices_serial_common.c)
+kct_test(kct_display_with_mcu_devices serial_common
+    kct_display_with_mcu_devices_serial_common.c
+    kct_display_with_mcu_devices_control_gpio.c)
 target_include_directories(kct_display_with_mcu_devices__serial_common PRIVATE
     "${KCT_ROOT}/kct_display_with_mcu_devices/src")
 get_target_property(serial_sources kct_display_with_mcu_devices__serial_common SOURCES)
@@ -222,6 +225,7 @@ function(kct_serial_transport_stream_test name buffer_count chunk_bytes async re
         "${CMAKE_CURRENT_SOURCE_DIR}/kct_display_with_mcu_devices/serial_stream/kct_display_with_mcu_devices_serial_stream_test.c"
         "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_qspi.c"
         "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_spi.c"
+        "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_control_gpio.c"
         "${KCT_ROOT}/kct_display_with_mcu_devices/src/kct_display_with_mcu_devices_serial_common.c")
     target_include_directories(${name} PRIVATE
         "${generated}"

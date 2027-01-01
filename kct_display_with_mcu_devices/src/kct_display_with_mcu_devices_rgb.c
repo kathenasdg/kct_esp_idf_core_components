@@ -334,25 +334,7 @@ esp_err_t kct_display_with_mcu_devices_rgb_start(kct_display_with_mcu_devices *d
 esp_err_t kct_display_with_mcu_devices_rgb_write_pixel(kct_display_with_mcu_devices *display, uint16_t pixel_x,
     uint16_t pixel_y, uint16_t pixel_colour)
 {
-    if(display->rgb_panel == NULL)
-    {
-        return ESP_ERR_INVALID_STATE;
-    }
-
-    if(pixel_x >= display->active_width_pixels || pixel_y >= display->active_height_pixels)
-    {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    if(display->rgb_framebuffer == NULL)
-    {
-        return ESP_ERR_INVALID_STATE;
-    }
-
-    display->rgb_framebuffer[(size_t)pixel_y * display->active_width_pixels + pixel_x] = pixel_colour;
-
-    return esp_lcd_panel_draw_bitmap(display->rgb_panel, pixel_x, pixel_y, pixel_x + 1, pixel_y + 1,
-        display->rgb_framebuffer);
+    return kct_display_with_mcu_devices_rgb_fill_rectangle(display, pixel_x, pixel_y, pixel_x, pixel_y, pixel_colour);
 }
 
 /// @brief Fill a rectangle directly in the driver-owned RGB framebuffer.
@@ -379,7 +361,11 @@ esp_err_t kct_display_with_mcu_devices_rgb_fill_rectangle(kct_display_with_mcu_d
     const size_t width = (size_t)end_x - start_x + 1u;
     uint16_t *first = display->rgb_framebuffer + (size_t)start_y * stride + start_x;
 
-    if(pixel_colour == 0u && width == stride)
+    if(width == 1u && start_y == end_y)
+    {
+        *first = pixel_colour;
+    }
+    else if(pixel_colour == 0u && width == stride)
     {
         memset(first, 0, width * ((size_t)end_y - start_y + 1u) * sizeof(uint16_t));
     }

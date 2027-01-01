@@ -14,6 +14,7 @@
 #include "esp_rom_sys.h"
 
 #include "kct_display_with_mcu_devices_software_spi.h"
+#include "kct_display_with_mcu_devices_control_gpio.h"
 
 enum
 {
@@ -210,35 +211,10 @@ esp_err_t kct_display_with_mcu_devices_software_spi_initialize(kct_display_with_
         return result;
     }
 
-    if(display->configuration.reset_gpio_number >= 0)
+    result = kct_display_with_mcu_devices_initialize_control_pins(&display->configuration);
+    if(result != ESP_OK)
     {
-        result = gpio_set_direction(display->configuration.reset_gpio_number, GPIO_MODE_OUTPUT);
-        if(result != ESP_OK)
-        {
-            return result;
-        }
-
-        result = gpio_set_level(display->configuration.reset_gpio_number, 1);
-        if(result != ESP_OK)
-        {
-            return result;
-        }
-    }
-
-    if(display->configuration.backlight_gpio_configured)
-    {
-        result = gpio_set_direction(display->configuration.backlight_gpio_number, GPIO_MODE_OUTPUT);
-        if(result != ESP_OK)
-        {
-            return result;
-        }
-
-        result = gpio_set_level(display->configuration.backlight_gpio_number,
-            display->configuration.backlight_active_level == 0u ? 1 : 0);
-        if(result != ESP_OK)
-        {
-            return result;
-        }
+        return result;
     }
 
     result = gpio_set_level(display->configuration.chip_select_gpio_number, 1);

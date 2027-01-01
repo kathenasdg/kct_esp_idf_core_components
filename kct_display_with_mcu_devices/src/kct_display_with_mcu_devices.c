@@ -662,51 +662,8 @@ esp_err_t kct_display_with_mcu_devices_set_address_window(kct_display_with_mcu_d
 esp_err_t kct_display_with_mcu_devices_write_pixel(kct_display_with_mcu_devices *display, uint16_t x_position,
     uint16_t y_position, uint16_t rgb565_colour)
 {
-    uint8_t colour_bytes[2];
-
-    if(display == NULL || !display->initialized)
-    {
-        return ESP_ERR_INVALID_STATE;
-    }
-
-    esp_err_t result = kct_display_with_mcu_devices_lock(display);
-    if(result != ESP_OK)
-    {
-        return result;
-    }
-
-    if(display->rgb_framebuffer_leased)
-    {
-        return kct_display_with_mcu_devices_unlock(display, ESP_ERR_INVALID_STATE);
-    }
-
-    if(display->configuration.bus == KCT_DISPLAY_WITH_MCU_DEVICES_BUS_RGB)
-    {
-        result = kct_display_with_mcu_devices_rgb_write_pixel(display, x_position, y_position, rgb565_colour);
-
-        return kct_display_with_mcu_devices_unlock(display, result);
-    }
-
-    if(x_position >= display->active_width_pixels || y_position >= display->active_height_pixels)
-    {
-        return kct_display_with_mcu_devices_unlock(display, ESP_ERR_INVALID_ARG);
-    }
-
-    result =
-        kct_display_with_mcu_devices_set_address_window_locked(display, x_position, y_position, x_position, y_position);
-    if(result == ESP_OK)
-    {
-        result = kct_display_with_mcu_devices_write_command_locked(display, 0x2Cu);
-    }
-
-    if(result == ESP_OK)
-    {
-        colour_bytes[0] = (rgb565_colour >> 8u);
-        colour_bytes[1] = rgb565_colour;
-        result = kct_display_with_mcu_devices_protocol_write_data(display, colour_bytes, sizeof(colour_bytes));
-    }
-
-    return kct_display_with_mcu_devices_unlock(display, result);
+    return kct_display_with_mcu_devices_fill_rectangle(display, x_position, y_position, x_position, y_position,
+        rgb565_colour);
 }
 
 /// @brief Fill an inclusive rectangle using a single address-window transaction.
