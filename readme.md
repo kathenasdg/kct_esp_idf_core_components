@@ -23,7 +23,7 @@ incomplete template. When upgrading, specify the intended device again to replac
 
 | Component | Purpose |
 | --- | --- |
-| `kct_audio_devices` | Audio devices, codecs and audio data transfer. |
+| `kct_audio_devices` | Synchronous I2S, codecs and [optional audio worker](kct_audio_devices/worker.md). |
 | `kct_device_configuration` | YAML hardware profiles, capabilities and configuration validation. |
 | `kct_device_session` | Application-level touch/display lifecycle with optional SD-card storage. |
 | `kct_display_with_mcu_devices` | Display panels, controller chips and display transport protocols. |

@@ -180,6 +180,15 @@ kct_test(
 # Exercise a non-1ms scheduler tick: the I2S driver still accepts milliseconds.
 target_include_directories(kct_audio_devices__pcm_transfer BEFORE PRIVATE kct_audio_devices/pcm_transfer)
 
+# Exercise real concurrent command processing with a host queue and mocked I2S transfers.
+find_package(Threads REQUIRED)
+set(audio_config "${CMAKE_CURRENT_BINARY_DIR}/resource_configuration/audio_worker")
+kct_generate_resource_configuration("${audio_config}")
+kct_test(kct_audio_devices worker kct_audio_devices_worker.c)
+target_include_directories(kct_audio_devices__worker BEFORE PRIVATE kct_audio_devices/worker "${audio_config}")
+target_link_libraries(kct_audio_devices__worker PRIVATE Threads::Threads)
+set_tests_properties(kct_audio_devices/worker PROPERTIES TIMEOUT 15)
+
 # Exercise host YAML parsing and descriptor input independently of board hardware.
 kct_test(kct_device_configuration yaml_boundaries)
 target_include_directories(kct_device_configuration__yaml_boundaries PRIVATE
