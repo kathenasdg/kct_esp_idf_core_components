@@ -33,7 +33,6 @@ incomplete template. When upgrading, specify the intended device again to replac
 | `kct_lvgl_system` | LVGL display/input integration, rendering and event processing. |
 | `kct_mcu_development_devices` | MCU development-board profiles, hardware reporting and pin mapping. |
 | `kct_motion_control` | Motion planning, kinematics and execution. |
-| `kct_motor_and_cnc_shields` | Motor drivers, CNC shields, axis control and disabled-only shield commissioning. |
 | `kct_storage_controllers` | SD-card and USB storage lifecycle and file access. |
 | `kct_timers` | Timing, intervals and scheduling services. |
 | `kct_touch_controllers` | Touch controller detection, configuration and contact reporting. |

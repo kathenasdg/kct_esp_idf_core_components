@@ -108,8 +108,6 @@ endfunction()
 kct_test_serial_transport_compile(1 OFF OFF)
 kct_test_serial_transport_compile(2 ON ON)
 
-kct_test(kct_motor_and_cnc_shields driver kct_motor_driver.c kct_motor_gpio.c)
-
 kct_test(kct_esp_microcontrollers radio_status
     kct_esp_microcontrollers_wireless.c
     kct_esp_microcontrollers_wireless_wifi.c
@@ -272,24 +270,6 @@ kct_test(
     kct_motion_kinematics.c
     kct_motion_control.c
 )
-
-# Native kct_motor_and_cnc_shields / cnc_limit_stop test.
-kct_test(
-    kct_motor_and_cnc_shields
-    cnc_limit_stop
-    kct_cnc_motion.c
-)
-
-# Verify that RMT payloads and handles survive failed teardown until a safe retry.
-kct_test(kct_motor_and_cnc_shields rmt_lifecycle kct_cnc_motion.c kct_cnc_motion_rmt_multi.c)
-
-# Check shared motor-driver and CNC GPIO validation.
-kct_test(kct_motor_and_cnc_shields gpio_validation kct_motor_gpio.c)
-target_include_directories(kct_motor_and_cnc_shields__gpio_validation PRIVATE
-    "${KCT_ROOT}/kct_motor_and_cnc_shields/src")
-
-# Verify inactive shared ENABLE startup and zero-axis commissioning.
-kct_test(kct_motor_and_cnc_shields cnc_standby kct_cnc_shield.c kct_motor_gpio.c)
 
 # Native shared file handling test.
 kct_test(kct_storage_controllers file_common kct_storage_controllers_file_common.c)

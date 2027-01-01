@@ -8,9 +8,7 @@ formatting changes must not alter ownership, hardware selections, timing, binary
 - Use `kct_<subsystem>` for the component directory and its primary header/source. Use `kct_<subsystem>_<role>` for
   specialised files; use `include/` for interfaces, `src/` for implementations and implementation-only headers, and
   `tools/` for host generators. Keep internal and generator-only headers out of public include directories.
-- Where a component deliberately contains several object families (e.g. timers, motion and motor/CNC shields), use the
-  particular object's established prefix: `kct_timer_`, `kct_motion_`, `kct_motor_driver_`, `kct_cnc_shield_` or
-  `kct_cnc_motion_`.
+- Use each object family's established prefix, such as `kct_timer_` for timers and `kct_motion_` for motion.
 - Name test suites for the owning component. Test sources follow `<component>_<feature>_test.c` and are registered in
   the native test CMake file.
 - Include the file's actual basename in its Doxygen `@file` tag. Preserve its licence and attribution, use
