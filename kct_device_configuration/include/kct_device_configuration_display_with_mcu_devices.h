@@ -14,6 +14,7 @@
 #include <stdint.h>
 
 #include "driver/gpio.h"
+#include "kct_device_configuration_capabilities.h"
 
 /// @brief Identifies a known or generic device profile.
 /// @details These enum values identify compiled profile families; their presence does not imply that the connected
@@ -28,28 +29,6 @@ typedef enum
     KCT_DEVICE_CONFIGURATION_MODEL_WAVESHARE_ESP32_S3_TOUCH_LCD_4B
 } kct_display_with_mcu_configuration_device_model;
 
-/// @brief Identifies the touch-controller selection stored in a device profile.
-/// @details A concrete controller chooses a driver, whereas AUTOMATIC permits probing of supported controllers and NONE
-/// disables touch selection.
-typedef enum
-{
-    /// @brief Probe the supported automatically detectable controllers.
-    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC = 0,
-    /// @brief Use the GT911 touch controller.
-    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911,
-    /// @brief Use the generic touch-controller selection.
-    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC,
-    /// @brief No touch controller is selected.
-    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_NONE,
-    /// @brief Indicate an unsupported or unrecognised selection.
-    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_UNSUPPORTED,
-    /// @brief Use the FT6336U touch controller.
-    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U,
-    /// @brief Use the CST816S touch controller.
-    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S,
-    /// @brief Use the CST9220 touch controller.
-    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220
-} kct_device_configuration_touch_selection;
 
 /// @brief Optional I2S audio wiring belonging to a display-with-MCU device.
 /// @details An unwired device has both directions disabled. A single I2S port supplies the same bit and word clocks to

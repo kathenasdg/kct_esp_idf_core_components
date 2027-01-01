@@ -75,6 +75,13 @@ static inline kct_device_configuration_profile_pin_list kct_device_configuration
     return list;
 }
 
+/// @brief Accept only SPI controllers available for an enabled SD slot.
+static inline bool kct_device_configuration_sd_host_is_valid(kct_mcu_development_devices_sd_card_spi_host host)
+{
+    return host == KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI2 ||
+        host == KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI3;
+}
+
 /// @brief Check the range and completeness of a fixed signal group before assigning ownership.
 /// @details An unused group must have no pins. An enabled group requires every pin.
 static inline kct_device_configuration_validation_status kct_device_configuration_validate_fixed_group(

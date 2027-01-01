@@ -16,19 +16,10 @@
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "esp_err.h"
+#include "kct_device_configuration_capabilities.h"
 
 /// @brief Shared I2C expander type, defined by kct_io_expanders.
 typedef struct kct_io_expanders_tca9554 kct_io_expanders_tca9554;
-
-/// @brief Selects built-in GT911/FT6336U drivers or an application-supplied I2C adapter.
-typedef enum
-{
-    KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911 = 0,
-    KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC,
-    KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U,
-    KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S,
-    KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220
-} kct_touch_controllers_controller;
 
 /// @brief Describes one active or reported touch contact in logical screen coordinates.
 typedef struct

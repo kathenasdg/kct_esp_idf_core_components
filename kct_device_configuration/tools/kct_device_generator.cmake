@@ -15,6 +15,7 @@ set(kct_generator_headers
     "${CMAKE_CURRENT_LIST_DIR}/../src/kct_device_configuration_gpio_rules.h"
     "${CMAKE_CURRENT_LIST_DIR}/kct_device_profile_generator.h"
     "${CMAKE_CURRENT_LIST_DIR}/kct_device_configuration_yaml_common.h"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/kct_device_configuration_board_model.h"
     "${CMAKE_CURRENT_LIST_DIR}/../include/kct_device_configuration_capabilities.h")
 
 # End of file.

@@ -15,6 +15,8 @@
 
 #include "driver/gpio.h"
 
+#include "kct_device_configuration_board_model.h"
+
 /// @brief Fixed numbers of logical header pins in the supported board schema.
 /// @details Unverified header pins are preserved as -1 rather than inferred.
 enum
@@ -22,20 +24,6 @@ enum
     KCT_MCU_DEVELOPMENT_DEVICES_DIGITAL_PIN_COUNT = 14,
     KCT_MCU_DEVELOPMENT_DEVICES_ANALOG_PIN_COUNT = 6
 };
-
-/// @brief Identifies one of the supported controller-board profiles.
-typedef enum
-{
-    /// @brief Represents controller board model espduino s3.
-    KCT_MCU_DEVELOPMENT_DEVICES_MODEL_ESPDUINO_S3 = 0,
-    /// @brief Represents controller board model keyestudio esp32 s3 pro.
-    KCT_MCU_DEVELOPMENT_DEVICES_MODEL_KEYESTUDIO_ESP32_S3_PRO,
-    KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GENERIC,
-    /// @brief Integrated GUITION JC4827W543C controller board.
-    KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GUITION_JC4827W543C,
-    /// @brief Integrated Waveshare 4B controller board.
-    KCT_MCU_DEVELOPMENT_DEVICES_MODEL_WAVESHARE_ESP32_S3_TOUCH_LCD_4B
-} kct_mcu_development_devices_model;
 
 /// @brief Identifies a documented onboard signal on the selected controller board.
 typedef enum

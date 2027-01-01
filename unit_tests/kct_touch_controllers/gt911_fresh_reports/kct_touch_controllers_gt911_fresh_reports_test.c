@@ -20,6 +20,8 @@ typedef struct
 {
     struct kct_mock_i2c_device mock_device;
     uint8_t report_status;
+    unsigned probes;
+    uint16_t addresses[2];
     unsigned reads, writes, fail_at;
     int expected_timeout;
     kct_device_configuration_profile profile;
@@ -80,13 +82,13 @@ esp_err_t i2c_master_transmit(i2c_master_dev_handle_t device, const uint8_t *dat
     return mock->reads + mock->writes == mock->fail_at ? ESP_ERR_TIMEOUT : ESP_OK;
 }
 
-// These unrelated interfaces are only needed to link the complete controller driver.
+/// @brief Simulate a GT911 on the alternate address and fixed-address controllers.
 esp_err_t i2c_master_probe(i2c_master_bus_handle_t bus, uint16_t address, int timeout)
 {
-    (void)bus;
-    (void)address;
-    (void)timeout;
-    return ESP_ERR_NOT_SUPPORTED;
+    kct_test_fixture *mock = kct_get_fixture();
+    assert(bus != NULL && timeout == 100 && mock->probes < 2u);
+    mock->addresses[mock->probes++] = address;
+    return address == 0x5D ? ESP_ERR_NOT_SUPPORTED : ESP_OK;
 }
 
 esp_err_t i2c_master_bus_add_device(i2c_master_bus_handle_t bus, const i2c_device_config_t *configuration,
@@ -166,13 +168,29 @@ static void test_profile_selection(void)
         assert(configuration.controller == cases[index].controller);
         mock->profile.touch_selection = KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC;
         assert(kct_touch_controllers_get_build_configuration(&configuration) ==
+            (index < 2u ? ESP_OK : ESP_ERR_NOT_SUPPORTED));
+        mock->profile.touch_selection = cases[index].selection;
+        mock->profile.touch_i2c_address = cases[index].controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC ?
+            -1 : cases[index].address + 1;
+        assert(kct_touch_controllers_get_build_configuration(&configuration) == ESP_ERR_NOT_SUPPORTED);
+
+        struct kct_mock_i2c_bus bus = {0};
+        uint8_t address = 0;
+        mock->probes = 0;
+        assert(kct_touch_controllers_probe(&bus, cases[index].controller, &address) ==
             (index == 4u ? ESP_ERR_NOT_SUPPORTED : ESP_OK));
-        if(index >= 1u && index <= 3u)
+        assert(mock->probes == (index == 0u ? 2u : index == 4u ? 0u : 1u));
+        assert(address == (index == 4u ? 0 : cases[index].address));
+        if(index == 0u)
         {
-            ++mock->profile.touch_i2c_address;
-            assert(kct_touch_controllers_get_build_configuration(&configuration) == ESP_ERR_NOT_SUPPORTED);
+            assert(mock->addresses[0] == 0x5D && mock->addresses[1] == 0x14);
         }
     }
+    mock->profile.touch_selection = KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911;
+    mock->profile.touch_i2c_address = 0x5D;
+    assert(kct_touch_controllers_get_build_configuration(&configuration) == ESP_ERR_NOT_SUPPORTED);
+    mock->profile.touch_controller_name = "GT911";
+    assert(kct_touch_controllers_get_build_configuration(&configuration) == ESP_OK);
 }
 
 int main(void)

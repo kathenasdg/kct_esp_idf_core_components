@@ -22,6 +22,46 @@
 #include "../src/kct_device_configuration_gpio_rules.h"
 #include "kct_device_configuration_capabilities.h"
 
+/// @brief Host-only spelling of each YAML selection and its generated C constant.
+typedef struct
+{
+    const char *label;
+    kct_device_configuration_touch_selection value;
+    const char *symbol;
+} kct_display_profile_selection;
+
+/// @brief Use one mapping for parsing, validation and generation.
+static const kct_display_profile_selection *kct_display_profile_generator_selection(const char *label)
+{
+    static const kct_display_profile_selection selections[] =
+    {
+        {"automatic", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC,
+            "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC"},
+        {"none", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_NONE,
+            "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_NONE"},
+        {"unsupported", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_UNSUPPORTED,
+            "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_UNSUPPORTED"},
+        {"gt911", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911,
+            "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911"},
+        {"ft6336u", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U,
+            "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U"},
+        {"generic", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC,
+            "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC"},
+        {"cst816s", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S,
+            "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S"},
+        {"cst9220", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220,
+            "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220"}
+    };
+    for(size_t i = 0; i < sizeof(selections) / sizeof(selections[0]); ++i)
+    {
+        if(strcmp(label, selections[i].label) == 0)
+        {
+            return &selections[i];
+        }
+    }
+    return NULL;
+}
+
 /// @brief One bit index per recognised YAML field for presence tracking.
 /// @details The final FIELD_COUNT gives the size of the required-fields mask.
 typedef enum
@@ -252,14 +292,9 @@ bool kct_display_profile_generator_validate(kct_display_profile_configuration *c
         return false;
     }
 
-    if(strcmp(configuration->touch_selection, "none") != 0 &&
-        strcmp(configuration->touch_selection, "automatic") != 0 &&
-        strcmp(configuration->touch_selection, "gt911") != 0 &&
-        strcmp(configuration->touch_selection, "ft6336u") != 0 &&
-        strcmp(configuration->touch_selection, "cst816s") != 0 &&
-        strcmp(configuration->touch_selection, "cst9220") != 0 &&
-        strcmp(configuration->touch_selection, "generic") != 0 &&
-        strcmp(configuration->touch_selection, "unsupported") != 0)
+    const kct_display_profile_selection *selection =
+        kct_display_profile_generator_selection(configuration->touch_selection);
+    if(selection == NULL)
     {
         fprintf(stderr, "Unsupported touch.selection '%s'\n", configuration->touch_selection);
 
@@ -382,10 +417,8 @@ bool kct_display_profile_generator_validate(kct_display_profile_configuration *c
         if(touch == NULL || strcmp(configuration->touch_interface, "I2C") != 0 ||
             configuration->touch_i2c_address < 0 || configuration->touch_i2c_sda < 0 ||
             configuration->touch_i2c_scl < 0 || configuration->touch_i2c_clock_khz == 0 ||
-            !kct_device_configuration_touch_selection_matches(configuration->touch_selection,
-                configuration->touch_controller) ||
-            !kct_device_configuration_touch_address_is_valid(configuration->touch_controller,
-                configuration->touch_i2c_address))
+            !kct_device_configuration_touch_selection_matches(touch, selection->value) ||
+            !kct_device_configuration_touch_address_is_valid(touch, configuration->touch_i2c_address))
         {
             fprintf(stderr, "Runtime touch requires a matching I2C controller, address and pins\n");
 
@@ -496,50 +529,6 @@ static const char *kct_display_profile_generator_device_model_enum(const char *d
     return NULL;
 }
 
-/// @brief Map a YAML touch selection onto its C enum literal.
-/// @details Unknown labels fall back to UNSUPPORTED, including for profiles that intentionally disable runtime touch.
-/// @param selection Configured touch.selection string.
-/// @return A string containing the enum constant to emit.
-static const char *kct_display_profile_generator_touch_selection_enum(const char *selection)
-{
-    if(strcmp(selection, "none") == 0)
-    {
-        return "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_NONE";
-    }
-
-    if(strcmp(selection, "automatic") == 0)
-    {
-        return "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC";
-    }
-
-    if(strcmp(selection, "gt911") == 0)
-    {
-        return "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911";
-    }
-
-    if(strcmp(selection, "ft6336u") == 0)
-    {
-        return "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U";
-    }
-
-    if(strcmp(selection, "cst816s") == 0)
-    {
-        return "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S";
-    }
-
-    if(strcmp(selection, "cst9220") == 0)
-    {
-        return "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220";
-    }
-
-    if(strcmp(selection, "generic") == 0)
-    {
-        return "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC";
-    }
-
-    return "KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_UNSUPPORTED";
-}
-
 /// @brief Write a named string field in a generated C initializer.
 /// @details Delegate quoting and escape handling to the shared YAML output helper.
 /// @param output Generated C file.
@@ -595,7 +584,12 @@ bool kct_display_profile_generator_write(FILE *output,
         return false;
     }
 
-    const char *selection_enum = kct_display_profile_generator_touch_selection_enum(configuration->touch_selection);
+    const kct_display_profile_selection *selection =
+        kct_display_profile_generator_selection(configuration->touch_selection);
+    if(selection == NULL)
+    {
+        return false;
+    }
     bool success = true;
 
     // Short-circuit on the first failed write; the cleanup path removes the partial file rather than leaving misleading
@@ -699,7 +693,7 @@ bool kct_display_profile_generator_write(FILE *output,
         kct_display_profile_generator_emit_string_member(output, "touch_technology", configuration->touch_technology);
     success = success &&
         kct_display_profile_generator_emit_string_member(output, "touch_interface", configuration->touch_interface);
-    success = success && fprintf(output, "    .touch_selection = %s,\n", selection_enum) >= 0;
+    success = success && fprintf(output, "    .touch_selection = %s,\n", selection->symbol) >= 0;
     success = success &&
         kct_display_profile_generator_emit_integer_member(output, "touch_i2c_address", configuration->touch_i2c_address,
             "int8_t");

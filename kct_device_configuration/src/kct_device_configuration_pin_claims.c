@@ -155,8 +155,7 @@ kct_device_configuration_validation_status kct_device_configuration_check_periph
         {
             return KCT_DEVICE_CONFIGURATION_INCOMPLETE;
         }
-        if(board->sd_card_spi_host != KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI2 &&
-            board->sd_card_spi_host != KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI3)
+        if(!kct_device_configuration_sd_host_is_valid(board->sd_card_spi_host))
         {
             return KCT_DEVICE_CONFIGURATION_PROFILE_CONFLICT;
         }
@@ -249,20 +248,6 @@ kct_device_configuration_validation_status kct_device_configuration_check_periph
     }
 
     return kct_device_configuration_check_gpio_claims(claims, count, conflict);
-}
-
-/// @brief Keep one implementation of the wiring checks for both calling conventions.
-kct_device_configuration_validation_status kct_device_configuration_check_active_peripherals(
-    const kct_device_configuration_active_profiles *profiles, bool use_sdcard, bool use_usb, bool use_audio,
-    kct_device_configuration_pin_conflict *conflict)
-{
-    const kct_device_configuration_peripherals requested =
-    {
-        .sdcard = use_sdcard,
-        .usb = use_usb,
-        .audio = use_audio
-    };
-    return kct_device_configuration_check_peripheral_pins(profiles, requested, conflict);
 }
 
 // End of file.

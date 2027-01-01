@@ -49,31 +49,8 @@ kct_device_configuration_features kct_device_configuration_get_features(void)
     };
 }
 
-/// @brief Build the common identity view for the display profile.
-/// @details Copy only the pointers to generated string literals, keeping the original display configuration unchanged.
-/// @return An identity value with borrowed strings.
-kct_device_configuration_identity kct_device_configuration_get_display_identity(void)
-{
-    // The identity uses pointers owned by the profile.
-    const kct_device_configuration_profile *profile =
-        kct_device_configuration_get_display_with_mcu_devices_build_profile();
-
-    return (kct_device_configuration_identity)
-    {
-        .device_id = profile->device_id,
-        .device_name = profile->device_name,
-        .manufacturer = profile->manufacturer,
-        .model_name = profile->model_name,
-        .hardware_revision = profile->hardware_revision,
-        .microcontroller_chip = profile->microcontroller_chip,
-        .microcontroller_module = profile->microcontroller_module
-    };
-}
-
-/// @brief Build the common identity view for the MCU-board profile.
-/// @details The MCU-board field named device_model is presented as model_name to match the shared identity interface.
-/// @return An identity value with borrowed strings.
-kct_device_configuration_identity kct_device_configuration_get_mcu_board_identity(void)
+/// @brief Read identity from the MCU profile, including on devices without a display.
+kct_device_configuration_identity kct_device_configuration_get_identity(void)
 {
     // Unlike the display profile, the MCU-board type calls its model device_model.
     const kct_device_configuration_mcu_development_devices_build_configuration *profile =

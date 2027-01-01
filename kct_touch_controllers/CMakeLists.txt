@@ -16,13 +16,13 @@ idf_component_register(
     INCLUDE_DIRS
         "include"
     REQUIRES
+        kct_device_configuration
         esp_common
         esp_driver_i2c
         esp_driver_gpio
         esp_rom
         freertos
     PRIV_REQUIRES
-        kct_device_configuration
         kct_io_expanders
 )
 

@@ -295,6 +295,8 @@ kct_test(kct_touch_controllers profile_lifecycle kct_touch_controllers_profile.c
 
 # Native GT911 fresh report and transaction-count test.
 kct_test(kct_touch_controllers gt911_fresh_reports kct_touch_controllers.c)
+target_sources(kct_touch_controllers__gt911_fresh_reports PRIVATE
+    "${KCT_ROOT}/kct_device_configuration/src/kct_device_configuration_capabilities.c")
 
 # Native kct_touch_display_and_mcu_development_devices / display_forwarding test.
 kct_test(

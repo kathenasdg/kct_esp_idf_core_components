@@ -19,6 +19,32 @@
 
 #include "kct_device_profile_generator.h"
 #include "../src/kct_device_configuration_gpio_rules.h"
+#include "kct_device_configuration_board_model.h"
+
+/// @brief Match a board identifier to its generated C constant using the firmware model list.
+static const char *kct_mcu_profile_generator_model(const char *id)
+{
+    static const char *const symbols[] =
+    {
+        [KCT_MCU_DEVELOPMENT_DEVICES_MODEL_ESPDUINO_S3] = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_ESPDUINO_S3",
+        [KCT_MCU_DEVELOPMENT_DEVICES_MODEL_KEYESTUDIO_ESP32_S3_PRO] =
+            "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_KEYESTUDIO_ESP32_S3_PRO",
+        [KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GENERIC] = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GENERIC",
+        [KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GUITION_JC4827W543C] =
+            "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GUITION_JC4827W543C",
+        [KCT_MCU_DEVELOPMENT_DEVICES_MODEL_WAVESHARE_ESP32_S3_TOUCH_LCD_4B] =
+            "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_WAVESHARE_ESP32_S3_TOUCH_LCD_4B"
+    };
+    for(size_t i = 0; i < sizeof(symbols) / sizeof(symbols[0]); ++i)
+    {
+        const char *name = kct_device_configuration_board_id((kct_mcu_development_devices_model)i);
+        if(name != NULL && strcmp(id, name) == 0)
+        {
+            return symbols[i];
+        }
+    }
+    return NULL;
+}
 
 /// @brief Unique index of each required MCU-board YAML field.
 /// @details The complete mask can therefore detect missing and repeated keys.
@@ -278,11 +304,7 @@ bool kct_mcu_profile_generator_validate(kct_mcu_profile_configuration *configura
         success = false;
     }
 
-    if(success && strcmp(configuration->device_id, "generic") != 0 &&
-        strcmp(configuration->device_id, "espduino_s3") != 0 &&
-        strcmp(configuration->device_id, "keyestudio_esp32_s3_pro") != 0 &&
-        strcmp(configuration->device_id, "guition_jc4827w543c") != 0 &&
-        strcmp(configuration->device_id, "waveshare_esp32_s3_touch_lcd_4b") != 0)
+    if(success && kct_mcu_profile_generator_model(configuration->device_id) == NULL)
     {
         fprintf(stderr, "Unsupported device.id '%s'\n", configuration->device_id);
         success = false;
@@ -344,23 +366,10 @@ static bool kct_mcu_profile_generator_emit_integer_array(FILE *output, const int
 bool kct_mcu_profile_generator_write(FILE *output,
     const kct_mcu_profile_configuration *configuration)
 {
-    // Convert the validated YAML profile id into its stable public C enum.
-    const char *profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GENERIC";
-    if(strcmp(configuration->device_id, "espduino_s3") == 0)
+    const char *profile_enum = kct_mcu_profile_generator_model(configuration->device_id);
+    if(profile_enum == NULL)
     {
-        profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_ESPDUINO_S3";
-    }
-    else if(strcmp(configuration->device_id, "keyestudio_esp32_s3_pro") == 0)
-    {
-        profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_KEYESTUDIO_ESP32_S3_PRO";
-    }
-    else if(strcmp(configuration->device_id, "guition_jc4827w543c") == 0)
-    {
-        profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GUITION_JC4827W543C";
-    }
-    else if(strcmp(configuration->device_id, "waveshare_esp32_s3_touch_lcd_4b") == 0)
-    {
-        profile_enum = "KCT_MCU_DEVELOPMENT_DEVICES_MODEL_WAVESHARE_ESP32_S3_TOUCH_LCD_4B";
+        return false;
     }
 
     const char *esp_now_enum = "KCT_MCU_DEVELOPMENT_DEVICES_ESP_NOW_AUTO";

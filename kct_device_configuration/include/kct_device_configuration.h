@@ -118,17 +118,9 @@ kct_device_configuration_features kct_device_configuration_get_features(void);
 /// @return A pair of borrowed pointers valid for the lifetime of the firmware.
 kct_device_configuration_active_profiles kct_device_configuration_get_profiles(void);
 
-/// @brief Get the identity fields of the selected display device.
-/// @details Create a small value containing borrowed string pointers from the generated display profile. Only identity
-/// data is exposed; bus and pin details remain in the full profile.
-/// @return An identity value whose strings must not be modified or freed.
-kct_device_configuration_identity kct_device_configuration_get_display_identity(void);
-
-/// @brief Get the identity fields of the selected microcontroller board.
-/// @details Normalise the MCU-board device_model field into the shared model_name field for callers displaying either
-/// type of device.
-/// @return An identity value containing borrowed, immutable strings.
-kct_device_configuration_identity kct_device_configuration_get_mcu_board_identity(void);
+/// @brief Return the selected device identity shared by both generated profiles.
+/// @return Borrowed strings valid for the lifetime of the firmware.
+kct_device_configuration_identity kct_device_configuration_get_identity(void);
 
 /// @brief Provide readable text for a profile validation result.
 /// @details Messages are static descriptions of validation status, not diagnostics collected from physical hardware.
@@ -199,11 +191,6 @@ typedef struct
 /// @return VALID, or the first rejected peripheral or pin assignment.
 kct_device_configuration_validation_status kct_device_configuration_check_peripheral_pins(
     const kct_device_configuration_active_profiles *profiles, kct_device_configuration_peripherals peripherals,
-    kct_device_configuration_pin_conflict *conflict);
-
-/// @brief Positional form retained for existing callers. Prefer named options with check_peripheral_pins.
-kct_device_configuration_validation_status kct_device_configuration_check_active_peripherals(
-    const kct_device_configuration_active_profiles *profiles, bool use_sdcard, bool use_usb, bool use_audio,
     kct_device_configuration_pin_conflict *conflict);
 
 // End of file.

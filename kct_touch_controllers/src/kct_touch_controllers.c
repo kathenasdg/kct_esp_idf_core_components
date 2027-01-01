@@ -162,49 +162,23 @@ esp_err_t kct_touch_controllers_probe(i2c_master_bus_handle_t bus_handle, kct_to
         return ESP_ERR_INVALID_ARG;
     }
 
-    if(controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911)
+    const kct_device_configuration_touch_capability *touch = kct_device_configuration_touch_for_driver(controller);
+    if(touch == NULL)
     {
-        esp_err_t probe_result = i2c_master_probe(bus_handle, 0x5Du, 100);
-        if(probe_result == ESP_OK)
-        {
-            *detected_touch_i2c_address = 0x5Du;
-            return ESP_OK;
-        }
-
-        probe_result = i2c_master_probe(bus_handle, 0x14u, 100);
-        if(probe_result == ESP_OK)
-        {
-            *detected_touch_i2c_address = 0x14u;
-            return ESP_OK;
-        }
-
-        return probe_result;
+        return ESP_ERR_INVALID_ARG;
     }
 
-    if(controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U ||
-        controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S ||
-        controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220)
+    esp_err_t result = ESP_ERR_NOT_SUPPORTED;
+    for(size_t i = 0; i < touch->address_count; ++i)
     {
-        const uint8_t address = controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U ?
-            0x38u :
-            (controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S ? 0x15u : 0x5Au);
-        const esp_err_t probe_result = i2c_master_probe(bus_handle, address, 100);
-        if(probe_result == ESP_OK)
+        result = i2c_master_probe(bus_handle, touch->addresses[i], 100);
+        if(result == ESP_OK)
         {
-            *detected_touch_i2c_address = address;
+            *detected_touch_i2c_address = touch->addresses[i];
+            break;
         }
-
-        return probe_result;
     }
-
-    // Generic adapters have no universal I2C address: use a profile-specific probe or call i2c_master_probe with the
-    // adapter's configured address.
-    if(controller == KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC)
-    {
-        return ESP_ERR_NOT_SUPPORTED;
-    }
-
-    return ESP_ERR_INVALID_ARG;
+    return result;
 }
 
 /// @brief Registers a touch peripheral on the caller-owned I2C master bus.
@@ -249,72 +223,6 @@ esp_err_t kct_touch_controllers_remove_i2c_device(i2c_master_dev_handle_t *devic
     return result;
 }
 
-/// @brief Resolves the touch-controller model named by a shared device profile.
-/// @param profile Immutable generated device profile.
-/// @param controller Output receiving the supported touch-controller model.
-/// @return ESP_OK when the configured controller and address are supported.
-static esp_err_t kct_touch_controllers_profile_controller(const kct_device_configuration_profile *profile,
-    kct_touch_controllers_controller *controller)
-{
-    if(profile == NULL || controller == NULL || profile->touch_controller_name == NULL)
-    {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    // Preserve explicit GT911 selection and the existing configured-profile automatic selections. Live bus discovery
-    // remains a separate operation.
-    if(profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911)
-    {
-        *controller = KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911;
-        return ESP_OK;
-    }
-
-    static const struct
-    {
-        const char *name;
-        kct_device_configuration_touch_selection selection;
-        kct_touch_controllers_controller controller;
-        int address;
-    } choices[] =
-    {
-        {
-            "GT911", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911, -1
-        },
-        {
-            "FT6336U", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U, 0x38
-        },
-        {
-            "CST816S", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S, 0x15
-        },
-        {
-            "CST9220", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220, 0x5A
-        },
-        {
-            "GENERIC", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC,
-            KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC, -1
-        }
-    };
-
-    for(size_t index = 0u; index < sizeof(choices) / sizeof(choices[0]); index++)
-    {
-        if((profile->touch_selection == choices[index].selection ||
-                (profile->touch_selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC &&
-                    choices[index].selection != KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC)) &&
-            strcmp(profile->touch_controller_name, choices[index].name) == 0 &&
-            (choices[index].address < 0 || choices[index].address == profile->touch_i2c_address))
-        {
-            *controller = choices[index].controller;
-            return ESP_OK;
-        }
-    }
-
-    return ESP_ERR_NOT_SUPPORTED;
-}
-
 /// @brief Reads and validates the touch portion of the selected build-time device profile.
 /// @param configuration Output receiving controller, wiring, address, clock and screen geometry.
 /// @return ESP_OK when the profile contains supported touch runtime data; otherwise an ESP-IDF error code.
@@ -322,7 +230,6 @@ esp_err_t kct_touch_controllers_get_build_configuration(kct_touch_controllers_bu
 {
     const kct_device_configuration_profile *profile =
         kct_device_configuration_get_display_with_mcu_devices_build_profile();
-    kct_touch_controllers_controller controller;
 
     if(configuration == NULL)
     {
@@ -332,7 +239,7 @@ esp_err_t kct_touch_controllers_get_build_configuration(kct_touch_controllers_bu
     memset(configuration, 0, sizeof(*configuration));
 
     if(profile == NULL || !profile->touch_runtime_supported || profile->touch_interface == NULL ||
-        strcmp(profile->touch_interface, "I2C") != 0 || profile->touch_i2c_address < 0 ||
+        strcmp(profile->touch_interface, "I2C") != 0 ||
         profile->touch_i2c_data_gpio_number < 0 || profile->touch_i2c_data_gpio_number > 63 ||
         profile->touch_i2c_clock_gpio_number < 0 || profile->touch_i2c_clock_gpio_number > 63 ||
         profile->touch_i2c_clock_frequency_hertz == 0u || profile->panel_width_pixels == 0u ||
@@ -341,13 +248,15 @@ esp_err_t kct_touch_controllers_get_build_configuration(kct_touch_controllers_bu
         return ESP_ERR_NOT_SUPPORTED;
     }
 
-    esp_err_t result = kct_touch_controllers_profile_controller(profile, &controller);
-    if(result != ESP_OK)
+    const kct_device_configuration_touch_capability *touch =
+        kct_device_configuration_find_touch_capability(profile->touch_controller_name);
+    if(!kct_device_configuration_touch_selection_matches(touch, profile->touch_selection) ||
+        !kct_device_configuration_touch_address_is_valid(touch, profile->touch_i2c_address))
     {
-        return result;
+        return ESP_ERR_NOT_SUPPORTED;
     }
 
-    configuration->controller = controller;
+    configuration->controller = touch->controller;
     configuration->i2c_data_gpio_number = profile->touch_i2c_data_gpio_number;
     configuration->i2c_clock_gpio_number = profile->touch_i2c_clock_gpio_number;
     configuration->reset_gpio_number = profile->touch_reset_gpio_number;

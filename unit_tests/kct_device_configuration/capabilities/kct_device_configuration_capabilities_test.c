@@ -34,10 +34,15 @@ static void test_display_capabilities(void)
 /// @brief Verify valid and invalid touch controller addresses.
 static void test_touch_addresses(void)
 {
-    kct_unit_test_check(kct_device_configuration_touch_address_is_valid("GT911", 0x14), __FILE__, __LINE__);
-    kct_unit_test_check(kct_device_configuration_touch_address_is_valid("GT911", 0x5d), __FILE__, __LINE__);
-    kct_unit_test_check(!kct_device_configuration_touch_address_is_valid("GT911", 0x38), __FILE__, __LINE__);
-    kct_unit_test_check(!kct_device_configuration_touch_address_is_valid("GENERIC", 128), __FILE__, __LINE__);
+    const kct_device_configuration_touch_capability *gt = kct_device_configuration_find_touch_capability("GT911");
+    const kct_device_configuration_touch_capability *generic =
+        kct_device_configuration_find_touch_capability("GENERIC");
+    kct_unit_test_check(!kct_device_configuration_touch_address_is_valid(NULL, 0), __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_configuration_touch_address_is_valid(generic, 127), __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_configuration_touch_address_is_valid(gt, 0x14), __FILE__, __LINE__);
+    kct_unit_test_check(kct_device_configuration_touch_address_is_valid(gt, 0x5d), __FILE__, __LINE__);
+    kct_unit_test_check(!kct_device_configuration_touch_address_is_valid(gt, 0x38), __FILE__, __LINE__);
+    kct_unit_test_check(!kct_device_configuration_touch_address_is_valid(generic, 128), __FILE__, __LINE__);
 }
 
 /// @brief Verify optional pins and ESP32-S3 input/output constraints.

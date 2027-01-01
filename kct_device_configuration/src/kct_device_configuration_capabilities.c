@@ -150,93 +150,82 @@ bool kct_device_configuration_display_profile_is_ready(const char *controller_na
     return capability != NULL && interface_bit != 0u && (capability->ready_profile_interfaces & interface_bit) != 0u;
 }
 
-/// Search for touch-controller selection and address rules.
-/// Controller names in lookup are case-sensitive and reference a fixed, immutable table.
-/// @param controller_name Name of the controller.
-/// @return A touch capability entry or NULL.
+/// @brief Keep profile selection, driver identity and I2C probe order together.
+static const kct_device_configuration_touch_capability *kct_device_configuration_touch_table(size_t *count)
+{
+    static const kct_device_configuration_touch_capability entries[] =
+    {
+        {"GT911", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911, true, {0x5D, 0x14}, 2},
+        {"FT6336U", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U, true, {0x38}, 1},
+        {"CST816S", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S, false, {0x15}, 1},
+        {"CST9220", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220, false, {0x5A}, 1},
+        {"GENERIC", KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC,
+            KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC, false, {0}, 0}
+    };
+    *count = sizeof(entries) / sizeof(entries[0]);
+    return entries;
+}
+
+/// @brief Look up an exact controller name from a device profile.
 const kct_device_configuration_touch_capability *kct_device_configuration_find_touch_capability(
     const char *controller_name)
 {
-    // Touch addresses use seven-bit notation. A negative fixed address means the controller has no single
-    // prescribed address in this table.
-    static const kct_device_configuration_touch_capability capabilities[] =
+    size_t count;
+    const kct_device_configuration_touch_capability *entries = kct_device_configuration_touch_table(&count);
+    for(size_t i = 0; controller_name != NULL && i < count; ++i)
     {
-        {"GT911", "gt911", -1},
-        {"FT6336U", "ft6336u", 0x38},
-        {"CST816S", "cst816s", 0x15},
-        {"CST9220", "cst9220", 0x5A},
-        {"GENERIC", "generic", -1}
-    };
-
-    if(controller_name == NULL)
-    {
-        return NULL;
-    }
-
-    for(size_t index = 0u; index <
-        sizeof(capabilities) / sizeof(capabilities[0]);
-        index++)
-    {
-        if(strcmp(controller_name, capabilities[index].controller_name) == 0)
+        if(strcmp(controller_name, entries[i].controller_name) == 0)
         {
-            return &capabilities[index];
+            return &entries[i];
         }
     }
-
     return NULL;
 }
 
-/// Validate a touch I2C address against controller metadata.
-/// Reject addresses outside the seven-bit range. GT911 accepts two reset-selectable addresses; controllers
-/// with fixed addresses require the configured value.
-/// @param controller_name Touch controller name.
-/// @param address Seven-bit numeric address.
-/// @return true if the address is allowed.
-bool kct_device_configuration_touch_address_is_valid(const char *controller_name, int address)
+/// @brief Locate the same metadata for a direct driver probe.
+const kct_device_configuration_touch_capability *kct_device_configuration_touch_for_driver(
+    kct_touch_controllers_controller controller)
 {
-    const kct_device_configuration_touch_capability *capability =
-        kct_device_configuration_find_touch_capability(controller_name);
-    if(capability == NULL || address < 0 || address > 127)
+    size_t count;
+    const kct_device_configuration_touch_capability *entries = kct_device_configuration_touch_table(&count);
+    for(size_t i = 0; i < count; ++i)
     {
-        return false;
+        if(entries[i].controller == controller)
+        {
+            return &entries[i];
+        }
     }
-
-    // GT911 reads its address selection from the reset/interrupt wiring.
-    if(strcmp(controller_name, "GT911") == 0)
-    {
-        return address == 0x5D || address == 0x14;
-    }
-
-    return capability->fixed_i2c_address < 0 || capability->fixed_i2c_address == address;
+    return NULL;
 }
 
-/// Match a YAML touch selection to a driver controller name.
-/// Automatic selection is deliberately limited to the two touch controllers currently probed; other selections
-/// use the canonical names stored in the table.
-/// @param selection_name Configured YAML selection.
-/// @param controller_name Exact controller name.
-/// @return true for a supported pairing.
-bool kct_device_configuration_touch_selection_matches(const char *selection_name, const char *controller_name)
+/// @brief Explicit selection must match the controller even when automatic probing is available.
+bool kct_device_configuration_touch_selection_matches(const kct_device_configuration_touch_capability *touch,
+    kct_device_configuration_touch_selection selection)
 {
-    if(selection_name == NULL || controller_name == NULL)
+    return touch != NULL && (selection == touch->selection ||
+        (selection == KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC && touch->automatic));
+}
+
+/// @brief Generic adapters accept any seven-bit address. Other drivers require a listed address.
+bool kct_device_configuration_touch_address_is_valid(const kct_device_configuration_touch_capability *touch,
+    int address)
+{
+    if(touch == NULL || touch->address_count > sizeof(touch->addresses) || address < 0 || address > 127)
     {
         return false;
     }
-
-    const kct_device_configuration_touch_capability *capability =
-        kct_device_configuration_find_touch_capability(controller_name);
-    if(capability == NULL)
+    for(size_t i = 0; i < touch->address_count; ++i)
     {
-        return false;
+        if(touch->addresses[i] == address)
+        {
+            return true;
+        }
     }
-
-    if(strcmp(selection_name, "automatic") == 0)
-    {
-        // Automatic detection currently probes GT911 and FT6336U only.
-        return strcmp(controller_name, "GT911") == 0 || strcmp(controller_name, "FT6336U") == 0;
-    }
-
-    return strcmp(selection_name, capability->selection_name) == 0;
+    return touch->address_count == 0u;
 }
 
 // End of file.

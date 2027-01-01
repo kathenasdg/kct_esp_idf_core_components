@@ -265,41 +265,9 @@ kct_device_configuration_validation_status kct_device_configuration_validate_dis
     // display/touch pin collisions.
     if(profile->touch_runtime_supported)
     {
-        const char *selection_name = NULL;
-        switch(profile->touch_selection)
-        {
-            case KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC:
-                selection_name = "automatic";
-                break;
-            case KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911:
-                selection_name = "gt911";
-                break;
-            case KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC:
-                selection_name = "generic";
-                break;
-            case KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U:
-                selection_name = "ft6336u";
-                break;
-            case KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S:
-                selection_name = "cst816s";
-                break;
-            case KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220:
-                selection_name = "cst9220";
-                break;
-            default:
-                break;
-        }
-
-        if(selection_name == NULL ||
-            !kct_device_configuration_touch_selection_matches(selection_name, profile->touch_controller_name))
-        {
-            return KCT_DEVICE_CONFIGURATION_UNSUPPORTED_CONTROLLER;
-        }
-
         const kct_device_configuration_touch_capability *touch =
             kct_device_configuration_find_touch_capability(profile->touch_controller_name);
-
-        if(touch == NULL)
+        if(!kct_device_configuration_touch_selection_matches(touch, profile->touch_selection))
         {
             return KCT_DEVICE_CONFIGURATION_UNSUPPORTED_CONTROLLER;
         }
@@ -309,8 +277,7 @@ kct_device_configuration_validation_status kct_device_configuration_validate_dis
             return KCT_DEVICE_CONFIGURATION_UNSUPPORTED_INTERFACE;
         }
 
-        if(!kct_device_configuration_touch_address_is_valid(profile->touch_controller_name,
-                profile->touch_i2c_address) ||
+        if(!kct_device_configuration_touch_address_is_valid(touch, profile->touch_i2c_address) ||
             profile->touch_i2c_clock_frequency_hertz == 0u)
         {
             return KCT_DEVICE_CONFIGURATION_INCOMPLETE;
@@ -399,8 +366,7 @@ kct_device_configuration_validation_status kct_device_configuration_validate_mcu
     // Storage host identity is a profile choice, not inferred from SPI peripheral counts. Invalid enum values are
     // configuration errors.
     if(profile->sd_card_spi_host != KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_NONE &&
-        profile->sd_card_spi_host != KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI2 &&
-        profile->sd_card_spi_host != KCT_MCU_DEVELOPMENT_DEVICES_SD_CARD_SPI_HOST_SPI3)
+        !kct_device_configuration_sd_host_is_valid(profile->sd_card_spi_host))
     {
         return KCT_DEVICE_CONFIGURATION_PROFILE_CONFLICT;
     }
@@ -430,19 +396,9 @@ kct_device_configuration_validation_status kct_device_configuration_validate_mcu
     }
 
     // A named MCU model must agree with the generated profile identifier.
-    if((profile->board_model == KCT_MCU_DEVELOPMENT_DEVICES_MODEL_ESPDUINO_S3 &&
-            strcmp(profile->device_id, "espduino_s3") != 0) ||
-        (profile->board_model == KCT_MCU_DEVELOPMENT_DEVICES_MODEL_KEYESTUDIO_ESP32_S3_PRO &&
-            strcmp(profile->device_id, "keyestudio_esp32_s3_pro") != 0) ||
-        (profile->board_model == KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GUITION_JC4827W543C &&
-            strcmp(profile->device_id, "guition_jc4827w543c") != 0) ||
-        (profile->board_model == KCT_MCU_DEVELOPMENT_DEVICES_MODEL_WAVESHARE_ESP32_S3_TOUCH_LCD_4B &&
-            strcmp(profile->device_id, "waveshare_esp32_s3_touch_lcd_4b") != 0) ||
-        (profile->board_model != KCT_MCU_DEVELOPMENT_DEVICES_MODEL_ESPDUINO_S3 &&
-            profile->board_model != KCT_MCU_DEVELOPMENT_DEVICES_MODEL_KEYESTUDIO_ESP32_S3_PRO &&
-            profile->board_model != KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GUITION_JC4827W543C &&
-            profile->board_model != KCT_MCU_DEVELOPMENT_DEVICES_MODEL_WAVESHARE_ESP32_S3_TOUCH_LCD_4B &&
-            profile->board_model != KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GENERIC))
+    const char *id = kct_device_configuration_board_id(profile->board_model);
+    if(id == NULL || (profile->board_model != KCT_MCU_DEVELOPMENT_DEVICES_MODEL_GENERIC &&
+            strcmp(profile->device_id, id) != 0))
     {
         return KCT_DEVICE_CONFIGURATION_PROFILE_CONFLICT;
     }
@@ -489,7 +445,7 @@ kct_device_configuration_validation_status kct_device_configuration_validate_mcu
         }
     }
 
-    for(size_t index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_COUNT; index++)
+    for(size_t index = 0u; index < KCT_MCU_DEVELOPMENT_DEVICES_FIXED_GPIO_SD_CARD_CHIP_SELECT; index++)
     {
         if(!kct_device_configuration_gpio_is_valid_for_chip(profile->fixed_gpio_numbers[index],
                 profile->microcontroller_chip, false))
@@ -518,17 +474,13 @@ kct_device_configuration_validation_status kct_device_configuration_validate_mcu
     {
         return KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO;
     }
-    if(slot)
+    gpio_num_t used[4];
+    size_t count = 0u;
+    for(size_t i = 0; slot && i < 4u; ++i)
     {
-        for(size_t i = 1; i < 4u; ++i)
+        if(!kct_device_configuration_add_unique_gpio(sd[i], used, &count, 4u))
         {
-            for(size_t previous = 0; previous < i; ++previous)
-            {
-                if(sd[i] == sd[previous])
-                {
-                    return KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO;
-                }
-            }
+            return KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO;
         }
     }
 

@@ -13,6 +13,39 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/// @brief Identifies the touch-controller selection stored in a device profile.
+/// @details A concrete controller chooses a driver, whereas AUTOMATIC permits probing of supported controllers and NONE
+/// disables touch selection.
+typedef enum
+{
+    /// @brief Probe the supported automatically detectable controllers.
+    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC = 0,
+    /// @brief Use the GT911 touch controller.
+    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GT911,
+    /// @brief Use the generic touch-controller selection.
+    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_GENERIC,
+    /// @brief No touch controller is selected.
+    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_NONE,
+    /// @brief Indicate an unsupported or unrecognised selection.
+    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_UNSUPPORTED,
+    /// @brief Use the FT6336U touch controller.
+    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_FT6336U,
+    /// @brief Use the CST816S touch controller.
+    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST816S,
+    /// @brief Use the CST9220 touch controller.
+    KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_CST9220
+} kct_device_configuration_touch_selection;
+
+/// @brief Selects a built-in driver or an application-supplied I2C adapter.
+typedef enum
+{
+    KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911 = 0,
+    KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC,
+    KCT_TOUCH_CONTROLLERS_CONTROLLER_FT6336U,
+    KCT_TOUCH_CONTROLLERS_CONTROLLER_CST816S,
+    KCT_TOUCH_CONTROLLERS_CONTROLLER_CST9220
+} kct_touch_controllers_controller;
+
 /// @brief Interface flags used by the three capability masks.
 /// @details These are individual bit values, not sequential interface IDs.
 enum
@@ -40,9 +73,11 @@ typedef struct
 {
     /// @brief Case-sensitive controller name used for lookups.
     const char *controller_name;
-    /// @brief Lower-case YAML selection string for this controller.
-    const char *selection_name;
-    int8_t fixed_i2c_address; ///< Seven-bit I2C address; -1 when not fixed.
+    kct_device_configuration_touch_selection selection;
+    kct_touch_controllers_controller controller;
+    bool automatic; ///< Eligible for automatic profile selection.
+    uint8_t addresses[2]; ///< Probe order, with the preferred address first.
+    uint8_t address_count; ///< Zero for a generic adapter with a caller-supplied address.
 } kct_device_configuration_touch_capability;
 
 /// @brief Find the registered capabilities of a display controller.
@@ -83,26 +118,22 @@ bool kct_device_configuration_display_yaml_supports_interface(const char *contro
 bool kct_device_configuration_display_profile_is_ready(const char *controller_name, const char *interface_name);
 
 /// @brief Find built-in information about a touch controller.
-/// @details The entry contains the expected selection label and an optional fixed seven-bit I2C address.
+/// @details The entry contains the expected selection and the permitted probe addresses.
 /// @param controller_name Exact, case-sensitive controller name.
 /// @return A borrowed immutable entry, or NULL if not recognised.
 const kct_device_configuration_touch_capability *kct_device_configuration_find_touch_capability(
     const char *controller_name);
 
-/// @brief Check the configured seven-bit I2C address for a touch controller.
-/// @details GT911 may use either of its two reset-selected addresses; other entries use their recorded fixed address or
-/// allow any valid seven-bit address.
-/// @param controller_name Name of a registered touch controller.
-/// @param address Configured seven-bit bus address.
-/// @return true if the address is permitted for that controller.
-bool kct_device_configuration_touch_address_is_valid(const char *controller_name, int address);
+/// @brief Return the probe rules for a driver, or NULL for an unknown driver.
+const kct_device_configuration_touch_capability *kct_device_configuration_touch_for_driver(
+    kct_touch_controllers_controller controller);
 
-/// @brief Check a touch selection label against a controller.
-/// @details The automatic selection currently matches only the GT911 and FT6336U probes. Other selections must match
-/// the controller metadata exactly.
-/// @param selection_name YAML selection name such as gt911 or automatic.
-/// @param controller_name Controller name such as GT911.
-/// @return true if this selection can identify the named controller.
-bool kct_device_configuration_touch_selection_matches(const char *selection_name, const char *controller_name);
+/// @brief Match an explicit selection or an eligible automatic controller.
+bool kct_device_configuration_touch_selection_matches(const kct_device_configuration_touch_capability *touch,
+    kct_device_configuration_touch_selection selection);
+
+/// @brief Check a seven-bit address against the probe list or a generic adapter.
+bool kct_device_configuration_touch_address_is_valid(const kct_device_configuration_touch_capability *touch,
+    int address);
 
 // End of file.

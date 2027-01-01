@@ -58,6 +58,9 @@ int main(int argc, char **argv)
     const bool screen = guition || waveshare;
 
     const kct_device_configuration_active_profiles profiles = kct_device_configuration_get_profiles();
+    const kct_device_configuration_identity identity = kct_device_configuration_get_identity();
+    kct_unit_test_check(strcmp(identity.device_id, name) == 0, __FILE__, __LINE__);
+    kct_unit_test_check(strcmp(identity.model_name, profiles.mcu_board->device_model) == 0, __FILE__, __LINE__);
     const kct_device_configuration_features features = kct_device_configuration_get_features();
     const kct_device_configuration_peripherals sd = {.sdcard = true};
     const kct_device_configuration_peripherals usb = {.usb = true};

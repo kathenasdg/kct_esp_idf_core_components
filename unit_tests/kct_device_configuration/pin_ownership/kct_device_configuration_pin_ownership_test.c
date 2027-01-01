@@ -93,7 +93,7 @@ static void test_peripheral_selection(void)
     kct_unit_test_check(kct_device_configuration_check_peripheral_pins(&profiles, requested, &conflict) ==
         KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO, __FILE__, __LINE__);
     kct_unit_test_check(conflict.gpio == 8, __FILE__, __LINE__);
-    kct_unit_test_check(kct_device_configuration_check_active_peripherals(&profiles, true, true, false, NULL) ==
+    kct_unit_test_check(kct_device_configuration_check_peripheral_pins(&profiles, requested, NULL) ==
         KCT_DEVICE_CONFIGURATION_CONFLICTING_GPIO, __FILE__, __LINE__);
     requested.sdcard = false;
     kct_unit_test_check(kct_device_configuration_check_peripheral_pins(&profiles, requested, NULL) ==

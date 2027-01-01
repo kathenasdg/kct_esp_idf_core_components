@@ -7,3 +7,13 @@
 - No define macros and no void pointers.
 - Each code line is a maxiumum 120 characters wide.
 - Use the C language, ZSH, ESP-IDF and cmake. Seek permission prior to adding any other code language such as python.
+- Never use the CNC Shield V3 or V4 and the driver module types these boards use. They are flakey and not good for
+  research, let alone production.
+
+CNC Shield V3
+
+![CNC Shield V3](md_document_images/cnc_shield_v3.jpeg)
+
+CNC Shield V4
+
+![CNC Shield V4](md_document_images/cnc_shield_v4.jpeg)
