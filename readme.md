@@ -45,6 +45,8 @@ Debug is the default build profile; balanced release is optional.
 
 ## Support
 
+Be sure to read [Always and Nevers](always_and_nevers.md), it may save you a lot of grief.
+
 Releases of the KCT Framework comes in a few forms.
 
 - `production` branch - Should build and be useable, but has developer support only and only in as
