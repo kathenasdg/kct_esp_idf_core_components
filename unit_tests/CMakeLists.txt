@@ -90,6 +90,22 @@ endfunction()
 # Compile the actual SPI and QSPI translation units with production resource headers. These targets check compilation
 # only; the host fixtures do not implement hardware I/O.
 include("${KCT_ROOT}/cmake/kct_resource_configuration.cmake")
+
+# Run the real affinity resolver against generated one- and two-core configurations.
+function(kct_test_affinity name cores KCT_BACKGROUND_TASK_CORE KCT_LVGL_FLUSH_TASK_CORE expected flush_expected)
+    set(dir "${CMAKE_CURRENT_BINARY_DIR}/resource_configuration/${name}")
+    kct_generate_resource_configuration("${dir}")
+    configure_file(task_configuration/task_configuration_test.c.in "${dir}/test.c" @ONLY)
+    add_executable(${name} "${dir}/test.c")
+    target_include_directories(${name} PRIVATE "${dir}" mocks/include support)
+    target_compile_options(${name} PRIVATE -Wall -Wextra -Werror)
+    add_test(NAME task_configuration/${name} COMMAND ${name})
+endfunction()
+
+kct_test_affinity(dual_core 2 0 1 0 1)
+kct_test_affinity(single_core 1 1 0 tskNO_AFFINITY 0)
+kct_test_affinity(unpinned 2 -1 -1 tskNO_AFFINITY tskNO_AFFINITY)
+
 function(kct_test_serial_transport_compile KCT_QSPI_BUFFER_COUNT KCT_DISPLAY_NATIVE_ASYNC KCT_SPI_REUSE_BUFFER)
     set(target "kct_serial_transport_compile_${KCT_QSPI_BUFFER_COUNT}")
     set(configuration "${CMAKE_CURRENT_BINARY_DIR}/resource_configuration/${target}")

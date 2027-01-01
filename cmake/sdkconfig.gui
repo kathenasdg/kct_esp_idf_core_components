@@ -1,0 +1,2 @@
+# ESP32-S3 graphical projects run app_main and its LVGL owner loop on CPU1.
+CONFIG_ESP_MAIN_TASK_AFFINITY_CPU1=y

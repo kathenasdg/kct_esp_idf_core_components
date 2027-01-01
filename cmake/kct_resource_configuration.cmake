@@ -24,7 +24,12 @@ set(KCT_QSPI_BUFFER_COUNT 1 CACHE STRING "Number of persistent QSPI DMA buffers 
 set(KCT_SPI_CHUNK_BYTES 8192 CACHE STRING "SPI conversion chunk size")
 set(KCT_RGB_BOUNCE_BUFFER_ROWS 0 CACHE STRING "RGB bounce buffer rows (0 disables)")
 set(KCT_MOTION_DEFAULT_QUEUE_CAPACITY 8 CACHE STRING "Default motion queue capacity (2-8)")
-set(KCT_LVGL_FLUSH_TASK_CORE -1 CACHE STRING "LVGL flush task affinity (-1 unpinned, 0 or 1)")
+set(KCT_AUDIO_TASK_CORE -1 CACHE STRING "Audio worker affinity (-1 unpinned, 0 or 1)")
+set(KCT_CONTROL_TASK_CORE -1 CACHE STRING "Motion and touch worker affinity (-1 unpinned, 0 or 1)")
+set(KCT_BACKGROUND_TASK_CORE -1 CACHE STRING "Background worker affinity (-1 unpinned, 0 or 1)")
+set(KCT_LVGL_FLUSH_TASK_CORE "${KCT_BACKGROUND_TASK_CORE}" CACHE STRING "LVGL flush task affinity")
+set_property(CACHE KCT_AUDIO_TASK_CORE KCT_CONTROL_TASK_CORE PROPERTY STRINGS -1 0 1)
+set_property(CACHE KCT_BACKGROUND_TASK_CORE KCT_LVGL_FLUSH_TASK_CORE PROPERTY STRINGS -1 0 1)
 
 set(_kct_resource_template_dir "${CMAKE_CURRENT_LIST_DIR}")
 
@@ -58,9 +63,11 @@ function(kct_generate_resource_configuration output_dir)
     if(NOT "${KCT_RGB_BOUNCE_BUFFER_ROWS}" MATCHES "^(0|[1-9][0-9]*)$" OR KCT_RGB_BOUNCE_BUFFER_ROWS GREATER 2147483647)
         message(FATAL_ERROR "KCT_RGB_BOUNCE_BUFFER_ROWS must be a non-negative integer")
     endif()
-    if(NOT "${KCT_LVGL_FLUSH_TASK_CORE}" MATCHES "^(-1|0|1)$")
-        message(FATAL_ERROR "KCT_LVGL_FLUSH_TASK_CORE must be -1, 0 or 1")
-    endif()
+    foreach(_name IN ITEMS KCT_BACKGROUND_TASK_CORE KCT_LVGL_FLUSH_TASK_CORE KCT_AUDIO_TASK_CORE KCT_CONTROL_TASK_CORE)
+        if(NOT "${${_name}}" MATCHES "^(-1|0|1)$")
+            message(FATAL_ERROR "${_name} must be -1, 0 or 1")
+        endif()
+    endforeach()
     # Convert CMake booleans to C integer constant expressions without changing cache options.
     foreach(_name IN ITEMS KCT_LVGL_ASYNC_FLUSH KCT_DISPLAY_NATIVE_ASYNC KCT_SPI_REUSE_BUFFER
             KCT_LVGL_INTERNAL_FIRST KCT_MOTION_PSRAM_FIRST KCT_CPU_DIAGNOSTICS_PSRAM_FIRST)

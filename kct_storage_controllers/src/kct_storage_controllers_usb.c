@@ -21,6 +21,7 @@
 #include "usb/msc_host_vfs.h"
 
 #include "kct_storage_controllers_usb.h"
+#include "kct_task_configuration.h"
 #include "kct_storage_controllers_transfer_limits.h"
 #include "kct_storage_controllers_file_common.h"
 
@@ -492,11 +493,12 @@ esp_err_t kct_storage_controllers_usb_initialize_with_configuration(kct_storage_
     }
 
     storage->class_installed = true;
-    // The scheduler may run the worker before xTaskCreate returns.
+    // The scheduler may run the worker before task creation returns.
     // Clear the stop flag first so the worker cannot exit during startup.
     atomic_store(&storage->stop_requested, false);
-    BaseType_t created = xTaskCreate(kct_storage_controllers_usb_worker, "kct_usb_host",
-        configuration->worker_stack_size_bytes, storage, configuration->worker_priority, &storage->worker);
+    BaseType_t created = xTaskCreatePinnedToCore(kct_storage_controllers_usb_worker, "kct_usb_host",
+        configuration->worker_stack_size_bytes, storage, configuration->worker_priority, &storage->worker,
+        kct_task_configuration_background_core());
 
     if(created != pdPASS)
     {

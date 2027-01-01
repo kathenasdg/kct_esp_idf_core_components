@@ -56,4 +56,8 @@ idf_component_register(
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/kct_build_configuration.cmake")
 kct_configure_component(${COMPONENT_LIB})
 
+include("${CMAKE_CURRENT_LIST_DIR}/../cmake/kct_resource_configuration.cmake")
+kct_generate_resource_configuration("${CMAKE_CURRENT_BINARY_DIR}/kct_generated")
+target_include_directories(${COMPONENT_LIB} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/kct_generated")
+
 # End of file.

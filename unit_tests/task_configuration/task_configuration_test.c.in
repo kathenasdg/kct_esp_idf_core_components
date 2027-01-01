@@ -1,0 +1,29 @@
+///
+/// @file task_configuration_test.c.in
+///
+/// @brief Exercise the generated task settings with a simulated FreeRTOS core count.
+///
+/// License: GPL-3.0-or-later
+///
+
+#include "kct_unit_test_check.h"
+
+enum
+{
+    configNUMBER_OF_CORES = @cores@,
+    tskNO_AFFINITY = 0x7fffffff
+};
+
+#include "kct_task_configuration.h"
+
+int main(void)
+{
+    kct_unit_test_check(kct_task_configuration_background_core() == @expected@, __FILE__, __LINE__);
+    kct_unit_test_check(kct_task_configuration_resolve_core(KCT_LVGL_FLUSH_TASK_CORE) == @flush_expected@,
+        __FILE__, __LINE__);
+    kct_unit_test_check(kct_task_configuration_resolve_core(-1) == tskNO_AFFINITY, __FILE__, __LINE__);
+    kct_unit_test_check(kct_task_configuration_resolve_core(2) == tskNO_AFFINITY, __FILE__, __LINE__);
+    return 0;
+}
+
+// End of file.
